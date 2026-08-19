@@ -21,8 +21,17 @@ async function loadProblemRefs(ids: string[]): Promise<ProblemRef[]> {
   } catch (error) {
     console.warn('Visualizer catalog DB lookup failed; falling back to prisma/seedData/leetcode400.json.');
     const seedProblems = JSON.parse(fs.readFileSync('prisma/seedData/leetcode400.json', 'utf8')) as ProblemRef[];
-    const wanted = new Set(ids);
-    return seedProblems.filter((problem) => wanted.has(problem.id)).map(({ id, slug }) => ({ id, slug }));
+    const seedBySlug = new Map(seedProblems.map((p) => [p.slug, p]));
+    const entries = Object.values(JSON.parse(fs.readFileSync('public/data/visualizers.json', 'utf8'))) as Entry[];
+    const entrySlugMap = new Map(entries.map((e) => [e.problemId, e.lessonPath.split('/').filter(Boolean).pop() || '']));
+    
+    return ids.map((id) => {
+      const slug = entrySlugMap.get(id);
+      if (slug && seedBySlug.has(slug)) {
+        return { id, slug };
+      }
+      return null;
+    }).filter(Boolean) as ProblemRef[];
   }
 }
 

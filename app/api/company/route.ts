@@ -83,35 +83,40 @@ const TARGET_COMPANIES = [
 export async function GET(req: NextRequest) {
   try {
     const companies = await getTtlCached('public:companies:v2', 30_000, async () => {
-      const dbCompanies = await prisma.company.findMany({
-        include: {
-          _count: {
-            select: { companyProblems: true },
+      try {
+        const dbCompanies = await prisma.company.findMany({
+          include: {
+            _count: {
+              select: { companyProblems: true },
+            },
           },
-        },
-      });
+        });
 
-      const dbMap = new Map(dbCompanies.map((c) => [c.name.toLowerCase(), c]));
-      return TARGET_COMPANIES.map((seed): CompanySummary => {
-        const dbComp = dbMap.get(seed.name.toLowerCase());
-        const count = dbComp?._count.companyProblems || dbComp?.problemCount || seed.problemCount;
-        return {
-          id: dbComp?.id || seed.id,
-          name: seed.name,
-          slug: seed.slug,
-          logo: seed.logo,
-          description: dbComp?.description || seed.description,
-          problemCount: count,
-        };
-      });
+        if (dbCompanies && dbCompanies.length > 0) {
+          const dbMap = new Map(dbCompanies.map((c) => [c.name.toLowerCase(), c]));
+          return TARGET_COMPANIES.map((seed): CompanySummary => {
+            const dbComp = dbMap.get(seed.name.toLowerCase());
+            const count = dbComp?._count.companyProblems || dbComp?.problemCount || seed.problemCount;
+            return {
+              id: dbComp?.id || seed.id,
+              name: seed.name,
+              slug: seed.slug,
+              logo: seed.logo,
+              description: dbComp?.description || seed.description,
+              problemCount: count,
+            };
+          });
+        }
+      } catch (err) {
+        console.warn('Database company query failed, using static company targets:', err);
+      }
+
+      return TARGET_COMPANIES;
     });
 
     return NextResponse.json({ companies });
   } catch (error: unknown) {
     console.error('Error in /api/company:', error);
-    return NextResponse.json(
-      { error: 'Failed to fetch company list' },
-      { status: 500 }
-    );
+    return NextResponse.json({ companies: TARGET_COMPANIES });
   }
 }

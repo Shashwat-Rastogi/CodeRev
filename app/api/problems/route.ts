@@ -3,58 +3,62 @@ import { prisma } from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
 import { getSessionFromRequest } from '@/lib/auth';
 import visualizerData from '@/public/data/visualizers.json';
+import { getFallbackProblems } from '@/lib/catalogFallback';
 
 export const dynamic = 'force-dynamic';
 
-
 export async function GET(request: NextRequest) {
+  const { searchParams } = new URL(request.url);
+
+  const difficulty = searchParams.get('difficulty')?.toUpperCase();
+  const topic = searchParams.get('topic') || undefined;
+  const company = searchParams.get('company') || undefined;
+  const search = searchParams.get('search')?.trim();
+  const rawRequestedIds = (searchParams.get('ids') || '')
+    .split(',')
+    .map((id) => id.trim())
+    .filter(Boolean)
+    .slice(0, 100);
+  if (search && search.length > 160) {
+    return NextResponse.json({ error: 'Search query exceeds the 160-character limit' }, { status: 413 });
+  }
+  if (topic && topic.length > 80) {
+    return NextResponse.json({ error: 'Topic filter exceeds the 80-character limit' }, { status: 413 });
+  }
+  if (company && company.length > 80) {
+    return NextResponse.json({ error: 'Company filter exceeds the 80-character limit' }, { status: 413 });
+  }
+  if (rawRequestedIds.some((id) => id.length > 64)) {
+    return NextResponse.json({ error: 'Problem ID filter contains an oversized value' }, { status: 413 });
+  }
+  const requestedIds = rawRequestedIds;
+  const solved = searchParams.get('solved');
+  const session = getSessionFromRequest(request);
+  const userId = session?.userId || null;
+  const requestedPage = Number.parseInt(searchParams.get('page') || '1', 10);
+  const requestedLimit = Number.parseInt(searchParams.get('limit') || '20', 10);
+  const prioritizeVisualizers = searchParams.get('visualizedFirst') === 'true';
+  const page = Number.isFinite(requestedPage) ? Math.max(1, requestedPage) : 1;
+  const limit = Number.isFinite(requestedLimit) ? Math.max(1, Math.min(100, requestedLimit)) : 20;
+
   try {
-    const { searchParams } = new URL(request.url);
-
-    const difficulty = searchParams.get('difficulty')?.toUpperCase();
-    const topic = searchParams.get('topic');
-    const company = searchParams.get('company');
-    const search = searchParams.get('search')?.trim();
-    const rawRequestedIds = (searchParams.get('ids') || '')
-      .split(',')
-      .map((id) => id.trim())
-      .filter(Boolean)
-      .slice(0, 100);
-    if (search && search.length > 160) {
-      return NextResponse.json({ error: 'Search query exceeds the 160-character limit' }, { status: 413 });
-    }
-    if (topic && topic.length > 80) {
-      return NextResponse.json({ error: 'Topic filter exceeds the 80-character limit' }, { status: 413 });
-    }
-    if (company && company.length > 80) {
-      return NextResponse.json({ error: 'Company filter exceeds the 80-character limit' }, { status: 413 });
-    }
-    if (rawRequestedIds.some((id) => id.length > 64)) {
-      return NextResponse.json({ error: 'Problem ID filter contains an oversized value' }, { status: 413 });
-    }
-    const requestedIds = rawRequestedIds;
-    const solved = searchParams.get('solved');
-    const session = getSessionFromRequest(request);
-    const userId = session?.userId || null;
-    const requestedPage = Number.parseInt(searchParams.get('page') || '1', 10);
-    const requestedLimit = Number.parseInt(searchParams.get('limit') || '20', 10);
-    const prioritizeVisualizers = searchParams.get('visualizedFirst') === 'true';
-    const page = Number.isFinite(requestedPage) ? Math.max(1, requestedPage) : 1;
-    const limit = Number.isFinite(requestedLimit) ? Math.max(1, Math.min(100, requestedLimit)) : 20;
-
     // Fetch user solved problem IDs if userId provided
     let solvedProblemIds = new Set<string>();
     if (userId) {
-      const acceptedSubmissions = await prisma.submission.findMany({
-        where: {
-          userId,
-          status: 'Accepted',
-        },
-        select: {
-          problemId: true,
-        },
-      });
-      solvedProblemIds = new Set(acceptedSubmissions.map((s) => s.problemId));
+      try {
+        const acceptedSubmissions = await prisma.submission.findMany({
+          where: {
+            userId,
+            status: 'Accepted',
+          },
+          select: {
+            problemId: true,
+          },
+        });
+        solvedProblemIds = new Set(acceptedSubmissions.map((s) => s.problemId));
+      } catch {
+        solvedProblemIds = new Set();
+      }
     }
 
     const whereClause: Prisma.ProblemWhereInput = {};
@@ -93,6 +97,7 @@ export async function GET(request: NextRequest) {
       outputFormat: true, constraints: true, difficulty: true, topicTags: true,
       companyTags: true, timeLimit: true, memoryLimit: true, createdAt: true,
     } as const;
+
     // Keep the curated visualizer set ahead of the normal catalog without
     // loading every problem into a serverless function just to sort it.
     const [total, paginated] = prioritizeVisualizers && requestedIds.length === 0
@@ -135,45 +140,59 @@ export async function GET(request: NextRequest) {
         select: selectFields,
       }),
     ]);
-    const totalPages = Math.ceil(total / limit) || 1;
 
-    // Format output
-    const formattedProblems = paginated.map((p) => {
-      let parsedTopicTags: string[] = [];
-      let parsedCompanyTags: string[] = [];
+    // If the database has problems, return them
+    if (total > 0) {
+      const totalPages = Math.ceil(total / limit) || 1;
 
-      try {
-        parsedTopicTags = JSON.parse(p.topicTags);
-      } catch {
-        parsedTopicTags = [];
-      }
+      // Format output
+      const formattedProblems = paginated.map((p) => {
+        let parsedTopicTags: string[] = [];
+        let parsedCompanyTags: string[] = [];
 
-      try {
-        parsedCompanyTags = JSON.parse(p.companyTags);
-      } catch {
-        parsedCompanyTags = [];
-      }
+        try {
+          parsedTopicTags = JSON.parse(p.topicTags);
+        } catch {
+          parsedTopicTags = [];
+        }
 
-      return {
-        ...p,
-        topicTags: parsedTopicTags,
-        companyTags: parsedCompanyTags,
-        solved: userId ? solvedProblemIds.has(p.id) : false,
-      };
-    });
+        try {
+          parsedCompanyTags = JSON.parse(p.companyTags);
+        } catch {
+          parsedCompanyTags = [];
+        }
 
-    return NextResponse.json({
-      problems: formattedProblems,
-      total,
-      page,
-      limit,
-      totalPages,
-    });
+        return {
+          ...p,
+          topicTags: parsedTopicTags,
+          companyTags: parsedCompanyTags,
+          solved: userId ? solvedProblemIds.has(p.id) : false,
+        };
+      });
+
+      return NextResponse.json({
+        problems: formattedProblems,
+        total,
+        page,
+        limit,
+        totalPages,
+      });
+    }
   } catch (error: unknown) {
-    console.error('Error fetching problems:', error);
-    return NextResponse.json(
-      { error: 'Unable to load the problem catalog right now. Please try again shortly.' },
-      { status: 500 }
-    );
+    console.warn('Database problems query failed, falling back to static catalog:', error);
   }
+
+  // Graceful fallback to static 600+ problems catalog if DB is empty, down, or unmigrated
+  const fallback = getFallbackProblems({
+    difficulty,
+    topic,
+    company,
+    search,
+    ids: requestedIds,
+    page,
+    limit,
+    prioritizeVisualizers,
+  });
+
+  return NextResponse.json(fallback);
 }

@@ -309,8 +309,8 @@ function BarsScene({ frame, compact }: SceneProps) {
           const valueLabelY = value < 0 ? y + height + 14 : Math.max(34, y - 8);
           return (
             <motion.g key={`bar-${index}`} initial={false} animate={{ x }} transition={springs.bars}>
-              <motion.rect x={3} y={3} width={boxWidth} rx="4" fill={isActive ? SCENE_THEME.active.fill : 'transparent'} animate={{ y, height, fill: isActive ? SCENE_THEME.active.fill : 'transparent' }} transition={springs.bars} />
-              <motion.rect x={0} y={0} width={boxWidth} rx="4" fill={isActive ? SCENE_THEME.active.fillGradient : SCENE_THEME.default.fill} stroke={isActive ? SCENE_THEME.active.stroke : SCENE_THEME.default.stroke} strokeWidth="2" animate={{ y, height, fill: isActive ? SCENE_THEME.active.fillGradient : SCENE_THEME.default.fill, stroke: isActive ? SCENE_THEME.active.stroke : SCENE_THEME.default.stroke }} transition={springs.bars} />
+              <motion.rect x={3} y={y + 3} width={boxWidth} rx="4" fill={isActive ? SCENE_THEME.active.fill : 'transparent'} animate={{ height, fill: isActive ? SCENE_THEME.active.fill : 'transparent' }} transition={springs.bars} />
+              <motion.rect x={0} y={y} width={boxWidth} rx="4" fill={isActive ? SCENE_THEME.active.fillGradient : SCENE_THEME.default.fill} stroke={isActive ? SCENE_THEME.active.stroke : SCENE_THEME.default.stroke} strokeWidth="2" animate={{ height, fill: isActive ? SCENE_THEME.active.fillGradient : SCENE_THEME.default.fill, stroke: isActive ? SCENE_THEME.active.stroke : SCENE_THEME.default.stroke }} transition={springs.bars} />
               <motion.text x={boxWidth / 2} textAnchor="middle" fill={isActive ? SCENE_THEME.text.amber300 : SCENE_THEME.text.slate100} fontSize={labelSize} fontWeight="900" fontFamily="sans-serif" animate={{ y: valueLabelY, fill: isActive ? SCENE_THEME.text.amber300 : SCENE_THEME.text.slate100 }} transition={springs.bars}>{value}</motion.text>
               <text x={boxWidth / 2} y={indexY} textAnchor="middle" fill={isActive ? SCENE_THEME.text.amber300 : SCENE_THEME.text.slate100} fontSize={12} fontWeight="900" fontFamily="sans-serif">{index}</text>
             </motion.g>
