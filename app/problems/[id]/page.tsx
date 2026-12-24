@@ -15,6 +15,7 @@ import {
   Clock,
   Cpu,
   Sparkles,
+  RefreshCw,
 } from 'lucide-react';
 import EditorWorkspace from '@/components/editor/EditorWorkspace';
 import ProgressiveHints from '@/components/guidance/ProgressiveHints';
@@ -30,6 +31,7 @@ export default function ProblemDetailPage() {
   const [problem, setProblem] = useState<Problem | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [isNotFound, setIsNotFound] = useState<boolean>(false);
   const [activeLeftTab, setActiveLeftTab] = useState<
     'description' | 'hints' | 'submissions' | 'editorial' | 'visualizer'
   >('description');
@@ -41,19 +43,22 @@ export default function ProblemDetailPage() {
 
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
 
-  // Fetch problem details
   const fetchProblem = useCallback(async (signal?: AbortSignal) => {
     if (!problemId) return;
     setIsLoading(true);
     setError(null);
+    setIsNotFound(false);
     try {
       const res = await fetch(`/api/problems/${problemId}?includeEditorial=true`, { signal });
       if (res.ok) {
         const data = await res.json();
         setProblem(data);
       } else {
-        const errData = await res.json();
-        setError(errData.error || 'Failed to load problem');
+        const errData = await res.json().catch(() => null);
+        if (res.status === 404) {
+          setIsNotFound(true);
+        }
+        setError(errData?.error || 'Failed to load problem');
       }
     } catch (err: unknown) {
       if (!(err instanceof DOMException && err.name === 'AbortError')) {
@@ -156,15 +161,29 @@ export default function ProblemDetailPage() {
     return (
       <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center font-sans p-6">
         <div className="max-w-md w-full bg-slate-900 border border-slate-800 p-6 rounded-xl text-center space-y-4 shadow-xl">
-          <div className="text-rose-400 font-bold text-lg">Problem Not Found</div>
+          <div className="text-rose-400 font-bold text-lg">
+            {isNotFound ? 'Problem Not Found' : 'Unable to Load Problem'}
+          </div>
           <p className="text-sm text-slate-400">{error || 'The requested problem could not be loaded.'}</p>
-          <Link
-            href="/problems"
-            className="inline-flex items-center gap-2 px-4 py-2 bg-[#17171b] hover:bg-[#202024] text-amber-300 text-xs font-semibold rounded-lg border border-white/10 transition"
-          >
-            <ChevronLeft className="w-4 h-4" />
-            <span>Back to Problems</span>
-          </Link>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            {!isNotFound && (
+              <button
+                type="button"
+                onClick={() => void fetchProblem()}
+                className="inline-flex items-center gap-2 px-4 py-2 bg-amber-400 hover:bg-amber-300 text-[#08080a] text-xs font-bold rounded-lg transition"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Retry</span>
+              </button>
+            )}
+            <Link
+              href="/problems"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-[#17171b] hover:bg-[#202024] text-amber-300 text-xs font-semibold rounded-lg border border-white/10 transition"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              <span>Back to Problems</span>
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -175,25 +194,23 @@ export default function ProblemDetailPage() {
   };
 
   return (
-    <div className="h-screen w-screen bg-slate-950 text-slate-100 flex flex-col overflow-hidden font-sans">
-      {/* Top Workspace Header */}
-      <header className="h-14 bg-slate-950 border-b border-slate-800 px-4 flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-3">
+    <div className="min-h-screen w-full lg:h-screen lg:overflow-hidden bg-slate-950 text-slate-100 flex flex-col font-sans">
+      <header className="min-h-14 bg-slate-950 border-b border-slate-800 px-3 sm:px-4 py-2 flex items-center justify-between gap-2 shrink-0">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <Link
             href="/problems"
-            className="p-1.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-400 hover:text-white transition"
+            className="p-1.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-400 hover:text-white transition shrink-0"
             title="Back to Problems"
           >
             <ChevronLeft className="w-4 h-4" />
           </Link>
-          <div className="flex items-center gap-2">
-            <h1 className="text-base font-bold text-white tracking-tight">{problem.title}</h1>
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <h1 className="text-sm sm:text-base font-bold text-white tracking-tight truncate">{problem.title}</h1>
             {getDifficultyBadge(problem.difficulty)}
           </div>
         </div>
 
-        {/* Tags */}
-        <div className="hidden lg:flex items-center gap-2">
+        <div className="hidden lg:flex items-center gap-2 shrink-0">
           {problem.topicTags.map((tag) => (
             <span
               key={tag}
@@ -205,19 +222,16 @@ export default function ProblemDetailPage() {
         </div>
       </header>
 
-      {/* Split Workspace View */}
       <div
         ref={workspaceRef}
-        className="problem-workspace-split flex-1 overflow-hidden bg-slate-950"
+        className="problem-workspace-split flex-1 lg:overflow-hidden bg-slate-950"
         style={{ '--problem-left': `${leftPanelWidth}%` } as React.CSSProperties}
       >
-        {/* LEFT PANEL: Problem Details & Tabs (5 Columns on Large Screens) */}
-        <div className="flex flex-col h-full bg-slate-900/40 overflow-hidden">
-          {/* Navigation Tabs */}
-          <div className="flex items-center gap-1 p-2 bg-slate-950 border-b border-slate-800 shrink-0">
+        <div className="flex flex-col lg:h-full bg-slate-900/40 lg:overflow-hidden min-w-0">
+          <div className="flex items-center gap-1 p-2 bg-slate-950 border-b border-slate-800 shrink-0 overflow-x-auto">
             <button
               onClick={() => setActiveLeftTab('description')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition ${
+              className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition ${
                 activeLeftTab === 'description'
                   ? 'bg-[#17171b] text-amber-300 border border-amber-400/40'
                   : 'text-slate-400 hover:text-slate-200'
@@ -229,7 +243,7 @@ export default function ProblemDetailPage() {
 
             <button
               onClick={() => setActiveLeftTab('hints')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition ${
+              className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition ${
                 activeLeftTab === 'hints'
                   ? 'bg-[#17171b] text-amber-300 border border-amber-400/40'
                   : 'text-slate-400 hover:text-slate-200'
@@ -241,7 +255,7 @@ export default function ProblemDetailPage() {
 
             <button
               onClick={() => setActiveLeftTab('submissions')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition ${
+              className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition ${
                 activeLeftTab === 'submissions'
                   ? 'bg-[#17171b] text-amber-300 border border-amber-400/40'
                   : 'text-slate-400 hover:text-slate-200'
@@ -253,7 +267,7 @@ export default function ProblemDetailPage() {
 
             <button
               onClick={() => setActiveLeftTab('editorial')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition ${
+              className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition ${
                 activeLeftTab === 'editorial'
                   ? 'bg-[#17171b] text-amber-300 border border-amber-400/40'
                   : 'text-slate-400 hover:text-slate-200'
@@ -265,7 +279,7 @@ export default function ProblemDetailPage() {
 
             <button
               onClick={() => setActiveLeftTab('visualizer')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition ${
+              className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition ${
                 activeLeftTab === 'visualizer'
                   ? 'text-amber-300 border-b-2 border-amber-400 bg-amber-400/5'
                   : 'text-slate-400 hover:text-slate-200'
@@ -276,8 +290,7 @@ export default function ProblemDetailPage() {
             </button>
           </div>
 
-          {/* Left Panel Content */}
-          <div className="flex-1 p-5 overflow-y-auto space-y-6">
+          <div className="flex-1 p-4 sm:p-5 lg:overflow-y-auto space-y-6">
             {/* TAB 1: DESCRIPTION */}
             {activeLeftTab === 'description' && (
               <div className="space-y-6 text-slate-300 text-sm leading-relaxed">
@@ -497,8 +510,7 @@ export default function ProblemDetailPage() {
           <span className="h-12 w-px rounded-full bg-white/20" />
         </div>
 
-        {/* RIGHT PANEL: Code Editor & Execution Workspace (7 Columns on Large Screens) */}
-        <div className="h-full flex flex-col p-3 bg-slate-950 overflow-hidden">
+        <div className="min-h-[560px] lg:min-h-0 lg:h-full flex flex-col p-2.5 sm:p-3 bg-slate-950 lg:overflow-hidden min-w-0">
           <EditorWorkspace
             problemId={problem.id}
             problemTitle={problem.title}

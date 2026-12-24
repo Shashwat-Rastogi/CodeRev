@@ -72,7 +72,7 @@ export const MonacoPreviewDemo: React.FC = () => {
   };
 
   return (
-    <section className="py-12 px-6 max-w-6xl mx-auto">
+    <section className="py-12 px-4 sm:px-6 max-w-6xl mx-auto">
       <div className="text-center mb-8">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-950/60 border border-amber-800/50 text-amber-300 text-xs font-semibold mb-3">
           <Terminal className="w-3.5 h-3.5" />
@@ -94,24 +94,22 @@ export const MonacoPreviewDemo: React.FC = () => {
         transition={{ duration: 0.6 }}
         className="rounded-2xl border border-slate-800 bg-slate-950/90 backdrop-blur-xl shadow-2xl overflow-hidden"
       >
-        {/* Card Header Bar */}
-        <div className="px-5 py-3.5 bg-slate-900/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
-          {/* File Tab & Language Selector */}
-          <div className="flex items-center gap-3">
-            <div className="flex gap-1.5">
+        <div className="px-3 sm:px-5 py-3.5 bg-slate-900/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
+            <div className="flex gap-1.5 shrink-0">
               <span className="w-3 h-3 rounded-full bg-rose-500/80 inline-block" />
               <span className="w-3 h-3 rounded-full bg-amber-500/80 inline-block" />
               <span className="w-3 h-3 rounded-full bg-emerald-500/80 inline-block" />
             </div>
 
-            <div className="h-4 w-px bg-slate-800" />
+            <div className="hidden sm:block h-4 w-px bg-slate-800" />
 
-            <div className="flex gap-1 bg-slate-950 p-1 rounded-lg border border-slate-800 text-xs font-semibold">
+            <div className="flex flex-wrap gap-1 bg-slate-950 p-1 rounded-lg border border-slate-800 text-xs font-semibold max-w-full">
               {(['python', 'cpp', 'javascript'] as const).map((l) => (
                 <button
                   key={l}
                   onClick={() => setLang(l)}
-                  className={`px-3 py-1 rounded-md transition ${
+                  className={`px-2.5 sm:px-3 py-1 rounded-md transition ${
                     lang === l
                       ? 'bg-slate-800 text-amber-400 border border-slate-700 shadow-sm'
                       : 'text-slate-400 hover:text-slate-200'
@@ -123,37 +121,36 @@ export const MonacoPreviewDemo: React.FC = () => {
             </div>
           </div>
 
-          {/* Toggle code and review preview */}
-          <div className="flex items-center gap-2">
-            <div className="flex bg-slate-950 p-1 rounded-lg border border-slate-800 text-xs font-semibold">
+          <div className="flex flex-wrap items-center gap-2 max-w-full">
+            <div className="flex flex-wrap bg-slate-950 p-1 rounded-lg border border-slate-800 text-xs font-semibold max-w-full">
               <button
                 onClick={() => setActiveTab('code')}
-                className={`px-3 py-1 rounded-md flex items-center gap-1.5 transition ${
+                className={`px-2.5 sm:px-3 py-1 rounded-md flex items-center gap-1.5 transition ${
                   activeTab === 'code'
                     ? 'bg-amber-950/80 text-amber-300 border border-amber-800/60'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <Code2 className="w-3.5 h-3.5" />
+                <Code2 className="w-3.5 h-3.5 shrink-0" />
                 <span>Monaco Code</span>
               </button>
               <button
                 onClick={() => setActiveTab('review')}
-                className={`px-3 py-1 rounded-md flex items-center gap-1.5 transition ${
+                className={`px-2.5 sm:px-3 py-1 rounded-md flex items-center gap-1.5 transition ${
                   activeTab === 'review'
                     ? 'bg-amber-950/80 text-amber-300 border border-amber-800/60'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                <span>Code Review Modal</span>
+                <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <span>Code Review</span>
               </button>
             </div>
 
             <button
               onClick={handleRun}
               disabled={isExecuting}
-              className="px-4 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs shadow-md shadow-amber-950/50 flex items-center gap-1.5 transition"
+              className="px-3.5 sm:px-4 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs shadow-md shadow-amber-950/50 flex items-center gap-1.5 transition"
             >
               {isExecuting ? (
                 <Cpu className="w-3.5 h-3.5 animate-spin" />
@@ -165,8 +162,7 @@ export const MonacoPreviewDemo: React.FC = () => {
           </div>
         </div>
 
-        {/* Content Body */}
-        <div className="p-6 relative min-h-[300px]">
+        <div className="p-4 sm:p-6 relative min-h-[300px]">
           <AnimatePresence mode="wait">
             {activeTab === 'code' ? (
               <motion.div
@@ -185,7 +181,7 @@ export const MonacoPreviewDemo: React.FC = () => {
                   <motion.div
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="p-3.5 rounded-xl bg-emerald-950/50 border border-emerald-800/60 text-emerald-300 text-xs font-semibold flex items-center justify-between"
+                    className="p-3.5 rounded-xl bg-emerald-950/50 border border-emerald-800/60 text-emerald-300 text-xs font-semibold flex flex-wrap items-center justify-between gap-2"
                   >
                     <div className="flex items-center gap-2">
                       <CheckCircle2 className="w-4 h-4 text-emerald-400" />
@@ -204,8 +200,7 @@ export const MonacoPreviewDemo: React.FC = () => {
                 transition={{ duration: 0.2 }}
                 className="space-y-4"
               >
-                {/* Review header */}
-                <div className="flex items-center justify-between p-4 rounded-xl bg-amber-950/40 border border-amber-800/50">
+                <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-amber-950/40 border border-amber-800/50">
                   <div className="flex items-center gap-3">
                     <div className="p-2.5 rounded-xl bg-amber-900/60 text-amber-300 border border-amber-700/60">
                       <Sparkles className="w-5 h-5" />

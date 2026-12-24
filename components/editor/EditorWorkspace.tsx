@@ -317,19 +317,17 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
 
   return (
     <div ref={workspaceRef} className="flex flex-col h-full w-full bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-2xl">
-      {/* Top Bar / Toolbar */}
-      <div className="flex items-center justify-between px-4 py-2 bg-slate-950/80 border-b border-slate-800 backdrop-blur-sm">
-        {/* Language Selector */}
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 text-slate-400 text-xs font-semibold">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 bg-slate-950/80 border-b border-slate-800 backdrop-blur-sm">
+        <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-1.5 text-slate-400 text-xs font-semibold">
             <Code2 className="w-4 h-4 text-amber-300" />
-            <span>Language:</span>
+            <span className="hidden sm:inline">Language:</span>
           </div>
           <select
             aria-label="Programming language"
             value={selectedLanguage}
             onChange={(e) => handleLanguageChange(e.target.value)}
-            className="bg-[#111115] text-slate-200 border border-white/10 text-xs rounded-md px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-amber-400 font-medium"
+            className="bg-[#111115] text-slate-200 border border-white/10 text-xs rounded-md px-2.5 sm:px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-amber-400 font-medium"
           >
             {LANGUAGES.map((lang) => (
               <option key={lang.id} value={lang.id}>
@@ -339,12 +337,11 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
           </select>
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={handleResetCode}
             title="Reset code to default template"
-            className="px-4 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-200 border border-slate-700/60 font-semibold text-xs transition-all flex items-center gap-1.5"
+            className="px-3 sm:px-4 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-200 border border-slate-700/60 font-semibold text-xs transition-all flex items-center gap-1.5"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Reset</span>
@@ -353,7 +350,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
           <button
             onClick={handleRunCode}
             disabled={isRunning || isSubmitting}
-            className="px-4 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-200 border border-slate-700/60 font-semibold text-xs transition-all flex items-center gap-1.5 disabled:opacity-50"
+            className="px-3 sm:px-4 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-200 border border-slate-700/60 font-semibold text-xs transition-all flex items-center gap-1.5 disabled:opacity-50"
           >
             {isRunning ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-300" />
@@ -366,7 +363,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
           <button
             onClick={() => setIsReviewModalOpen(true)}
             title="Get a code review"
-            className="px-4 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-200 border border-slate-700/60 font-semibold text-xs transition-all flex items-center gap-1.5"
+            className="px-3 sm:px-4 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-200 border border-slate-700/60 font-semibold text-xs transition-all flex items-center gap-1.5"
           >
             <Sparkles className="w-3.5 h-3.5 text-amber-300" />
             <span>Code Review</span>
@@ -375,7 +372,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
           <button
             onClick={handleSubmitCode}
             disabled={isRunning || isSubmitting}
-            className="px-5 py-2.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#08080a] font-bold text-xs sm:text-sm shadow-lg shadow-amber-400/10 transition-all flex items-center gap-1.5 disabled:opacity-50"
+            className="px-4 sm:px-5 py-2 sm:py-2.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#08080a] font-bold text-xs sm:text-sm shadow-lg shadow-amber-400/10 transition-all flex items-center gap-1.5 disabled:opacity-50"
           >
             {isSubmitting ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -440,9 +437,8 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
         className="flex shrink-0 flex-col bg-slate-950"
         style={{ height: `${bottomPanelHeight}px` }}
       >
-        {/* Panel Tabs Header */}
-        <div className="flex items-center justify-between px-3 py-1.5 bg-slate-900/60 border-b border-slate-800/80">
-          <div className="flex items-center gap-1">
+        <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-slate-900/60 border-b border-slate-800/80 overflow-x-auto">
+          <div className="flex items-center gap-1 shrink-0">
             <button
               onClick={() => setActiveTab('testcases')}
               className={`px-3 py-1 text-xs font-medium rounded-md transition flex items-center gap-1.5 ${
@@ -591,7 +587,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
               ) : submissionResult ? (
                 /* Submission Result Display */
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between p-3 bg-slate-900/90 border border-slate-800 rounded-lg">
+                  <div className="flex flex-wrap items-center justify-between gap-2 p-3 bg-slate-900/90 border border-slate-800 rounded-lg">
                     <div className="flex items-center gap-2.5">
                       {submissionResult.verdict === 'Accepted' ? (
                         <CheckCircle2 className="w-5 h-5 text-emerald-400" />
@@ -665,7 +661,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
               ) : executeResult ? (
                 /* Run Code Execution Result Display */
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between p-3 bg-slate-900/90 border border-slate-800 rounded-lg">
+                  <div className="flex flex-wrap items-center justify-between gap-2 p-3 bg-slate-900/90 border border-slate-800 rounded-lg">
                     <div className="flex items-center gap-2.5">
                       {executeResult.verdict === 'Accepted' ? (
                         <CheckCircle2 className="w-5 h-5 text-emerald-400" />

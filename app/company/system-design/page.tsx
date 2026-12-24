@@ -152,7 +152,7 @@ export default function SystemDesignPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-1.5 text-xs text-amber-300 bg-amber-950/60 border border-amber-700/60 px-3 py-1.5 rounded-lg shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs text-amber-300 bg-amber-950/60 border border-amber-700/60 px-3 py-1.5 rounded-lg self-start md:self-auto max-w-full">
             <Sparkles className="w-4 h-4 text-yellow-300 animate-pulse" />
             <span>Guidance provider: FreeModel</span>
           </div>
@@ -224,7 +224,7 @@ export default function SystemDesignPage() {
 
         {/* Right Column: evaluation output */}
         <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-5 space-y-4 backdrop-blur-sm">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
               <Award className="w-4 h-4 text-amber-400" />
               Principal Architect Review & Score

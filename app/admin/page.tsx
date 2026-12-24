@@ -224,7 +224,7 @@ export default function AdminDashboardPage() {
       initial={{ opacity: 0, y: 15 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
-      className="min-h-screen bg-slate-950 text-slate-100 font-sans p-6 lg:p-10 space-y-8 max-w-7xl mx-auto"
+      className="min-h-screen bg-slate-950 text-slate-100 font-sans p-4 sm:p-6 lg:p-10 space-y-8 max-w-7xl mx-auto"
     >
       {/* Top Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-6">
@@ -250,41 +250,40 @@ export default function AdminDashboardPage() {
         </Link>
       </div>
 
-      {/* Tabs Bar */}
-      <div className="flex items-center gap-2 bg-slate-900/60 p-1.5 rounded-xl border border-slate-800">
+      <div className="flex items-center gap-2 bg-slate-900/60 p-1.5 rounded-xl border border-slate-800 overflow-x-auto">
         <button
           onClick={() => setActiveTab('overview')}
-          className={`flex-1 py-2.5 px-4 rounded-lg text-xs font-bold transition flex items-center justify-center gap-2 ${
+          className={`shrink-0 flex-1 py-2.5 px-4 rounded-lg text-xs font-bold transition flex items-center justify-center gap-2 ${
             activeTab === 'overview'
               ? 'bg-slate-800 text-amber-400 border border-slate-700 shadow'
               : 'text-slate-400 hover:text-slate-200'
           }`}
         >
-          <Code2 className="w-4 h-4" />
+          <Code2 className="w-4 h-4 shrink-0" />
           <span>System Overview</span>
         </button>
 
         <button
           onClick={() => setActiveTab('problems')}
-          className={`flex-1 py-2.5 px-4 rounded-lg text-xs font-bold transition flex items-center justify-center gap-2 ${
+          className={`shrink-0 flex-1 py-2.5 px-4 rounded-lg text-xs font-bold transition flex items-center justify-center gap-2 ${
             activeTab === 'problems'
               ? 'bg-slate-800 text-amber-400 border border-slate-700 shadow'
               : 'text-slate-400 hover:text-slate-200'
           }`}
         >
-          <FileCode className="w-4 h-4" />
+          <FileCode className="w-4 h-4 shrink-0" />
           <span>Problems Bank ({problems.length})</span>
         </button>
 
         <button
           onClick={() => setActiveTab('users')}
-          className={`flex-1 py-2.5 px-4 rounded-lg text-xs font-bold transition flex items-center justify-center gap-2 ${
+          className={`shrink-0 flex-1 py-2.5 px-4 rounded-lg text-xs font-bold transition flex items-center justify-center gap-2 ${
             activeTab === 'users'
               ? 'bg-slate-800 text-amber-400 border border-slate-700 shadow'
               : 'text-slate-400 hover:text-slate-200'
           }`}
         >
-          <Users className="w-4 h-4" />
+          <Users className="w-4 h-4 shrink-0" />
           <span>User Management ({users.length})</span>
         </button>
       </div>

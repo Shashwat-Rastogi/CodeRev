@@ -168,7 +168,7 @@ export default function VisualizerLibraryPage() {
   );
 
   return (
-    <main className="h-[calc(100svh-56px)] overflow-hidden bg-[#08080a] text-slate-200 px-3 sm:px-5 lg:px-6 py-3 font-mono">
+    <main className="min-h-[calc(100svh-56px)] lg:h-[calc(100svh-56px)] lg:overflow-hidden bg-[#08080a] text-slate-200 px-3 sm:px-5 lg:px-6 py-3 font-mono">
       <div className="mx-auto flex h-full max-w-[1800px] flex-col">
         <div className="mb-2 flex items-center justify-between gap-4">
           <div className="flex min-w-0 items-start gap-3">

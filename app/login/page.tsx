@@ -227,7 +227,7 @@ function LoginPageInner() {
         transition={{ duration: 0.5 }}
         className="w-full max-w-md"
       >
-        <div className="bg-slate-900/80 border border-slate-800 rounded-lg p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+        <div className="bg-slate-900/80 border border-slate-800 rounded-lg p-5 sm:p-8 shadow-2xl relative overflow-hidden">
           {/* Top subtle line accent */}
           <div className="absolute top-0 left-0 right-0 h-1 bg-amber-400/70" />
 
@@ -281,8 +281,7 @@ function LoginPageInner() {
             </span>
           </div>
 
-          {/* Auth Mode Selector */}
-          <div className="flex items-center gap-1 p-1 bg-slate-950 rounded-xl border border-slate-800 mb-6">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-1 p-1 bg-slate-950 rounded-xl border border-slate-800 mb-6">
             <button
               type="button"
               onClick={() => {
@@ -290,7 +289,7 @@ function LoginPageInner() {
                 setCodeStep(1);
                 resetCodeState();
               }}
-              className={`flex-1 py-2 text-xs font-bold rounded-lg transition ${
+              className={`flex-1 min-w-[85px] py-2 px-2 text-xs font-bold rounded-lg transition ${
                 authMode === 'password'
                   ? 'bg-[#17171b] text-amber-300 border border-amber-400/40 shadow'
                   : 'text-slate-400 hover:text-white'
@@ -305,7 +304,7 @@ function LoginPageInner() {
                 setCodeStep(1);
                 resetCodeState();
               }}
-              className={`flex-1 py-2 text-xs font-bold rounded-lg transition ${
+              className={`flex-1 min-w-[85px] py-2 px-2 text-xs font-bold rounded-lg transition ${
                 authMode === 'code'
                   ? 'bg-[#17171b] text-amber-300 border border-amber-400/40 shadow'
                   : 'text-slate-400 hover:text-white'
@@ -320,7 +319,7 @@ function LoginPageInner() {
                 setCodeStep(1);
                 resetCodeState();
               }}
-              className={`flex-1 py-2 text-xs font-bold rounded-lg transition ${
+              className={`flex-1 min-w-[85px] py-2 px-2 text-xs font-bold rounded-lg transition ${
                 authMode === 'forgot'
                   ? 'bg-[#17171b] text-amber-300 border border-amber-400/40 shadow'
                   : 'text-slate-400 hover:text-white'
@@ -474,9 +473,9 @@ function LoginPageInner() {
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    <label className="text-xs font-semibold text-slate-300 flex items-center justify-between">
+                    <label className="text-xs font-semibold text-slate-300 flex flex-wrap items-center justify-between gap-1">
                       <span>6-Digit Sign-In Code</span>
-                      <span className="text-[11px] text-amber-300">Sent to {email}</span>
+                      <span className="text-[11px] text-amber-300 break-all">Sent to {email}</span>
                     </label>
 
                     {/* Interactive 6-Digit OTP Component */}
@@ -556,9 +555,9 @@ function LoginPageInner() {
                 ) : (
                   <div className="space-y-4">
                     <div className="space-y-2">
-                      <label className="text-xs font-semibold text-slate-300 flex items-center justify-between">
+                      <label className="text-xs font-semibold text-slate-300 flex flex-wrap items-center justify-between gap-1">
                         <span>6-Digit Reset Code</span>
-                      <span className="text-[11px] text-amber-300">Sent to {email}</span>
+                        <span className="text-[11px] text-amber-300 break-all">Sent to {email}</span>
                       </label>
 
                       {/* Otp Input */}

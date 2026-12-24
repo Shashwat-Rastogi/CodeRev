@@ -74,20 +74,19 @@ export default function DashboardPage() {
       transition={{ duration: 0.5 }}
       className="min-h-screen bg-[#08080a] text-slate-100 p-4 sm:p-6 lg:p-8 space-y-7 max-w-7xl mx-auto font-sans"
     >
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800/80 pb-5">
-        <div className="flex items-center gap-3">
+        <div className="flex items-start sm:items-center gap-3 min-w-0">
           <Image
             src={data.user.avatar}
             alt={data.user.name}
             width={48}
             height={48}
             unoptimized
-            className="w-12 h-12 rounded-full border-2 border-amber-300/35 bg-[#0f0f12]"
+            className="w-12 h-12 rounded-full border-2 border-amber-300/35 bg-[#0f0f12] shrink-0"
           />
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight break-words">
                 Welcome back, {data.user.name}!
               </h1>
               <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${data.user.ratingTier.badgeBg} ${data.user.ratingTier.badgeText}`}>
@@ -100,7 +99,7 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Link
             href="/contests"
             className="px-5 py-2.5 rounded-lg bg-amber-200 hover:bg-amber-100 text-[#08080a] font-bold text-xs sm:text-sm transition-all flex items-center gap-1.5"

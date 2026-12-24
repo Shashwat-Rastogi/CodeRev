@@ -230,7 +230,7 @@ export default function RevisionPage() {
             role="button"
             tabIndex={0}
             aria-label={isFlipped ? 'Show revision question' : 'Reveal revision answer'}
-            className="cursor-pointer min-h-[380px] bg-[#0f0f12] border border-white/10 hover:border-amber-400/50 rounded-xl p-6 sm:p-8 shadow-2xl relative flex flex-col justify-between transition-all group overflow-hidden"
+            className="cursor-pointer min-h-[380px] bg-[#0f0f12] border border-white/10 hover:border-amber-400/50 rounded-xl p-5 sm:p-8 shadow-2xl relative flex flex-col justify-between transition-all group overflow-hidden"
           >
             <div className="absolute top-0 left-0 right-0 h-px bg-amber-400/70" />
 
@@ -238,8 +238,8 @@ export default function RevisionPage() {
             {!isFlipped ? (
               <div className="space-y-6 flex-1 flex flex-col justify-between">
                 <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <span className="px-3 py-1 rounded-md text-xs font-bold bg-amber-400/10 text-amber-300 border border-amber-400/30 uppercase tracking-wider">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <span className="px-3 py-1 rounded-md text-xs font-bold bg-amber-400/10 text-amber-300 border border-amber-400/30 uppercase tracking-wider whitespace-normal break-words max-w-full">
                       Pattern: {currentCard.pattern}
                     </span>
                     <DifficultyBadge difficulty={currentCard.problem?.difficulty || 'EASY'} />
@@ -274,7 +274,7 @@ export default function RevisionPage() {
               /* Back of Card */
               <div className="space-y-6 flex-1 flex flex-col justify-between">
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
                     <span className="text-xs font-bold text-amber-300 uppercase tracking-wider">
                       Solution Key & Takeaway
                     </span>
@@ -340,11 +340,11 @@ export default function RevisionPage() {
             <div className="text-center text-[11px] font-bold text-slate-400 uppercase tracking-wider">
               Rate Your Recall Performance
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
               <button
                 onClick={() => handleRateCard('HARD')}
                 disabled={submitting}
-                className="py-3 px-4 rounded-lg bg-rose-500/10 border border-rose-500/30 hover:bg-rose-500/20 text-rose-400 font-bold text-xs transition flex flex-col items-center gap-0.5"
+                className="py-3 px-2 sm:px-4 rounded-lg bg-rose-500/10 border border-rose-500/30 hover:bg-rose-500/20 text-rose-400 font-bold text-xs transition flex flex-col items-center gap-0.5"
               >
                 <span className="flex items-center gap-1">
                   {selectedQuality === 'HARD' ? <Loader2 className="w-3 h-3 animate-spin" /> : <span className="w-2 h-2 rounded-full bg-rose-400" aria-hidden="true" />}
@@ -355,7 +355,7 @@ export default function RevisionPage() {
               <button
                 onClick={() => handleRateCard('GOOD')}
                 disabled={submitting}
-                className="py-3 px-4 rounded-lg bg-amber-400/10 border border-amber-400/30 hover:bg-amber-400/20 text-amber-300 font-bold text-xs transition flex flex-col items-center gap-0.5"
+                className="py-3 px-2 sm:px-4 rounded-lg bg-amber-400/10 border border-amber-400/30 hover:bg-amber-400/20 text-amber-300 font-bold text-xs transition flex flex-col items-center gap-0.5"
               >
                 <span className="flex items-center gap-1">
                   {selectedQuality === 'GOOD' ? <Loader2 className="w-3 h-3 animate-spin" /> : <span className="w-2 h-2 rounded-full bg-amber-400" aria-hidden="true" />}
@@ -368,7 +368,7 @@ export default function RevisionPage() {
               <button
                 onClick={() => handleRateCard('EASY')}
                 disabled={submitting}
-                className="py-3 px-4 rounded-lg bg-[#111115] border border-white/10 hover:border-amber-400/40 text-slate-200 font-bold text-xs transition flex flex-col items-center gap-0.5"
+                className="py-3 px-2 sm:px-4 rounded-lg bg-[#111115] border border-white/10 hover:border-amber-400/40 text-slate-200 font-bold text-xs transition flex flex-col items-center gap-0.5"
               >
                 <span className="flex items-center gap-1">
                   {selectedQuality === 'EASY' ? <Loader2 className="w-3 h-3 animate-spin" /> : <span className="w-2 h-2 rounded-full bg-slate-300" aria-hidden="true" />}
