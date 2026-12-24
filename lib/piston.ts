@@ -19,11 +19,29 @@ export function isSupportedLanguage(language: string): boolean {
   return Boolean(JUDGE0_LANGUAGE_MAP[language.trim().toLowerCase()]);
 }
 
-const JUDGE0_PRIMARY_ENDPOINT = process.env.JUDGE0_API_URL || 'https://ce.judge0.com/submissions?wait=true';
-const JUDGE0_SECONDARY_ENDPOINT = process.env.JUDGE0_API_URL_2 || '';
-const PISTON_EXECUTE_ENDPOINT = normalizePistonEndpoint(
-  process.env.PISTON_API_URL || 'https://emkc.org/api/v2/piston',
-);
+function normalizeJudge0Endpoint(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) return '';
+  try {
+    const url = new URL(trimmed);
+    const cleanPath = url.pathname.replace(/\/+$/, '');
+    url.pathname = cleanPath.endsWith('/submissions') ? cleanPath : `${cleanPath}/submissions`;
+    if (!url.searchParams.has('wait')) {
+      url.searchParams.set('wait', 'true');
+    }
+    return url.toString();
+  } catch {
+    const [base, query = ''] = trimmed.split('?');
+    const cleanBase = base.replace(/\/+$/, '');
+    const pathWithSubmissions = cleanBase.endsWith('/submissions') ? cleanBase : `${cleanBase}/submissions`;
+    const params = new URLSearchParams(query);
+    if (!params.has('wait')) {
+      params.set('wait', 'true');
+    }
+    const qs = params.toString();
+    return qs ? `${pathWithSubmissions}?${qs}` : pathWithSubmissions;
+  }
+}
 
 const PISTON_LANGUAGE_MAP: Record<string, string> = {
   python: 'python',
@@ -75,24 +93,41 @@ interface FallbackEvaluation {
  * Robust Code Execution Engine using Judge0 CE Cloud Engine
  * Executes Python, C++, JavaScript, Java, and Go in isolated sandboxes with zero auth/keys required.
  */
+const MAX_OUTPUT_CHARS = 65_536;
+
+function truncateOutput(value: string): string {
+  if (value.length <= MAX_OUTPUT_CHARS) return value;
+  return `${value.slice(0, MAX_OUTPUT_CHARS)}\n...[output truncated]`;
+}
+
 export async function executeCode(
   language: string,
   code: string,
   stdin: string = '',
   problemSlug?: string,
+  limits?: { timeLimit?: number; memoryLimit?: number },
 ): Promise<PistonResult> {
   const normLang = language.toLowerCase();
   const languageId = JUDGE0_LANGUAGE_MAP[normLang] || 71;
-
-  // Prepare harness code if needed
   const finalCode = wrapCodeForExecution(normLang, code, problemSlug);
+  const cpuTimeLimit = limits?.timeLimit && limits.timeLimit > 0 ? Math.min(limits.timeLimit, 10) : 4.0;
+  const memoryLimitKb = limits?.memoryLimit && limits.memoryLimit > 0 ? Math.min(limits.memoryLimit * 1024, 512_000) : 256_000;
+
+  const primaryEndpoint = normalizeJudge0Endpoint(
+    process.env.JUDGE0_API_URL?.trim() || 'https://ce.judge0.com/submissions?wait=true',
+  );
+  const secondaryRaw = process.env.JUDGE0_API_URL_2?.trim() || '';
+  const secondaryEndpoint = secondaryRaw ? normalizeJudge0Endpoint(secondaryRaw) : '';
+  const pistonEndpoint = normalizePistonEndpoint(
+    process.env.PISTON_API_URL?.trim() || 'https://emkc.org/api/v2/piston',
+  );
 
   const providers = [
-    () => executeWithJudge0(JUDGE0_PRIMARY_ENDPOINT, languageId, finalCode, stdin),
-    ...(JUDGE0_SECONDARY_ENDPOINT && JUDGE0_SECONDARY_ENDPOINT !== JUDGE0_PRIMARY_ENDPOINT
-      ? [() => executeWithJudge0(JUDGE0_SECONDARY_ENDPOINT, languageId, finalCode, stdin)]
+    () => executeWithJudge0(primaryEndpoint, languageId, finalCode, stdin, cpuTimeLimit, memoryLimitKb),
+    ...(secondaryEndpoint && secondaryEndpoint !== primaryEndpoint
+      ? [() => executeWithJudge0(secondaryEndpoint, languageId, finalCode, stdin, cpuTimeLimit, memoryLimitKb)]
       : []),
-    () => executeWithPiston(PISTON_EXECUTE_ENDPOINT, normLang, finalCode, stdin),
+    () => executeWithPiston(pistonEndpoint, normLang, finalCode, stdin, cpuTimeLimit, memoryLimitKb),
   ];
 
   for (const [index, provider] of providers.entries()) {
@@ -104,9 +139,7 @@ export async function executeCode(
     }
   }
 
-  // The model fallback is deliberately invisible to callers: it returns the same
-  // execution contract and is only reached when every sandbox provider is down.
-  if (hasFreeModelProvider()) {
+  if (process.env.NODE_ENV !== 'production' && hasFreeModelProvider()) {
     try {
       return await evaluateWithFallbackModel(normLang, finalCode, stdin);
     } catch (error: unknown) {
@@ -117,20 +150,51 @@ export async function executeCode(
   return unavailableResult();
 }
 
-async function executeWithJudge0(endpoint: string, languageId: number, sourceCode: string, stdin: string): Promise<PistonResult> {
+function buildJudge0Headers(endpoint: string): Record<string, string> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+  const apiKey = process.env.JUDGE0_API_KEY?.trim();
+  if (!apiKey) return headers;
+
+  const rapidApiHost = process.env.JUDGE0_RAPIDAPI_HOST?.trim();
+  let isRapidApi = Boolean(rapidApiHost);
+  if (!isRapidApi) {
+    try {
+      isRapidApi = new URL(endpoint).hostname.includes('rapidapi.com');
+    } catch {
+      isRapidApi = false;
+    }
+  }
+
+  if (isRapidApi) {
+    headers['X-RapidAPI-Key'] = apiKey;
+    headers['X-RapidAPI-Host'] = rapidApiHost || new URL(endpoint).host;
+  } else {
+    headers['X-Auth-Token'] = apiKey;
+  }
+  return headers;
+}
+
+async function executeWithJudge0(
+  endpoint: string,
+  languageId: number,
+  sourceCode: string,
+  stdin: string,
+  cpuTimeLimit: number,
+  memoryLimitKb: number,
+): Promise<PistonResult> {
   const response = await fetch(endpoint, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(process.env.JUDGE0_API_KEY ? { 'X-Auth-Token': process.env.JUDGE0_API_KEY } : {}),
-    },
+    headers: buildJudge0Headers(endpoint),
     signal: AbortSignal.timeout(12_000),
     body: JSON.stringify({
       source_code: sourceCode,
       language_id: languageId,
       stdin,
-      cpu_time_limit: 4.0,
-      memory_limit: 256000,
+      cpu_time_limit: cpuTimeLimit,
+      memory_limit: memoryLimitKb,
+      max_file_size: 1024,
     }),
   });
 
@@ -138,7 +202,14 @@ async function executeWithJudge0(endpoint: string, languageId: number, sourceCod
   return parseJudge0Response((await response.json()) as Judge0Response);
 }
 
-async function executeWithPiston(endpoint: string, language: string, sourceCode: string, stdin: string): Promise<PistonResult> {
+async function executeWithPiston(
+  endpoint: string,
+  language: string,
+  sourceCode: string,
+  stdin: string,
+  cpuTimeLimit: number,
+  memoryLimitKb: number,
+): Promise<PistonResult> {
   const pistonLanguage = PISTON_LANGUAGE_MAP[language] || 'python';
   const response = await fetch(endpoint, {
     method: 'POST',
@@ -150,8 +221,9 @@ async function executeWithPiston(endpoint: string, language: string, sourceCode:
       files: [{ name: 'Main', content: sourceCode }],
       stdin,
       args: [],
-      run_timeout: 4000,
+      run_timeout: Math.round(cpuTimeLimit * 1000),
       compile_timeout: 10000,
+      run_memory_limit: memoryLimitKb * 1024,
     }),
   });
 
@@ -196,8 +268,8 @@ async function evaluateWithFallbackModel(language: string, sourceCode: string, s
 function parsePistonResponse(data: PistonResponse): PistonResult {
   const compile = data.compile;
   const run = data.run || {};
-  const stdout = String(run.stdout || run.output || '').trim();
-  const stderr = String(run.stderr || run.output || compile?.stderr || compile?.output || '').trim();
+  const stdout = truncateOutput(String(run.stdout || run.output || '').trim());
+  const stderr = truncateOutput(String(run.stderr || run.output || compile?.stderr || compile?.output || '').trim());
 
   if (compile && typeof compile.code === 'number' && compile.code !== 0) {
     return { status: 'error', stdout: '', stderr, executionTime: 0, memory: 0, verdict: 'Compilation Error' };
@@ -618,8 +690,8 @@ if (typeof Solution !== 'undefined' || typeof solve !== 'undefined' || typeof ma
 
 function parseJudge0Response(data: Judge0Response): PistonResult {
   const statusId = data.status?.id || 3;
-  const stdout = (data.stdout || '').trim();
-  const stderr = (data.stderr || data.compile_output || data.message || '').trim();
+  const stdout = truncateOutput((data.stdout || '').trim());
+  const stderr = truncateOutput((data.stderr || data.compile_output || data.message || '').trim());
   const executionTime = data.time ? parseFloat(String(data.time)) : 0.01;
   const memory = data.memory ? Math.round(data.memory / 1024 * 10) / 10 : 4.5;
 
