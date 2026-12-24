@@ -1,3 +1,4 @@
+import './load-env';
 import { NextRequest } from 'next/server';
 import { POST as roomHandler } from '../app/api/rooms/[code]/route';
 import { hashPassword, signToken } from '../lib/auth';

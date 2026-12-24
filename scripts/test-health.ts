@@ -1,3 +1,4 @@
+import './load-env';
 import { GET as healthHandler } from '../app/api/health/route';
 import '../lib/prisma';
 

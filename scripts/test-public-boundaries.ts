@@ -1,3 +1,4 @@
+import './load-env';
 import { NextRequest } from 'next/server';
 import { GET as leaderboardHandler } from '../app/api/leaderboard/route';
 import { GET as problemsHandler } from '../app/api/problems/route';

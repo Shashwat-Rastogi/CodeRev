@@ -1,3 +1,4 @@
+import './load-env';
 import { NextRequest } from 'next/server';
 import { POST as submitContestHandler } from '../app/api/contests/[id]/submit/route';
 import { GET as getSubmissionsHandler } from '../app/api/submissions/route';
