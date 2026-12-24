@@ -1,7 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import Link from 'next/link';
+import * as Sentry from '@sentry/nextjs';
 import { AlertCircle, Home, RefreshCw } from 'lucide-react';
 
 export default function GlobalSegmentError({
@@ -11,6 +12,12 @@ export default function GlobalSegmentError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => {
+    if (process.env.NEXT_PUBLIC_SENTRY_DSN?.trim()) {
+      Sentry.captureException(error);
+    }
+  }, [error]);
+
   return (
     <div className="min-h-[calc(100svh-56px)] bg-[#08080a] text-slate-100 flex items-center justify-center p-4 sm:p-6 font-sans">
       <div className="w-full max-w-md rounded-xl border border-white/10 bg-[#0f0f12] p-6 sm:p-8 text-center space-y-5 shadow-2xl">

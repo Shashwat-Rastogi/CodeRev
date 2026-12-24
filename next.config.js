@@ -1,4 +1,5 @@
-/** @type {import('next').NextConfig} */
+const { withSentryConfig } = require('@sentry/nextjs/config');
+
 const nextConfig = {
   reactStrictMode: true,
   images: {
@@ -18,6 +19,17 @@ const nextConfig = {
       },
     ];
   },
-}
+};
 
-module.exports = nextConfig
+const hasSentryAuthToken = Boolean(process.env.SENTRY_AUTH_TOKEN && process.env.SENTRY_AUTH_TOKEN.trim());
+
+module.exports = withSentryConfig(nextConfig, {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  telemetry: false,
+  silent: !hasSentryAuthToken,
+  sourcemaps: {
+    disable: !hasSentryAuthToken,
+  },
+});
