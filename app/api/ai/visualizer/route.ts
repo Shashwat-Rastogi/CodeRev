@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { callFreeModelText } from '@/lib/freemodel';
+import { callFreeModelTextWithMeta } from '@/lib/freemodel';
 import { buildTeachingStylePrefix } from '@/lib/teachingStyles';
 import { getSessionFromRequest } from '@/lib/auth';
-import { rateLimitResponse } from '@/lib/rateLimit';
+import { rateLimitResponseAsync } from '@/lib/rateLimit';
 
 export async function POST(req: NextRequest) {
   try {
-    const limitResponse = rateLimitResponse(req, 'ai:visualizer', 20, 60 * 1000);
+    const limitResponse = await rateLimitResponseAsync(req, 'ai:visualizer', 20, 60 * 1000);
     if (limitResponse) return limitResponse;
     const session = getSessionFromRequest(req);
     if (!session) {
@@ -64,14 +64,14 @@ Mention the current step as Step ${step + 1} of ${totalSteps} when useful. Call 
 Do not invent a previous step, next step, input, output, pointer, or value that is not present in the frame. If the frame is missing something, say what can be inferred from the visible state.
 Answer directly, matching your configured personality. Keep it to 2-3 short paragraphs max.`;
 
-    const aiResponse = await callFreeModelText({
+    const { text: aiResponse, isFallback } = await callFreeModelTextWithMeta({
       systemInstruction,
       userInstruction: userMessage,
       timeoutMs: 12_000,
       fallbackText: `At step ${step + 1}, focus on the highlighted state and the invariant in the commentary: ${currentFrame?.commentary || 'track how the current state changes before moving to the next frame.'}`,
     });
 
-    return NextResponse.json({ reply: aiResponse });
+    return NextResponse.json({ reply: aiResponse, isFallback });
   } catch (error: unknown) {
     console.error('Visualizer guided Error:', error);
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });

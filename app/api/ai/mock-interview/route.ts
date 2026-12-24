@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { callFreeModelJSON, callFreeModelText, MODELS, FreeModelMessage } from '@/lib/freemodel';
+import { callFreeModelJSONWithMeta, callFreeModelTextWithMeta, MODELS, FreeModelMessage } from '@/lib/freemodel';
 import { getProblemKnowledge, getProblemKnowledgeForTopic } from '@/lib/problemKnowledge';
 import { getTeachingStyle, buildTeachingStylePrefix } from '@/lib/teachingStyles';
-import { rateLimitResponse } from '@/lib/rateLimit';
+import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import { formatInterviewProfile, getInterviewProfile } from '@/lib/interviewProfiles';
 
 export const dynamic = 'force-dynamic';
@@ -20,7 +20,7 @@ export interface EvaluationReport {
 
 export async function POST(request: NextRequest) {
   try {
-    const limitResponse = rateLimitResponse(request, 'ai:mock-interview', 12, 60 * 1000);
+    const limitResponse = await rateLimitResponseAsync(request, 'ai:mock-interview', 12, 60 * 1000);
     if (limitResponse) return limitResponse;
     const body = await request.json();
     const {
@@ -76,7 +76,7 @@ ${knowledge.context}`;
 
       const fallbackGreeting = `Hello, I'm your ${company} interviewer. Today we'll discuss **${knowledge.title}**. Please restate the requirements in your own words and tell me what clarifying questions you would ask before proposing an approach.`;
 
-      const message = await callFreeModelText({
+      const { text: message, isFallback } = await callFreeModelTextWithMeta({
         model: MODELS.COMPLEX,
         systemInstruction: interviewerSystemPrompt,
         userInstruction,
@@ -86,6 +86,7 @@ ${knowledge.context}`;
 
       return NextResponse.json({
         message,
+        isFallback,
         company,
         topic,
         problemId: knowledge.problemId,
@@ -125,14 +126,14 @@ ${knowledge.context}`;
         fallbackText = `Before we move on, which edge case would most likely break this approach, and how would you test it?`;
       }
 
-      const message = await callFreeModelText({
+      const { text: message, isFallback } = await callFreeModelTextWithMeta({
         model: MODELS.COMPLEX,
         messages: formattedMessages,
         temperature: 0.7,
         fallbackText,
       });
 
-      return NextResponse.json({ message });
+      return NextResponse.json({ message, isFallback });
     }
 
     if (action === 'evaluate') {
@@ -181,7 +182,7 @@ Output MUST be a single raw JSON object matching schema:
         verdict: 'Hire',
       };
 
-      const report = await callFreeModelJSON<EvaluationReport>({
+      const { data: report, isFallback } = await callFreeModelJSONWithMeta<EvaluationReport>({
         model: MODELS.COMPLEX,
         systemInstruction: evalSystemPrompt,
         userInstruction,
@@ -189,7 +190,7 @@ Output MUST be a single raw JSON object matching schema:
         fallbackJson: fallbackReport,
       });
 
-      return NextResponse.json(report);
+      return NextResponse.json({ ...report, isFallback });
     }
 
     return NextResponse.json({ error: 'Invalid action parameter' }, { status: 400 });

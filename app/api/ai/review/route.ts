@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { callFreeModelJSON, MODELS } from '@/lib/freemodel';
+import { callFreeModelJSONWithMeta, MODELS } from '@/lib/freemodel';
 import { getProblemKnowledge } from '@/lib/problemKnowledge';
 import { getTeachingStyle, buildTeachingStylePrefix } from '@/lib/teachingStyles';
-import { rateLimitResponse } from '@/lib/rateLimit';
+import { rateLimitResponseAsync } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,11 +15,12 @@ export interface CodeReviewResponse {
   betterApproach: string;
   missedEdgeCases: string[];
   refactoredCode: string;
+  isFallback?: boolean;
 }
 
 export async function POST(request: NextRequest) {
   try {
-    const limitResponse = rateLimitResponse(request, 'ai:review', 10, 60 * 1000);
+    const limitResponse = await rateLimitResponseAsync(request, 'ai:review', 10, 60 * 1000);
     if (limitResponse) return limitResponse;
     const body = await request.json();
     const {
@@ -100,7 +101,7 @@ ${userCode}
       refactoredCode: userCode,
     };
 
-    const review = await callFreeModelJSON<CodeReviewResponse>({
+    const { data: review, isFallback } = await callFreeModelJSONWithMeta<CodeReviewResponse>({
       model: MODELS.COMPLEX,
       systemInstruction,
       userInstruction,
@@ -108,7 +109,7 @@ ${userCode}
       fallbackJson,
     });
 
-    return NextResponse.json(review);
+    return NextResponse.json({ ...review, isFallback });
   } catch (error: unknown) {
     console.error('Error in /api/ai/review:', error);
     return NextResponse.json(

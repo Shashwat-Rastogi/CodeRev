@@ -112,7 +112,7 @@ export const Navbar: React.FC = () => {
                 href={link.href}
                 className={`liquid-nav-link flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium transition ${
                   isActive
-                    ? 'liquid-nav-link-active text-cyan-50'
+                    ? 'liquid-nav-link-active text-white'
                     : 'text-slate-300/80 hover:text-white'
                 }`}
               >
@@ -166,7 +166,7 @@ export const Navbar: React.FC = () => {
                         href={link.href}
                         role="menuitem"
                         className={`profile-menu-link flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition ${
-                          isActive ? 'bg-cyan-400/10 text-cyan-100' : 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
+                          isActive ? 'bg-white/[0.08] text-white' : 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
                         }`}
                       >
                         {link.icon}
@@ -254,7 +254,7 @@ export const Navbar: React.FC = () => {
                     onClick={() => setIsMobileMenuOpen(false)}
                     className={`liquid-mobile-link flex items-center gap-3 px-4 py-3 text-sm font-medium transition ${
                       isActive
-                        ? 'liquid-mobile-link-active text-cyan-50'
+                        ? 'liquid-mobile-link-active text-white'
                         : 'text-slate-300 hover:text-white'
                     }`}
                   >
@@ -288,7 +288,7 @@ export const Navbar: React.FC = () => {
                         onClick={() => setIsMobileMenuOpen(false)}
                         className={`liquid-mobile-link flex items-center gap-3 px-4 py-3 text-sm font-medium transition ${
                           isActive
-                            ? 'liquid-mobile-link-active text-cyan-50'
+                            ? 'liquid-mobile-link-active text-white'
                             : 'text-slate-300 hover:text-white'
                         }`}
                       >

@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { callFreeModelJSON, MODELS } from '@/lib/freemodel';
+import { callFreeModelJSONWithMeta, MODELS } from '@/lib/freemodel';
 import { getSessionFromRequest } from '@/lib/auth';
 import { getTeachingStyle, buildTeachingStylePrefix } from '@/lib/teachingStyles';
-import { rateLimitResponse } from '@/lib/rateLimit';
+import { rateLimitResponseAsync } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +20,7 @@ export interface DailyRecommendation {
 
 export async function GET(request: NextRequest) {
   try {
-    const limitResponse = rateLimitResponse(request, 'ai:recommendations', 10, 60 * 1000);
+    const limitResponse = await rateLimitResponseAsync(request, 'ai:recommendations', 10, 60 * 1000);
     if (limitResponse) return limitResponse;
     const { searchParams } = new URL(request.url);
     const userId = getSessionFromRequest(request)?.userId || 'guest';
@@ -98,7 +98,7 @@ ${JSON.stringify(
       targetSkill: p.topicTags[0] || 'Data Structures',
     }));
 
-    const aiAnalysis = await callFreeModelJSON<Array<{ problemId: string; aiReason: string; targetSkill: string }>>({
+    const { data: aiAnalysis, isFallback } = await callFreeModelJSONWithMeta<Array<{ problemId: string; aiReason: string; targetSkill: string }>>({
       model: MODELS.FAST,
       systemInstruction,
       userInstruction,
@@ -120,7 +120,7 @@ ${JSON.stringify(
       };
     });
 
-    return NextResponse.json({ recommendations });
+    return NextResponse.json({ recommendations, isFallback });
   } catch (error: unknown) {
     console.error('Error in /api/ai/recommendations:', error);
     return NextResponse.json(

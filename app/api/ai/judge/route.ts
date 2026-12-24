@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { callFreeModelJSON, hasFreeModelProvider, MODELS } from '@/lib/freemodel';
-import { rateLimitResponse } from '@/lib/rateLimit';
+import { callFreeModelJSONWithMeta, hasFreeModelProvider, hasGeminiProvider, MODELS } from '@/lib/freemodel';
+import { rateLimitResponseAsync } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -203,7 +203,7 @@ function evaluateAlgorithmicCode(body: JudgeRequestBody): JudgeReport {
 
 export async function POST(req: NextRequest) {
   try {
-    const limitResponse = rateLimitResponse(req, 'ai:judge', 20, 60 * 1000);
+    const limitResponse = await rateLimitResponseAsync(req, 'ai:judge', 20, 60 * 1000);
     if (limitResponse) return limitResponse;
     const body: JudgeRequestBody = await req.json();
     if (typeof body.code === 'string' && body.code.length > 100_000) {
@@ -213,13 +213,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Problem description exceeds the 30KB limit' }, { status: 413 });
     }
 
-    // Generate native fallback evaluation
     const fallbackReport = evaluateAlgorithmicCode(body);
 
     let report = fallbackReport;
+    let isFallback = true;
 
-    // Call FreeModel API if key configured
-    if (hasFreeModelProvider()) {
+    if (hasFreeModelProvider() || hasGeminiProvider()) {
       try {
         const systemInstruction =
           'You are an expert guided Algorithmic Judge for competitive coding. ' +
@@ -236,7 +235,7 @@ export async function POST(req: NextRequest) {
           testResults: body.testResults,
         });
 
-        const providerResult = await callFreeModelJSON<JudgeReport>({
+        const providerResponse = await callFreeModelJSONWithMeta<JudgeReport>({
           model: MODELS.COMPLEX,
           systemInstruction,
           userInstruction,
@@ -245,6 +244,8 @@ export async function POST(req: NextRequest) {
           fallbackJson: fallbackReport,
         });
 
+        isFallback = providerResponse.isFallback;
+        const providerResult = providerResponse.data;
         if (providerResult && providerResult.overallScore !== undefined) {
           report = {
             ...fallbackReport,
@@ -260,6 +261,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
+      isFallback,
       report,
       ...report,
     });

@@ -3,7 +3,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useDialogAccessibility } from '@/lib/useDialogAccessibility';
-import { Sparkles, CheckCircle, Clock, Cpu, ShieldCheck, X, ArrowRight, Lightbulb, Code } from 'lucide-react';
+import { Sparkles, CheckCircle, Clock, Cpu, ShieldCheck, X, ArrowRight, Lightbulb, Code, AlertTriangle } from 'lucide-react';
 
 export interface JudgeReportProps {
   verdict?: string;
@@ -20,6 +20,7 @@ export interface JudgeReportProps {
   feedback?: string[];
   recommendations?: string[];
   optimizedSnippet?: string;
+  isFallback?: boolean;
 }
 
 interface JudgeScorecardModalProps {
@@ -64,6 +65,13 @@ export const JudgeScorecardModal: React.FC<JudgeScorecardModalProps> = ({ isOpen
               <X className="w-5 h-5" />
             </button>
           </div>
+
+          {report.isFallback && (
+            <div className="p-3 rounded-xl border border-amber-500/40 bg-amber-950/30 text-amber-200 text-xs flex items-center gap-2" role="status">
+              <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+              <span>AI judge provider is temporarily unavailable. Showing a basic static estimate, not a live AI evaluation.</span>
+            </div>
+          )}
 
           {/* Top Score Banner */}
           <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between">

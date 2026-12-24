@@ -175,7 +175,12 @@ export const CodeReviewModal: React.FC<CodeReviewModalProps> = ({
             </div>
           ) : review ? (
             <>
-              {/* Top Score Cards */}
+              {review.isFallback && (
+                <div className="p-3 rounded-lg border border-amber-500/40 bg-amber-950/30 text-amber-200 text-xs flex items-center gap-2" role="status">
+                  <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+                  <span>AI review provider is temporarily unavailable. Showing a basic heuristic estimate, not a live AI review.</span>
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 {/* Score Ring */}
                 <div className={`p-4 rounded-xl border flex items-center gap-4 ${getScoreColor(review.codeQualityScore)}`}>

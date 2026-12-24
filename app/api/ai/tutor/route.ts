@@ -1,15 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { callFreeModelText, MODELS, FreeModelMessage } from '@/lib/freemodel';
+import { callFreeModelTextWithMeta, MODELS, FreeModelMessage } from '@/lib/freemodel';
 import { getProblemKnowledge } from '@/lib/problemKnowledge';
 import { getTeachingStyle, buildTeachingStylePrefix } from '@/lib/teachingStyles';
-import { rateLimitResponse } from '@/lib/rateLimit';
+import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import { buildTutorFallbackReply } from '@/lib/tutorFallback';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: NextRequest) {
   try {
-    const limitResponse = rateLimitResponse(request, 'ai:tutor', 30, 60 * 1000);
+    const limitResponse = await rateLimitResponseAsync(request, 'ai:tutor', 30, 60 * 1000);
     if (limitResponse) return limitResponse;
     const body = await request.json();
     const {
@@ -94,14 +94,14 @@ ${userCode || '(Empty)'}
       context: knowledge.context,
     });
 
-    const reply = await callFreeModelText({
+    const { text: reply, isFallback } = await callFreeModelTextWithMeta({
       model: MODELS.FAST,
       messages: formattedMessages,
       temperature: 0.7,
       fallbackText: fallbackReply,
     });
 
-    return NextResponse.json({ reply });
+    return NextResponse.json({ reply, isFallback });
   } catch (error: unknown) {
     console.error('Error in /api/ai/tutor:', error);
     return NextResponse.json(

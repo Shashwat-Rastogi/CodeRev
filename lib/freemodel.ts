@@ -49,10 +49,9 @@ export interface FreeModelOptions {
   fallbackJson?: unknown;
 }
 
-/**
- * Call FreeModel API returning raw text response.
- */
-export async function callFreeModelText(options: FreeModelOptions): Promise<string> {
+export async function callFreeModelTextWithMeta(
+  options: FreeModelOptions,
+): Promise<{ text: string; isFallback: boolean }> {
   const model = options.model || MODELS.FAST;
   const temperature = options.temperature ?? 0.7;
   const max_tokens = options.maxTokens ?? 2048;
@@ -85,15 +84,13 @@ export async function callFreeModelText(options: FreeModelOptions): Promise<stri
     ? null
     : Date.now() + Math.max(1, options.timeoutMs);
 
-  // Gemini is the preferred provider. FreeModel is deliberately attempted
-  // only after every configured Gemini key fails.
   try {
     const geminiText = await callGeminiText(messages, {
       temperature,
       maxTokens: max_tokens,
       timeoutMs: requestDeadline === null ? GEMINI_TIMEOUT_MS : Math.max(1, requestDeadline - Date.now()),
     });
-    if (geminiText) return geminiText;
+    if (geminiText) return { text: geminiText, isFallback: false };
   } catch (error: unknown) {
     lastError = error instanceof Error ? error : new Error('Gemini provider request failed.');
     console.warn('[Gemini provider unavailable] trying FreeModel providers.');
@@ -133,7 +130,7 @@ export async function callFreeModelText(options: FreeModelOptions): Promise<stri
 
       const data = await response.json();
       const content = data?.choices?.[0]?.message?.content || '';
-      if (content) return content;
+      if (content) return { text: content, isFallback: false };
 
       lastError = new Error('FreeModel API returned an empty response.');
       console.warn(`[FreeModel API Empty Response] provider ${index + 1}/${apiKeys.length}; trying next provider.`);
@@ -144,12 +141,17 @@ export async function callFreeModelText(options: FreeModelOptions): Promise<stri
   }
 
   if (fallbackString !== undefined) {
-    return fallbackString;
+    return { text: fallbackString, isFallback: true };
   }
   if (apiKeys.length === 0 && !hasGeminiProvider()) {
     throw new Error('FREEMODEL_API_KEY is not configured');
   }
   throw lastError || new Error('All configured FreeModel and Gemini providers failed.');
+}
+
+export async function callFreeModelText(options: FreeModelOptions): Promise<string> {
+  const result = await callFreeModelTextWithMeta(options);
+  return result.text;
 }
 
 async function callGeminiText(
@@ -208,26 +210,30 @@ async function callGeminiText(
   throw lastError || new Error('All configured Gemini providers failed.');
 }
 
-/**
- * Call FreeModel API returning parsed JSON object.
- */
-export async function callFreeModelJSON<T = unknown>(options: FreeModelOptions): Promise<T> {
-  const text = await callFreeModelText(options);
+export async function callFreeModelJSONWithMeta<T = unknown>(
+  options: FreeModelOptions,
+): Promise<{ data: T; isFallback: boolean }> {
+  const { text, isFallback } = await callFreeModelTextWithMeta(options);
 
   try {
     let clean = text.trim();
     if (clean.startsWith('```')) {
       clean = clean.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
     }
-    return JSON.parse(clean) as T;
+    return { data: JSON.parse(clean) as T, isFallback };
   } catch (parseError: unknown) {
     const message = parseError instanceof Error ? parseError.message : String(parseError);
     console.error('[FreeModel JSON Parse Error]:', parseError, 'Raw response text:', text);
     if (options.fallbackJson !== undefined) {
-      return options.fallbackJson as T;
+      return { data: options.fallbackJson as T, isFallback: true };
     }
     throw new Error(`Failed to parse FreeModel JSON response: ${message}`);
   }
+}
+
+export async function callFreeModelJSON<T = unknown>(options: FreeModelOptions): Promise<T> {
+  const result = await callFreeModelJSONWithMeta<T>(options);
+  return result.data;
 }
 
 /**

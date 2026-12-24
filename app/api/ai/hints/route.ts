@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { callFreeModelJSON, MODELS } from '@/lib/freemodel';
+import { callFreeModelJSONWithMeta, MODELS } from '@/lib/freemodel';
 import { getProblemKnowledge } from '@/lib/problemKnowledge';
 import { getTeachingStyle, buildTeachingStylePrefix } from '@/lib/teachingStyles';
-import { rateLimitResponse } from '@/lib/rateLimit';
+import { rateLimitResponseAsync } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +14,7 @@ export interface HintResponse {
 
 export async function POST(request: NextRequest) {
   try {
-    const limitResponse = rateLimitResponse(request, 'ai:hints', 30, 60 * 1000);
+    const limitResponse = await rateLimitResponseAsync(request, 'ai:hints', 30, 60 * 1000);
     if (limitResponse) return limitResponse;
     const body = await request.json();
     const {
@@ -98,7 +98,7 @@ Provide Hint Level ${level}.`;
       hint: fallbackHints[level],
     };
 
-    const responseData = await callFreeModelJSON<HintResponse>({
+    const { data: responseData, isFallback } = await callFreeModelJSONWithMeta<HintResponse>({
       model: MODELS.FAST,
       systemInstruction,
       userInstruction,
@@ -106,7 +106,7 @@ Provide Hint Level ${level}.`;
       fallbackJson,
     });
 
-    return NextResponse.json(responseData);
+    return NextResponse.json({ ...responseData, isFallback });
   } catch (error: unknown) {
     console.error('Error in /api/ai/hints:', error);
     return NextResponse.json(

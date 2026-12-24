@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { callFreeModelJSON, MODELS } from '@/lib/freemodel';
+import { callFreeModelJSONWithMeta, MODELS } from '@/lib/freemodel';
 import { getTeachingStyle, buildTeachingStylePrefix } from '@/lib/teachingStyles';
-import { rateLimitResponse } from '@/lib/rateLimit';
+import { rateLimitResponseAsync } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +15,7 @@ export interface SystemDesignEvalResponse {
 
 export async function POST(request: NextRequest) {
   try {
-    const limitResponse = rateLimitResponse(request, 'ai:system-design', 10, 60 * 1000);
+    const limitResponse = await rateLimitResponseAsync(request, 'ai:system-design', 10, 60 * 1000);
     if (limitResponse) return limitResponse;
     const body = await request.json();
     const {
@@ -71,7 +71,7 @@ ${architectureDoc}`;
       ],
     };
 
-    const evalResult = await callFreeModelJSON<SystemDesignEvalResponse>({
+    const { data: evalResult, isFallback } = await callFreeModelJSONWithMeta<SystemDesignEvalResponse>({
       model: MODELS.COMPLEX,
       systemInstruction,
       userInstruction,
@@ -79,7 +79,7 @@ ${architectureDoc}`;
       fallbackJson: fallbackReport,
     });
 
-    return NextResponse.json(evalResult);
+    return NextResponse.json({ ...evalResult, isFallback });
   } catch (error: unknown) {
     console.error('Error in /api/ai/system-design:', error);
     return NextResponse.json(
