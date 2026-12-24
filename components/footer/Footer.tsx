@@ -121,12 +121,22 @@ export const Footer: React.FC = () => {
         <div>
           © {new Date().getFullYear()} CodeRev. All rights reserved.
         </div>
-        <div className="flex items-center gap-4">
-          <span>Privacy Policy</span>
-          <span>•</span>
-          <span>Terms of Service</span>
-          <span>•</span>
-          <span>Security Attestation</span>
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+          <Link href="/privacy" className="hover:text-amber-300 transition">
+            Privacy Policy
+          </Link>
+          <span aria-hidden="true">•</span>
+          <Link href="/terms" className="hover:text-amber-300 transition">
+            Terms of Service
+          </Link>
+          <span aria-hidden="true">•</span>
+          <Link href="/account-deletion" className="hover:text-amber-300 transition">
+            Account Deletion
+          </Link>
+          <span aria-hidden="true">•</span>
+          <Link href="/contact" className="hover:text-amber-300 transition">
+            Contact
+          </Link>
         </div>
       </div>
     </footer>

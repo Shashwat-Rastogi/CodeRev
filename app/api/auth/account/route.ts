@@ -1,0 +1,123 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
+import { getSessionFromRequest } from '@/lib/auth';
+import { rateLimitResponseAsync } from '@/lib/rateLimit';
+
+export const dynamic = 'force-dynamic';
+
+function clearSessionCookie(response: NextResponse): NextResponse {
+  response.cookies.set('codeforge_session', '', {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    maxAge: 0,
+    path: '/',
+  });
+  return response;
+}
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const limitResponse = await rateLimitResponseAsync(
+      req,
+      'auth:account-delete',
+      5,
+      15 * 60 * 1000,
+      'Too many account deletion requests. Please try again later.',
+    );
+    if (limitResponse) return limitResponse;
+
+    const session = getSessionFromRequest(req);
+    if (!session?.userId) {
+      return NextResponse.json({ error: 'Authentication required to delete an account.' }, { status: 401 });
+    }
+
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
+    }
+
+    if (
+      !body ||
+      typeof body !== 'object' ||
+      Array.isArray(body) ||
+      (body as { confirmation?: unknown }).confirmation !== 'DELETE'
+    ) {
+      return NextResponse.json(
+        { error: 'Please type DELETE to confirm permanent account deletion.' },
+        { status: 400 },
+      );
+    }
+
+    const result = await prisma.$transaction(async (tx) => {
+      const user = await tx.user.findUnique({
+        where: { id: session.userId },
+        select: { id: true, email: true },
+      });
+
+      if (!user) {
+        return { found: false as const };
+      }
+
+      const participations = await tx.roomParticipant.findMany({
+        where: { userId: user.id },
+        select: { roomId: true },
+      });
+
+      const roomIds = Array.from(new Set(participations.map((p) => p.roomId)));
+      for (const roomId of roomIds) {
+        const room = await tx.customRoom.findUnique({
+          where: { id: roomId },
+          include: { participants: true },
+        });
+        if (!room) continue;
+
+        const sortedParticipants = [...room.participants].sort(
+          (a, b) => a.joinedAt.getTime() - b.joinedAt.getTime(),
+        );
+        const hostParticipant = sortedParticipants[0];
+        const isHost = hostParticipant?.userId === user.id;
+        const remaining = sortedParticipants.filter((p) => p.userId !== user.id);
+
+        if (remaining.length === 0) {
+          await tx.customRoom.delete({ where: { id: room.id } });
+        } else if (isHost) {
+          await tx.customRoom.update({
+            where: { id: room.id },
+            data: { hostName: remaining[0].userName },
+          });
+        }
+      }
+
+      const normalizedEmail = user.email.trim().toLowerCase();
+      const emailCandidates = Array.from(new Set([normalizedEmail, user.email]));
+
+      await tx.roomParticipant.deleteMany({ where: { userId: user.id } });
+      await tx.emailVerification.deleteMany({ where: { email: { in: emailCandidates } } });
+      await tx.userProgress.deleteMany({ where: { userId: user.id } });
+      await tx.revisionCard.deleteMany({ where: { userId: user.id } });
+      await tx.contestParticipant.deleteMany({ where: { userId: user.id } });
+      await tx.userRating.deleteMany({ where: { userId: user.id } });
+      await tx.submission.deleteMany({ where: { userId: user.id } });
+      await tx.user.delete({ where: { id: user.id } });
+
+      return { found: true as const };
+    });
+
+    if (!result.found) {
+      return clearSessionCookie(
+        NextResponse.json({ error: 'Account not found or already deleted.' }, { status: 404 }),
+      );
+    }
+
+    return clearSessionCookie(NextResponse.json({ success: true }));
+  } catch (error: unknown) {
+    console.error('Error in DELETE /api/auth/account:', error);
+    return NextResponse.json(
+      { error: 'Unable to delete account right now. Please try again later.' },
+      { status: 500 },
+    );
+  }
+}
