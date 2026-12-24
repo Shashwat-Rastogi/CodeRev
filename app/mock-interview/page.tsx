@@ -16,6 +16,8 @@ import {
   X,
   ShieldCheck,
   Check,
+  AlertCircle,
+  RefreshCw,
 } from 'lucide-react';
 import CodeEditor from '@/components/editor/CodeEditor';
 import { EvaluationReport } from '@/app/api/ai/mock-interview/route';
@@ -55,6 +57,7 @@ export default function MockInterviewPage() {
   const [isStarting, setIsStarting] = useState<boolean>(false);
   const [isSending, setIsSending] = useState<boolean>(false);
   const [isEvaluating, setIsEvaluating] = useState<boolean>(false);
+  const [actionError, setActionError] = useState<{ action: 'start' | 'evaluate'; message: string } | null>(null);
 
   const [evalReport, setEvalReport] = useState<EvaluationReport | null>(null);
   const [showEvalModal, setShowEvalModal] = useState<boolean>(false);
@@ -94,6 +97,7 @@ export default function MockInterviewPage() {
 
   const startInterview = async () => {
     setIsStarting(true);
+    setActionError(null);
     const controller = new AbortController();
     requestControllersRef.current.add(controller);
     try {
@@ -118,12 +122,17 @@ export default function MockInterviewPage() {
         setTimerActive(true);
         showToast(`Matched with Senior Staff Interviewer for ${selectedCompany}!`, 'success');
       } else {
-        showToast('Failed to initialize interview session', 'error');
+        const errData = await res.json().catch(() => null);
+        const msg = errData?.error || 'Failed to initialize interview session';
+        setActionError({ action: 'start', message: msg });
+        showToast(msg, 'error');
       }
     } catch (err) {
       if (!controller.signal.aborted) {
         console.error('Error starting interview:', err);
-        showToast('Error connecting to interview service', 'error');
+        const msg = 'Error connecting to interview service';
+        setActionError({ action: 'start', message: msg });
+        showToast(msg, 'error');
       }
     } finally {
       requestControllersRef.current.delete(controller);
@@ -171,6 +180,7 @@ export default function MockInterviewPage() {
 
   const evaluateInterview = async () => {
     setIsEvaluating(true);
+    setActionError(null);
     setTimerActive(false);
     showToast('Generating scorecard & hiring recommendation...', 'info');
     const controller = new AbortController();
@@ -197,12 +207,17 @@ export default function MockInterviewPage() {
         setShowEvalModal(true);
         showToast('Interview Scorecard Ready!', 'success');
       } else {
-        showToast('Failed to evaluate interview', 'error');
+        const errData = await res.json().catch(() => null);
+        const msg = errData?.error || 'Failed to evaluate interview';
+        setActionError({ action: 'evaluate', message: msg });
+        showToast(msg, 'error');
       }
     } catch (err) {
       if (!controller.signal.aborted) {
         console.error('Error evaluating interview:', err);
-        showToast('Error generating evaluation report', 'error');
+        const msg = 'Error generating evaluation report';
+        setActionError({ action: 'evaluate', message: msg });
+        showToast(msg, 'error');
       }
     } finally {
       requestControllersRef.current.delete(controller);
@@ -217,9 +232,8 @@ export default function MockInterviewPage() {
       transition={{ duration: 0.5 }}
       className="min-h-[calc(100svh-56px)] bg-slate-950 text-slate-100 flex flex-col font-sans"
     >
-      {/* SETUP STAGE */}
       {stage === 'setup' && (
-        <div className="flex-1 max-w-4xl mx-auto w-full p-6 flex flex-col justify-center space-y-8">
+        <div className="flex-1 max-w-4xl mx-auto w-full p-4 sm:p-6 flex flex-col justify-center space-y-8">
           <div className="text-center space-y-3">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-400/10 border border-amber-400/30 text-amber-300 text-xs font-bold uppercase tracking-wider">
               <Sparkles className="w-4 h-4 text-amber-300" />
@@ -233,7 +247,7 @@ export default function MockInterviewPage() {
             </p>
           </div>
 
-          <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 space-y-6 shadow-2xl backdrop-blur-xl">
+          <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-6 shadow-2xl backdrop-blur-xl">
             {/* Company Selection */}
             <div className="space-y-3">
               <label className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
@@ -280,7 +294,27 @@ export default function MockInterviewPage() {
               </div>
             </div>
 
-            {/* Start Button */}
+            {actionError?.action === 'start' && (
+              <div
+                role="alert"
+                className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 flex flex-wrap items-center justify-between gap-3 text-xs text-rose-300"
+              >
+                <div className="flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                  <span>{actionError.message}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={startInterview}
+                  disabled={isStarting}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#08080a] font-bold text-xs transition"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Retry</span>
+                </button>
+              </div>
+            )}
+
             <button
               onClick={startInterview}
               disabled={isStarting}
@@ -302,9 +336,8 @@ export default function MockInterviewPage() {
         </div>
       )}
 
-      {/* INTERVIEW STAGE */}
       {stage === 'interview' && (
-        <div className="h-[calc(100svh-56px)] w-full flex flex-col bg-slate-950 overflow-hidden">
+        <div className="min-h-[calc(100svh-56px)] lg:h-[calc(100svh-56px)] lg:overflow-hidden w-full flex flex-col bg-slate-950">
           {/* Header Bar */}
           <header className="min-h-14 bg-slate-950 border-b border-slate-800 px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-3 shrink-0">
             <div className="flex min-w-0 items-center gap-3">
@@ -320,7 +353,6 @@ export default function MockInterviewPage() {
               <span>{formatTime(timeLeft)}</span>
             </div>
 
-            {/* Finish & Evaluate Button */}
             <button
               onClick={evaluateInterview}
               disabled={isEvaluating}
@@ -334,6 +366,27 @@ export default function MockInterviewPage() {
               <span>End & Submit Scorecard</span>
             </button>
           </header>
+
+          {actionError?.action === 'evaluate' && (
+            <div
+              role="alert"
+              className="mx-3 sm:mx-6 mt-3 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 flex flex-wrap items-center justify-between gap-3 text-xs text-rose-300"
+            >
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                <span>{actionError.message}</span>
+              </div>
+              <button
+                type="button"
+                onClick={evaluateInterview}
+                disabled={isEvaluating}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#08080a] font-bold text-xs transition"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Retry Evaluation</span>
+              </button>
+            </div>
+          )}
 
           {/* Main Interview Body: 2 Columns */}
           <div className="min-h-0 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-0 overflow-y-auto lg:overflow-hidden">

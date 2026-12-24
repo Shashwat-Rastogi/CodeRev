@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { CompanyProblemItem } from '@/app/api/company/[slug]/route';
-import { ChevronLeft, Search, ExternalLink, Loader2, Zap } from 'lucide-react';
+import { ChevronLeft, Search, ExternalLink, Loader2, Zap, RefreshCw } from 'lucide-react';
 
 interface CompanyDetailData {
   company: {
@@ -22,6 +22,8 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ slug: 
   const [routeSlug, setRouteSlug] = useState<string | null>(null);
   const [data, setData] = useState<CompanyDetailData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [isNotFound, setIsNotFound] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterFreq, setFilterFreq] = useState<'ALL' | 'High' | 'Medium' | 'Low'>('ALL');
 
@@ -35,24 +37,38 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ slug: 
     };
   }, [params]);
 
+  const fetchCompanyDetail = useCallback(async (signal?: AbortSignal) => {
+    if (!routeSlug) return;
+    setLoading(true);
+    setError(null);
+    setIsNotFound(false);
+    try {
+      const res = await fetch(`/api/company/${routeSlug}`, { signal });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => null);
+        if (res.status === 404) {
+          setIsNotFound(true);
+        }
+        throw new Error(errData?.error || 'Failed to fetch company details');
+      }
+      const detail = await res.json();
+      setData(detail);
+    } catch (err) {
+      if (!(err instanceof DOMException && err.name === 'AbortError')) {
+        console.error(err);
+        setError(err instanceof Error ? err.message : 'Unable to load company question bank.');
+      }
+    } finally {
+      if (!signal?.aborted) setLoading(false);
+    }
+  }, [routeSlug]);
+
   useEffect(() => {
     if (!routeSlug) return;
     const controller = new AbortController();
-    async function fetchCompanyDetail() {
-      try {
-        const res = await fetch(`/api/company/${routeSlug}`, { signal: controller.signal });
-        if (!res.ok) throw new Error('Failed to fetch company details');
-        const detail = await res.json();
-        setData(detail);
-      } catch (err) {
-        if (!(err instanceof DOMException && err.name === 'AbortError')) console.error(err);
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
-      }
-    }
-    void fetchCompanyDetail();
+    void fetchCompanyDetail(controller.signal);
     return () => controller.abort();
-  }, [routeSlug]);
+  }, [routeSlug, fetchCompanyDetail]);
 
   const filteredProblems = data?.problems.filter((p) => {
     const matchesSearch =
@@ -111,14 +127,29 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ slug: 
     );
   }
 
-  if (!data) {
+  if (error || !data) {
     return (
       <div className="min-h-screen bg-[#08080a] text-slate-100 flex items-center justify-center p-6">
-        <div className="text-center bg-[#0f0f12] border border-white/10 rounded-xl p-8 max-w-md">
-          <h2 className="text-lg font-bold text-rose-400">Company Not Found</h2>
-          <Link href="/company" className="mt-4 inline-block text-xs font-bold text-amber-400 hover:underline">
-            Back to Companies
-          </Link>
+        <div className="text-center bg-[#0f0f12] border border-white/10 rounded-xl p-6 sm:p-8 max-w-md w-full space-y-4">
+          <h2 className="text-lg font-bold text-rose-400">
+            {isNotFound ? 'Company Not Found' : 'Unable to Load Company'}
+          </h2>
+          <p className="text-xs text-slate-400">{error || 'The requested company question bank could not be loaded.'}</p>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            {!isNotFound && (
+              <button
+                type="button"
+                onClick={() => void fetchCompanyDetail()}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#08080a] text-xs font-bold transition"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Retry</span>
+              </button>
+            )}
+            <Link href="/company" className="text-xs font-bold text-amber-400 hover:underline">
+              Back to Companies
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -134,12 +165,12 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ slug: 
         </Link>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4 min-w-0">
             <span className="text-4xl p-3 rounded-lg bg-[#08080a] border border-white/10 shrink-0 flex items-center justify-center">
               <Image src={data.company.logo} alt={`${data.company.name} logo`} width={44} height={44} unoptimized className="w-11 h-11 object-contain" />
             </span>
-            <div>
-              <h1 className="text-2xl font-bold text-white tracking-tight">
+            <div className="min-w-0">
+              <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight break-words">
                 {data.company.name} Interview Questions
               </h1>
               <p className="text-xs text-slate-400 mt-1 max-w-xl">{data.company.description}</p>
@@ -172,8 +203,7 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ slug: 
           />
         </div>
 
-        {/* Frequency Filter Pills */}
-        <div className="flex items-center gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="text-slate-400 text-[11px]">Interview Frequency:</span>
           {(['ALL', 'High', 'Medium', 'Low'] as const).map((freq) => (
             <button
@@ -205,7 +235,14 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ slug: 
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">
-              {filteredProblems.map((prob) => (
+              {filteredProblems.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-12 px-4 text-center text-slate-400 text-xs">
+                    No questions match your current search or frequency filter.
+                  </td>
+                </tr>
+              ) : (
+                filteredProblems.map((prob) => (
                 <tr key={prob.id} className="hover:bg-slate-800/40 transition-colors group">
                   <td className="py-3.5 px-4">
                     <div className="font-bold text-white group-hover:text-amber-300 transition-colors">
@@ -241,7 +278,8 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ slug: 
                     </Link>
                   </td>
                 </tr>
-              ))}
+              ))
+              )}
             </tbody>
           </table>
         </div>

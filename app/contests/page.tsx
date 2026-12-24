@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { Trophy, Users, ArrowRight, Zap, Swords, Plus, KeyRound, Bot, Star } from 'lucide-react';
+import { Trophy, Users, ArrowRight, Zap, Plus, KeyRound, Bot, Star, AlertCircle, RefreshCw } from 'lucide-react';
 import { ContestScoreboardSkeleton } from '@/components/ui/Skeletons';
 import { CreateRoomModal } from '@/components/contests/CreateRoomModal';
 import { JoinRoomModal } from '@/components/contests/JoinRoomModal';
@@ -25,18 +25,25 @@ interface ContestItem {
 export default function ContestsPage() {
   const [contests, setContests] = useState<ContestItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isJoinModalOpen, setIsJoinModalOpen] = useState(false);
   const [isOnDemandModalOpen, setIsOnDemandModalOpen] = useState(false);
 
   const fetchContests = async () => {
+    setLoading(true);
+    setError(null);
     try {
       const res = await fetch('/api/contests', { credentials: 'include' });
-      if (!res.ok) throw new Error('Failed to fetch contests');
+      if (!res.ok) {
+        const errData = await res.json().catch(() => null);
+        throw new Error(errData?.error || 'Failed to fetch contests');
+      }
       const data = await res.json();
       setContests(data.contests || []);
     } catch (err) {
       console.error(err);
+      setError(err instanceof Error ? err.message : 'Unable to load contests right now.');
     } finally {
       setLoading(false);
     }
@@ -120,9 +127,39 @@ export default function ContestsPage() {
 
       {loading ? (
         <ContestScoreboardSkeleton />
+      ) : error ? (
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-500/30 bg-[#0f0f12] p-8 text-center space-y-4 shadow-xl"
+        >
+          <div className="inline-flex items-center justify-center p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-400">
+            <AlertCircle className="w-6 h-6" aria-hidden="true" />
+          </div>
+          <div className="space-y-1">
+            <h2 className="text-base font-bold text-white">Failed to load contests</h2>
+            <p className="text-xs text-slate-400">{error}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void fetchContests()}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#08080a] font-bold text-xs transition"
+          >
+            <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Retry</span>
+          </button>
+        </div>
+      ) : activeContests.length === 0 && endedContests.length === 0 ? (
+        <div className="rounded-xl border border-white/10 bg-[#0f0f12] p-8 text-center space-y-3 shadow-xl">
+          <div className="inline-flex items-center justify-center p-3 rounded-lg bg-amber-400/10 border border-amber-400/20 text-amber-400">
+            <Trophy className="w-6 h-6" aria-hidden="true" />
+          </div>
+          <h2 className="text-base font-bold text-white">No Contests Scheduled Yet</h2>
+          <p className="text-xs text-slate-400 max-w-md mx-auto">
+            Start a rated battle or create a private room above to compete right away.
+          </p>
+        </div>
       ) : (
         <div className="space-y-8">
-          {/* Active Live Contests */}
           {activeContests.length > 0 && (
             <section className="space-y-4">
               <div className="flex items-center gap-2">
@@ -140,10 +177,10 @@ export default function ContestsPage() {
                   <motion.div
                     key={contest.id}
                     whileHover={{ scale: 1.01 }}
-                    className="rounded-xl bg-[#0f0f12] border border-white/10 shadow-xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                    className="rounded-xl bg-[#0f0f12] border border-white/10 shadow-xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4"
                   >
-                    <div className="space-y-1.5">
-                      <div className="flex items-center gap-2">
+                    <div className="space-y-1.5 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 uppercase">
                           Live Now
                         </span>
@@ -153,9 +190,9 @@ export default function ContestsPage() {
                           </span>
                         )}
                       </div>
-                      <h3 className="text-lg font-bold text-white">{contest.title}</h3>
+                      <h3 className="text-lg font-bold text-white break-words">{contest.title}</h3>
                       <p className="text-xs text-slate-400 max-w-2xl">{contest.description}</p>
-                      <div className="flex items-center gap-4 text-xs text-slate-400 pt-2">
+                      <div className="flex flex-wrap items-center gap-4 text-xs text-slate-400 pt-2">
                         <span className="flex items-center gap-1.5">
                           <Users className="w-3.5 h-3.5 text-amber-400" />
                           {contest.participantCount} registered
@@ -167,10 +204,10 @@ export default function ContestsPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3 shrink-0">
                       <Link
                         href={`/contests/${contest.id}`}
-                        className="px-5 py-2.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#08080a] font-bold text-xs sm:text-sm shadow-lg shadow-amber-400/20 transition-all flex items-center gap-2"
+                        className="w-full sm:w-auto justify-center px-5 py-2.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#08080a] font-bold text-xs sm:text-sm shadow-lg shadow-amber-400/20 transition-all flex items-center gap-2"
                       >
                         <span>Enter Contest</span>
                         <ArrowRight className="w-4 h-4" />
@@ -182,7 +219,6 @@ export default function ContestsPage() {
             </section>
           )}
 
-          {/* Past Contests */}
           {endedContests.length > 0 && (
             <section className="space-y-4 pt-4">
               <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
@@ -193,17 +229,17 @@ export default function ContestsPage() {
                 {endedContests.map((contest) => (
                   <div
                     key={contest.id}
-                    className="rounded-xl bg-[#0f0f12] border border-white/10 shadow-xl p-6 flex items-center justify-between"
+                    className="rounded-xl bg-[#0f0f12] border border-white/10 shadow-xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
-                    <div>
-                      <h3 className="text-sm font-bold text-white">{contest.title}</h3>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-bold text-white break-words">{contest.title}</h3>
                       <p className="text-xs text-slate-400 mt-0.5">
                         Ended on {new Date(contest.endTime).toLocaleDateString()}
                       </p>
                     </div>
                     <Link
                       href={`/contests/${contest.id}`}
-                      className="px-4 py-2 rounded-lg bg-[#111115] hover:bg-[#18181d] text-slate-200 border border-white/10 font-semibold text-xs transition-all"
+                      className="w-full sm:w-auto text-center px-4 py-2 rounded-lg bg-[#111115] hover:bg-[#18181d] text-slate-200 border border-white/10 font-semibold text-xs transition-all shrink-0"
                     >
                       View Results
                     </Link>

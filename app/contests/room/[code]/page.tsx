@@ -31,6 +31,7 @@ import {
   ArrowLeft,
   LogOut,
   Power,
+  RefreshCw,
 } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/context/AuthContext';
@@ -106,6 +107,8 @@ export default function BattleRoomPage() {
   const [language, setLanguage] = useState('cpp');
   const [code, setCode] = useState('// Write your C++ solution here\n');
   const [loading, setLoading] = useState(true);
+  const [roomError, setRoomError] = useState<string | null>(null);
+  const [isRoomNotFound, setIsRoomNotFound] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
   const [executing, setExecuting] = useState(false);
   const [executionResult, setExecutionResult] = useState<ExecutionResult | null>(null);
@@ -129,9 +132,17 @@ export default function BattleRoomPage() {
         signal,
       });
       if (!res.ok) {
-        throw new Error('Room not found');
+        const errData = await res.json().catch(() => null);
+        if (res.status === 404) {
+          setIsRoomNotFound(true);
+          setRoomError(errData?.error || 'Battle room not found');
+          return;
+        }
+        throw new Error(errData?.error || 'Failed to load battle room');
       }
       const data = await res.json();
+      setIsRoomNotFound(false);
+      setRoomError(null);
       setRoom(data.room);
       setProblems(data.problems || []);
 
@@ -146,10 +157,11 @@ export default function BattleRoomPage() {
       if (data.room.startedAt) {
         setNow(Date.now());
       }
-
     } catch (err: unknown) {
       if (!(err instanceof DOMException && err.name === 'AbortError')) {
         const message = err instanceof Error ? err.message : 'Error loading battle room';
+        setIsRoomNotFound(false);
+        setRoomError(message);
         showToast(message, 'error');
       }
     } finally {
@@ -430,11 +442,31 @@ export default function BattleRoomPage() {
 
   if (!room) {
     return (
-      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-slate-400 gap-4">
-        <h2 className="text-xl font-bold text-white">Battle Room Not Found</h2>
-        <Link href="/contests" className="px-4 py-2 bg-slate-800 text-amber-400 text-xs rounded-xl font-bold">
-          Back to Contests
-        </Link>
+      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-slate-400 gap-4 p-6 text-center">
+        <h2 className="text-xl font-bold text-white">
+          {isRoomNotFound ? 'Battle Room Not Found' : 'Unable to Load Battle Room'}
+        </h2>
+        <p className="text-xs text-slate-400 max-w-md">
+          {roomError || 'The requested battle room could not be loaded.'}
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          {!isRoomNotFound && (
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                void fetchRoomDetails();
+              }}
+              className="inline-flex items-center gap-2 px-4 py-2 bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs rounded-xl font-bold"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Retry</span>
+            </button>
+          )}
+          <Link href="/contests" className="px-4 py-2 bg-slate-800 text-amber-400 text-xs rounded-xl font-bold">
+            Back to Contests
+          </Link>
+        </div>
       </div>
     );
   }
@@ -449,7 +481,7 @@ export default function BattleRoomPage() {
   const isHost = hostUserId ? hostUserId === currentUserId : Boolean(user?.name && user.name === room.hostName);
 
   return (
-    <div className="h-[calc(100svh-56px)] min-h-[720px] bg-slate-950 text-slate-100 flex flex-col font-sans overflow-hidden">
+    <div className="min-h-[calc(100svh-56px)] xl:h-[calc(100svh-56px)] xl:overflow-hidden bg-slate-950 text-slate-100 flex flex-col font-sans">
       <JudgeScorecardModal isOpen={isJudgeModalOpen} onClose={() => setIsJudgeModalOpen(false)} report={judgeReport} />
       {/* Compact room command bar */}
       <header className="bg-slate-950/95 border-b border-slate-800/80 px-4 sm:px-5 py-3 backdrop-blur-md shrink-0">
@@ -525,10 +557,8 @@ export default function BattleRoomPage() {
         </div>
       )}
 
-      {/* Main Grid: Left Problem & Editor, Right Live Leaderboard */}
-      <div className="flex-1 grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_330px] overflow-hidden min-h-0">
-        {/* Workspace: 3 Columns on Large Screens */}
-        <div className="flex flex-col border-r border-slate-800/80 min-w-0 min-h-0">
+      <div className="flex-1 grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_330px] xl:overflow-hidden min-h-0">
+        <div className="flex flex-col xl:border-r border-slate-800/80 min-w-0 min-h-0">
           {/* Problem Selector Tabs */}
           <div className="bg-slate-950 border-b border-slate-800/80 px-4 py-2 flex items-center gap-2 overflow-x-auto shrink-0">
             {problems.map((p, idx) => {
@@ -550,12 +580,10 @@ export default function BattleRoomPage() {
             })}
           </div>
 
-          {/* Problem Statement & Monaco Editor */}
           {activeProblem ? (
-            <div className="flex-1 grid grid-cols-1 lg:grid-cols-[minmax(330px,0.82fr)_minmax(520px,1.18fr)] overflow-hidden min-h-0">
-              {/* Problem Description */}
-              <div className="p-5 space-y-5 overflow-y-auto bg-slate-950/60 min-h-0">
-                <div className="flex items-start justify-between gap-3">
+            <div className="flex-1 grid grid-cols-1 lg:grid-cols-[minmax(300px,0.82fr)_minmax(0,1.18fr)] xl:overflow-hidden min-h-0">
+              <div className="p-4 sm:p-5 space-y-5 lg:overflow-y-auto bg-slate-950/60 min-h-0">
+                <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <p className="text-[10px] uppercase tracking-[0.22em] text-slate-500 font-black">Problem brief</p>
                     <h2 className="text-xl font-black text-white mt-1">{activeProblem.title}</h2>
@@ -614,10 +642,8 @@ export default function BattleRoomPage() {
                 )}
               </div>
 
-              {/* Code Editor Panel */}
-              <div className="flex flex-col border-l border-slate-800/80 bg-slate-900/40 min-h-0">
-                {/* Language Selector & Controls */}
-                <div className="p-2.5 bg-slate-950 border-b border-slate-800/80 flex items-center justify-between gap-3 shrink-0">
+              <div className="flex flex-col border-t lg:border-t-0 lg:border-l border-slate-800/80 bg-slate-900/40 min-h-[440px] lg:min-h-0">
+                <div className="p-2.5 bg-slate-950 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2 shrink-0">
                   <select
                     aria-label="Contest programming language"
                     value={language}

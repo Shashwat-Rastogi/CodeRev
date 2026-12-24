@@ -1,37 +1,45 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { LeaderboardUser } from '@/app/api/leaderboard/route';
-import { Trophy, Search, Loader2, Medal } from 'lucide-react';
+import { Trophy, Search, Medal, AlertCircle, RefreshCw } from 'lucide-react';
 import { ContestScoreboardSkeleton } from '@/components/ui/Skeletons';
 
 export default function LeaderboardPage() {
   const [users, setUsers] = useState<LeaderboardUser[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+
+  const fetchLeaderboard = useCallback(async (signal?: AbortSignal) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/leaderboard', { signal });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => null);
+        throw new Error(errData?.error || 'Failed to fetch leaderboard');
+      }
+      const data = await res.json();
+      setUsers(data.leaderboard || []);
+    } catch (err) {
+      if (!(err instanceof DOMException && err.name === 'AbortError')) {
+        console.error(err);
+        setError(err instanceof Error ? err.message : 'Unable to load leaderboard right now.');
+      }
+    } finally {
+      if (!signal?.aborted) setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
-
-    async function fetchLeaderboard() {
-      try {
-        const res = await fetch('/api/leaderboard', { signal: controller.signal });
-        if (!res.ok) throw new Error('Failed to fetch leaderboard');
-        const data = await res.json();
-        setUsers(data.leaderboard || []);
-      } catch (err) {
-        if (!(err instanceof DOMException && err.name === 'AbortError')) console.error(err);
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
-      }
-    }
-    fetchLeaderboard();
-
+    void fetchLeaderboard(controller.signal);
     return () => controller.abort();
-  }, []);
+  }, [fetchLeaderboard]);
 
   const filteredUsers = users.filter(
       (u) =>
@@ -105,6 +113,27 @@ export default function LeaderboardPage() {
 
       {loading ? (
         <ContestScoreboardSkeleton />
+      ) : error ? (
+        <div
+          role="alert"
+          className="bg-slate-900/70 border border-rose-500/30 rounded-lg p-8 text-center space-y-4 shadow-xl"
+        >
+          <div className="inline-flex items-center justify-center p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-400">
+            <AlertCircle className="w-6 h-6" aria-hidden="true" />
+          </div>
+          <div className="space-y-1">
+            <h2 className="text-base font-bold text-white">Failed to load leaderboard</h2>
+            <p className="text-xs text-slate-400">{error}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void fetchLeaderboard()}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#08080a] font-bold text-xs transition"
+          >
+            <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Retry</span>
+          </button>
+        </div>
       ) : (
         <div className="bg-slate-900/70 border border-slate-800 rounded-lg overflow-hidden shadow-xl">
           <div className="overflow-x-auto">

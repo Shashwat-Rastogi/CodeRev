@@ -1,37 +1,45 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
 import { CompanySummary } from '@/app/api/company/route';
-import { ArrowRight, Search, Network } from 'lucide-react';
+import { ArrowRight, Search, Network, AlertCircle, RefreshCw } from 'lucide-react';
 import { CardSkeleton } from '@/components/ui/Skeletons';
 
 export default function CompanyDirectoryPage() {
   const [companies, setCompanies] = useState<CompanySummary[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+
+  const fetchCompanies = useCallback(async (signal?: AbortSignal) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/company', { signal });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => null);
+        throw new Error(errData?.error || 'Failed to fetch companies');
+      }
+      const data = await res.json();
+      setCompanies(data.companies || []);
+    } catch (err) {
+      if (!(err instanceof DOMException && err.name === 'AbortError')) {
+        console.error(err);
+        setError(err instanceof Error ? err.message : 'Unable to load companies right now.');
+      }
+    } finally {
+      if (!signal?.aborted) setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
-
-    async function fetchCompanies() {
-      try {
-        const res = await fetch('/api/company', { signal: controller.signal });
-        if (!res.ok) throw new Error('Failed to fetch companies');
-        const data = await res.json();
-        setCompanies(data.companies || []);
-      } catch (err) {
-        if (!(err instanceof DOMException && err.name === 'AbortError')) console.error(err);
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
-      }
-    }
-    fetchCompanies();
-
+    void fetchCompanies(controller.signal);
     return () => controller.abort();
-  }, []);
+  }, [fetchCompanies]);
 
   const filteredCompanies = companies.filter(
     (c) =>
@@ -57,7 +65,7 @@ export default function CompanyDirectoryPage() {
               Top Tech Company Interview Prep
             </h1>
           </div>
-          <p className="text-xs sm:text-sm text-slate-400 mt-2 ml-11">
+          <p className="text-xs sm:text-sm text-slate-400 mt-2 sm:ml-11">
             Curated coding question banks tagged by company, topic, difficulty, and interview frequency
           </p>
         </div>
@@ -82,6 +90,34 @@ export default function CompanyDirectoryPage() {
           {Array.from({ length: 8 }).map((_, i) => (
             <CardSkeleton key={i} />
           ))}
+        </div>
+      ) : error ? (
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-500/30 bg-[#0f0f12] p-8 text-center space-y-4 shadow-xl"
+        >
+          <div className="inline-flex items-center justify-center p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-400">
+            <AlertCircle className="w-6 h-6" aria-hidden="true" />
+          </div>
+          <div className="space-y-1">
+            <h2 className="text-base font-bold text-white">Failed to load company banks</h2>
+            <p className="text-xs text-slate-400">{error}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void fetchCompanies()}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#08080a] font-bold text-xs transition"
+          >
+            <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Retry</span>
+          </button>
+        </div>
+      ) : filteredCompanies.length === 0 ? (
+        <div className="rounded-xl border border-white/10 bg-[#0f0f12] p-8 text-center space-y-2">
+          <h2 className="text-base font-bold text-white">No Companies Found</h2>
+          <p className="text-xs text-slate-400">
+            No companies match your search filter. Try clearing your query.
+          </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
