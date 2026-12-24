@@ -3,7 +3,7 @@ import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
 import { hashPassword, hashVerificationCode } from '@/lib/auth';
 import { sendVerificationEmail } from '@/lib/email';
-import { checkRateLimit } from '@/lib/rateLimit';
+import { checkRateLimitAsync } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,7 +12,7 @@ type Purpose = typeof VALID_PURPOSES[number];
 
 export async function POST(req: NextRequest) {
   try {
-    const requestLimit = checkRateLimit(req, 'auth:send-code', 20, 15 * 60 * 1000);
+    const requestLimit = await checkRateLimitAsync(req, 'auth:send-code', 20, 15 * 60 * 1000);
     if (!requestLimit.allowed) {
       return NextResponse.json(
         { error: 'Too many verification requests. Please try again later.', retryAfter: requestLimit.retryAfter },

@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { verifyPassword, setSessionCookie, signToken } from '@/lib/auth';
-import { checkRateLimit } from '@/lib/rateLimit';
+import { checkRateLimitAsync } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
   try {
-    const requestLimit = checkRateLimit(req, 'auth:password-login', 10, 15 * 60 * 1000);
+    const requestLimit = await checkRateLimitAsync(req, 'auth:password-login', 10, 15 * 60 * 1000);
     if (!requestLimit.allowed) {
       return NextResponse.json(
         { error: 'Too many sign-in attempts. Please try again later.', retryAfter: requestLimit.retryAfter },

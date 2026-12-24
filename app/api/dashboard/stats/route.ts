@@ -58,11 +58,11 @@ export interface DashboardStatsResponse {
 }
 
 import { getSessionFromRequest } from '@/lib/auth';
-import { rateLimitResponse } from '@/lib/rateLimit';
+import { rateLimitResponseAsync } from '@/lib/rateLimit';
 
 export async function GET(req: NextRequest) {
   try {
-    const limitResponse = rateLimitResponse(
+    const limitResponse = await rateLimitResponseAsync(
       req,
       'dashboard:stats',
       30,

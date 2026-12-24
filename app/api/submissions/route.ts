@@ -7,12 +7,12 @@ import { getSessionFromRequest } from '@/lib/auth';
 import { learnFromFailedAttempt } from '@/lib/revisionLearning';
 import { outputsEquivalent } from '@/lib/output';
 import { syncAcceptedProgress } from '@/lib/progress';
-import { rateLimitResponse } from '@/lib/rateLimit';
+import { rateLimitResponseAsync } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: NextRequest) {
-  const limitResponse = rateLimitResponse(
+  const limitResponse = await rateLimitResponseAsync(
     request,
     'submissions:create',
     20,

@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { hashPassword, setSessionCookie, signToken, verifyVerificationCode } from '@/lib/auth';
-import { checkRateLimit } from '@/lib/rateLimit';
+import { checkRateLimitAsync } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
   try {
-    const requestLimit = checkRateLimit(req, 'auth:reset-password', 8, 15 * 60 * 1000);
+    const requestLimit = await checkRateLimitAsync(req, 'auth:reset-password', 8, 15 * 60 * 1000);
     if (!requestLimit.allowed) {
       return NextResponse.json(
         { error: 'Too many password reset attempts. Please try again later.', retryAfter: requestLimit.retryAfter },

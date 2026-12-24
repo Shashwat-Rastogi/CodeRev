@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSessionFromRequest } from '@/lib/auth';
-import { rateLimitResponse } from '@/lib/rateLimit';
+import { rateLimitResponseAsync } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,7 +10,7 @@ export async function GET(
   { params }: { params: Promise<{ code: string }> }
 ) {
   try {
-    const limitResponse = rateLimitResponse(req, 'room:read', 40, 60 * 1000, 'Battle room polling is temporarily rate limited. Please try again shortly.');
+    const limitResponse = await rateLimitResponseAsync(req, 'room:read', 40, 60 * 1000, 'Battle room polling is temporarily rate limited. Please try again shortly.');
     if (limitResponse) return limitResponse;
 
     const session = getSessionFromRequest(req);
@@ -85,7 +85,7 @@ export async function POST(
   { params }: { params: Promise<{ code: string }> }
 ) {
   try {
-    const limitResponse = rateLimitResponse(req, 'room:mutate', 60, 60 * 1000, 'Too many battle room updates. Please try again shortly.');
+    const limitResponse = await rateLimitResponseAsync(req, 'room:mutate', 60, 60 * 1000, 'Too many battle room updates. Please try again shortly.');
     if (limitResponse) return limitResponse;
 
     const { code: rawCode } = await params;

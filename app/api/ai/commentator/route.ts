@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { callFreeModel, hasFreeModelProvider, MODELS } from '@/lib/freemodel';
-import { rateLimitResponse } from '@/lib/rateLimit';
+import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import { getSessionFromRequest } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 
@@ -317,7 +317,7 @@ function generateNativeFallback(
 
 export async function POST(req: NextRequest) {
   try {
-    const limitResponse = rateLimitResponse(req, 'ai:commentator', 30, 60 * 1000);
+    const limitResponse = await rateLimitResponseAsync(req, 'ai:commentator', 30, 60 * 1000);
     if (limitResponse) return limitResponse;
     const body = await readCommentatorBody(req);
     const roomCode = cleanText(body.roomCode || body.roomName, 'ARENA-1', 40);

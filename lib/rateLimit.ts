@@ -10,9 +10,6 @@ const buckets = new Map<string, Bucket>();
 const MAX_BUCKETS = 10_000;
 
 function clientAddress(request: NextRequest): string {
-  // Vercel's header is injected by the platform. The other forwarding headers
-  // are client-controlled unless a deployment explicitly normalizes them, so
-  // trusting them here would let callers rotate identities and bypass limits.
   const session = getSessionFromRequest(request);
   if (session?.userId) return `user:${session.userId}`;
   const vercelAddress = request.headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim();
@@ -47,6 +44,55 @@ export function checkRateLimit(
   };
 }
 
+export async function checkRateLimitAsync(
+  request: NextRequest,
+  scope: string,
+  limit: number,
+  windowMs: number,
+): Promise<{ allowed: boolean; retryAfter: number }> {
+  const upstashUrl = process.env.UPSTASH_REDIS_REST_URL?.trim().replace(/\/+$/, '');
+  const upstashToken = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+
+  if (!upstashUrl || !upstashToken) {
+    return checkRateLimit(request, scope, limit, windowMs);
+  }
+
+  const key = `ratelimit:${scope}:${clientAddress(request)}`;
+
+  try {
+    const response = await fetch(`${upstashUrl}/pipeline`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${upstashToken}`,
+        'Content-Type': 'application/json',
+      },
+      signal: AbortSignal.timeout(3000),
+      body: JSON.stringify([
+        ['INCR', key],
+        ['PEXPIRE', key, windowMs, 'NX'],
+        ['PTTL', key],
+      ]),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Upstash Redis HTTP ${response.status}`);
+    }
+
+    const results = (await response.json()) as Array<{ result?: number; error?: string }>;
+    const count = Number(results?.[0]?.result ?? 1);
+    const pttl = Number(results?.[2]?.result ?? windowMs);
+    const retryAfter = Math.max(1, Math.ceil((pttl > 0 ? pttl : windowMs) / 1000));
+
+    return {
+      allowed: count <= limit,
+      retryAfter,
+    };
+  } catch (error: unknown) {
+    console.warn('[rateLimit] Upstash Redis unavailable, falling back to in-memory limiter:', error);
+    return checkRateLimit(request, scope, limit, windowMs);
+  }
+}
+
 export function rateLimitResponse(
   request: NextRequest,
   scope: string,
@@ -55,6 +101,21 @@ export function rateLimitResponse(
   message = 'Request rate limit reached. Please try again shortly.',
 ): NextResponse | null {
   const result = checkRateLimit(request, scope, limit, windowMs);
+  if (result.allowed) return null;
+  return NextResponse.json(
+    { error: message, retryAfter: result.retryAfter },
+    { status: 429, headers: { 'Retry-After': String(result.retryAfter) } },
+  );
+}
+
+export async function rateLimitResponseAsync(
+  request: NextRequest,
+  scope: string,
+  limit: number,
+  windowMs: number,
+  message = 'Request rate limit reached. Please try again shortly.',
+): Promise<NextResponse | null> {
+  const result = await checkRateLimitAsync(request, scope, limit, windowMs);
   if (result.allowed) return null;
   return NextResponse.json(
     { error: message, retryAfter: result.retryAfter },

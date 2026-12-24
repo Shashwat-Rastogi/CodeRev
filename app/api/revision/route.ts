@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getRequestToken, verifyToken } from '@/lib/auth';
-import { rateLimitResponse } from '@/lib/rateLimit';
+import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import type { RevisionCardDTO, RevisionDeckResponse } from '@/lib/types';
 import { isRevisionQuality, nextRevisionInterval } from '@/lib/revisionSchedule';
 
@@ -78,7 +78,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const limitResponse = rateLimitResponse(
+    const limitResponse = await rateLimitResponseAsync(
       req,
       'revision:review',
       60,

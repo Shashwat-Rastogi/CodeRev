@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { callFreeModelJSON, MODELS } from '@/lib/freemodel';
 import { prisma } from '@/lib/prisma';
 import { getSessionFromRequest } from '@/lib/auth';
-import { rateLimitResponse } from '@/lib/rateLimit';
+import { rateLimitResponseAsync } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,7 +49,7 @@ function buildFallbackReport(userName: string, accuracy: number, streak: number)
 
 export async function GET(req: NextRequest) {
   try {
-    const limitResponse = rateLimitResponse(
+    const limitResponse = await rateLimitResponseAsync(
       req,
       'dashboard:weekly-report',
       8,

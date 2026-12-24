@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { hashPassword, setSessionCookie, signToken, verifyVerificationCode } from '@/lib/auth';
-import { checkRateLimit } from '@/lib/rateLimit';
+import { checkRateLimitAsync } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
   try {
-    const requestLimit = checkRateLimit(req, 'auth:verify-code', 12, 10 * 60 * 1000);
+    const requestLimit = await checkRateLimitAsync(req, 'auth:verify-code', 12, 10 * 60 * 1000);
     if (!requestLimit.allowed) {
       return NextResponse.json(
         { error: 'Too many verification attempts. Please request a new code later.', retryAfter: requestLimit.retryAfter },

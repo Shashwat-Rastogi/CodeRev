@@ -6,7 +6,7 @@ import { executeCode, isSupportedLanguage } from '@/lib/piston';
 import { ExecutionVerdict } from '@/lib/types';
 import { normalizeOutput } from '@/lib/output';
 import { syncAcceptedProgress } from '@/lib/progress';
-import { rateLimitResponse } from '@/lib/rateLimit';
+import { rateLimitResponseAsync } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +15,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const limitResponse = rateLimitResponse(
+    const limitResponse = await rateLimitResponseAsync(
       request,
       'contest:submit',
       12,

@@ -3,13 +3,13 @@ import { prisma } from '@/lib/prisma';
 import { executeCode, isSupportedLanguage } from '@/lib/piston';
 import { ExecutionVerdict, TestCaseResult } from '@/lib/types';
 import { outputsEquivalent } from '@/lib/output';
-import { checkRateLimit } from '@/lib/rateLimit';
+import { checkRateLimitAsync } from '@/lib/rateLimit';
 import { getSessionFromRequest } from '@/lib/auth';
 import { learnFromFailedAttempt } from '@/lib/revisionLearning';
 
 export async function POST(request: NextRequest) {
   try {
-    const requestLimit = checkRateLimit(request, 'code-execution', 30, 60 * 1000);
+    const requestLimit = await checkRateLimitAsync(request, 'code-execution', 30, 60 * 1000);
     if (!requestLimit.allowed) {
       return NextResponse.json(
         { error: 'Execution rate limit reached. Please try again shortly.', retryAfter: requestLimit.retryAfter },

@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSessionFromRequest } from '@/lib/auth';
-import { rateLimitResponse } from '@/lib/rateLimit';
+import { rateLimitResponseAsync } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
   try {
-    const limitResponse = rateLimitResponse(req, 'room:join', 20, 60 * 1000, 'Too many room join requests. Please try again shortly.');
+    const limitResponse = await rateLimitResponseAsync(req, 'room:join', 20, 60 * 1000, 'Too many room join requests. Please try again shortly.');
     if (limitResponse) return limitResponse;
 
     const payload = getSessionFromRequest(req);

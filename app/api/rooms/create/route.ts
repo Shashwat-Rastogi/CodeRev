@@ -3,7 +3,7 @@ import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
 import { getSessionFromRequest } from '@/lib/auth';
-import { rateLimitResponse } from '@/lib/rateLimit';
+import { rateLimitResponseAsync } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,7 +18,7 @@ function generateRoomCode(): string {
 
 export async function POST(req: NextRequest) {
   try {
-    const limitResponse = rateLimitResponse(req, 'room:create', 8, 60 * 1000, 'Too many room creation requests. Please try again shortly.');
+    const limitResponse = await rateLimitResponseAsync(req, 'room:create', 8, 60 * 1000, 'Too many room creation requests. Please try again shortly.');
     if (limitResponse) return limitResponse;
 
     const payload = getSessionFromRequest(req);

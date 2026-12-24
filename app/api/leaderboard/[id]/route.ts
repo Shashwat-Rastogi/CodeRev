@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getRatingTier } from '@/lib/rating';
 import { callFreeModelJSON } from '@/lib/freemodel';
-import { rateLimitResponse } from '@/lib/rateLimit';
+import { rateLimitResponseAsync } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -131,7 +131,7 @@ async function loadProfile(id: string) {
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const limitResponse = rateLimitResponse(request, 'public:profile-compare', 20, 60 * 1000);
+    const limitResponse = await rateLimitResponseAsync(request, 'public:profile-compare', 20, 60 * 1000);
     if (limitResponse) return limitResponse;
     const { id } = await params;
     if (!id || id.length > 64) return NextResponse.json({ error: 'Invalid profile id' }, { status: 400 });
