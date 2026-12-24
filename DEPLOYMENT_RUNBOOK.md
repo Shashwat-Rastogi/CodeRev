@@ -36,10 +36,20 @@ FREEMODEL_API_KEY_3=<optional-third-key>
 FREEMODEL_BASE_URL=https://api.freemodel.dev/v1
 RESEND_API_KEY=<sender-key>
 RESEND_FROM_EMAIL=CodeRev <auth@yourdomain.com>
+SENTRY_DSN=<server-and-edge-sentry-dsn>
+NEXT_PUBLIC_SENTRY_DSN=<client-sentry-dsn>
+SENTRY_AUTH_TOKEN=<optional-build-sourcemap-token>
+SENTRY_ORG=<optional-sentry-org>
+SENTRY_PROJECT=<optional-sentry-project>
 GOOGLE_CLIENT_ID=<optional-client-id>
 GOOGLE_CLIENT_SECRET=<optional-client-secret>
 GOOGLE_REDIRECT_URI=https://<production-domain>/api/auth/google/callback
 ```
+
+### Observability & Error Monitoring
+
+- **Structured JSON Logging (`lib/logger.ts`)**: Core API routes and `instrumentation.ts` emit single-line JSON `{ timestamp, level, event, ... }` logs with recursive redaction for sensitive keys (`password`, `passwordHash`, `token`, `secret`, `authorization`, `cookie`, `apiKey`, `code`, `database_url`, `dsn`) and string truncation. Inspect Vercel Runtime Logs using JSON field filters on `event` and `level`.
+- **Sentry (`@sentry/nextjs`)**: Configure `SENTRY_DSN` and `NEXT_PUBLIC_SENTRY_DSN` in Vercel **Preview** and **Production** to enable client, server, edge, and `onRequestError` error reporting (`tracesSampleRate: 0.1`, `sendDefaultPii: false`). When `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` are unset, Sentry initialization safely no-ops. Set `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, and `SENTRY_PROJECT` only if you want source maps uploaded during builds; builds succeed without them.
 
 Email OTP requires a Resend API key and a sender address on a Resend-verified
 domain. Do not use `onboarding@resend.dev` or `auth@yourdomain.com` in
@@ -89,6 +99,36 @@ The current repository has no Prisma migration history. Do not use
 
 The new `ContestParticipant` uniqueness invariant and the targeted indexes are
 not proven in production until this migration rollout is completed.
+
+## 3.1 Automated Database Backups & Restore Verification
+
+1. **GitHub Repository Secret**: Add `DATABASE_BACKUP_URL` (direct/unpooled
+   PostgreSQL connection string) under **Settings -> Secrets and variables ->
+   Actions**. Never use a PgBouncer/pooled transaction URL for `pg_dump`.
+2. **Scheduled & Manual Workflow (`.github/workflows/db-backup.yml`)**: Runs
+   daily at `03:00 UTC` and supports `workflow_dispatch`. It runs PostgreSQL 17
+   `pg_dump --format=custom --no-owner --no-acl`, verifies the archive table of
+   contents via `pg_restore --list`, and uploads a gzipped backup artifact
+   (`.dump.gz` + `.toc`) with 30-day retention.
+3. **Operator Script (`scripts/backup-db.sh`)**: Run locally or from an
+   operator host (loads `.env.local`/`.env` automatically if
+   `DATABASE_BACKUP_URL`/`DATABASE_URL` are unset) without mutating any
+   database:
+
+   ```bash
+   bash scripts/backup-db.sh
+   ```
+
+4. **Artifact & Staging Restore Verification**: Download an artifact from
+   GitHub Actions (`coderev-db-backup-<run_id>`), decompress it, inspect the
+   TOC, and test-restore into a dedicated **staging** database (never
+   production):
+
+   ```bash
+   gunzip -c coderev-backup.dump.gz > coderev-backup.dump
+   pg_restore --list coderev-backup.dump
+   pg_restore --clean --if-exists --no-owner --no-acl --dbname="$STAGING_DATABASE_URL" coderev-backup.dump
+   ```
 
 ## 4. Deploy
 

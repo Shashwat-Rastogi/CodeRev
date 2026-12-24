@@ -1,0 +1,62 @@
+name: Database Backup
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check backup secret configuration
+        id: check_secret
+        env:
+          DATABASE_BACKUP_URL: ${{ secrets.DATABASE_BACKUP_URL }}
+        run: |
+          if [ -z "${DATABASE_BACKUP_URL}" ]; then
+            if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+              echo "::error::DATABASE_BACKUP_URL secret is not configured. Add a direct/unpooled PostgreSQL connection string under Settings -> Secrets and variables -> Actions -> DATABASE_BACKUP_URL."
+              exit 1
+            fi
+            echo "DATABASE_BACKUP_URL is not configured; skipping scheduled backup."
+            echo "has_secret=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "has_secret=true" >> "$GITHUB_OUTPUT"
+
+      - name: Create PostgreSQL 17 custom backup and verify TOC
+        if: steps.check_secret.outputs.has_secret == 'true'
+        env:
+          DATABASE_BACKUP_URL: ${{ secrets.DATABASE_BACKUP_URL }}
+        run: |
+          mkdir -p "${GITHUB_WORKSPACE}/backups"
+          docker run --rm \
+            -e DATABASE_BACKUP_URL="$DATABASE_BACKUP_URL" \
+            -v "${GITHUB_WORKSPACE}/backups:/backups" \
+            postgres:17 \
+            sh -eu -c '
+              pg_dump "$DATABASE_BACKUP_URL" --format=custom --no-owner --no-acl --file=/backups/coderev-backup.dump
+              pg_restore --list /backups/coderev-backup.dump > /backups/coderev-backup.toc
+              test -s /backups/coderev-backup.dump
+              test -s /backups/coderev-backup.toc
+            '
+          gzip -f "${GITHUB_WORKSPACE}/backups/coderev-backup.dump"
+          test -s "${GITHUB_WORKSPACE}/backups/coderev-backup.dump.gz"
+          echo "Backup verified with $(wc -l < "${GITHUB_WORKSPACE}/backups/coderev-backup.toc") TOC entries."
+
+      - name: Upload compressed backup artifact
+        if: steps.check_secret.outputs.has_secret == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coderev-db-backup-${{ github.run_id }}
+          path: |
+            backups/coderev-backup.dump.gz
+            backups/coderev-backup.toc
+          retention-days: 30
+          if-no-files-found: error
