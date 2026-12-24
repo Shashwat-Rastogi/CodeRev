@@ -6,11 +6,13 @@ import { outputsEquivalent } from '@/lib/output';
 import { checkRateLimitAsync } from '@/lib/rateLimit';
 import { getSessionFromRequest } from '@/lib/auth';
 import { learnFromFailedAttempt } from '@/lib/revisionLearning';
+import { logger } from '@/lib/logger';
 
 export async function POST(request: NextRequest) {
   try {
     const requestLimit = await checkRateLimitAsync(request, 'code-execution', 30, 60 * 1000);
     if (!requestLimit.allowed) {
+      logger.warn('execute.rate_limited', { retryAfter: requestLimit.retryAfter });
       return NextResponse.json(
         { error: 'Execution rate limit reached. Please try again shortly.', retryAfter: requestLimit.retryAfter },
         { status: 429, headers: { 'Retry-After': String(requestLimit.retryAfter) } },
@@ -75,10 +77,18 @@ export async function POST(request: NextRequest) {
             verdict: result.verdict,
             failedTestCase: failedAttempt,
           }).catch((error: unknown) => {
-            console.error('Error learning from failed custom run:', error);
+            logger.error('execute.learning_custom_failed', { error });
             return null;
           })
         : null;
+
+      logger.info('execute.custom_completed', {
+        language,
+        problemSlug: problem?.slug ?? null,
+        verdict: result.verdict,
+        executionTime: result.executionTime,
+        userId: session?.userId ?? null,
+      });
 
       return NextResponse.json({
         verdict: result.verdict,
@@ -232,10 +242,20 @@ export async function POST(request: NextRequest) {
             verdict: overallVerdict,
             failedTestCase: failedTestCaseInfo,
           }).catch((error: unknown) => {
-            console.error('Error learning from failed sample run:', error);
+            logger.error('execute.learning_sample_failed', { error });
             return null;
           })
         : null;
+
+      logger.info('execute.samples_completed', {
+        language,
+        problemId,
+        problemSlug: selectedProblem.slug,
+        verdict: overallVerdict,
+        testCount: sampleTestCases.length,
+        executionTime: avgTime,
+        userId: session?.userId ?? null,
+      });
 
       return NextResponse.json({
         verdict: overallVerdict,
@@ -259,7 +279,7 @@ export async function POST(request: NextRequest) {
       testResults: [],
     });
   } catch (error: unknown) {
-    console.error('Error executing code:', error);
+    logger.error('execute.failed', { error });
     return NextResponse.json(
       { error: 'Execution error' },
       { status: 500 }

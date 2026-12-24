@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { hashPassword, hashVerificationCode } from '@/lib/auth';
 import { sendVerificationEmail } from '@/lib/email';
 import { checkRateLimitAsync } from '@/lib/rateLimit';
+import { logger } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,6 +15,7 @@ export async function POST(req: NextRequest) {
   try {
     const requestLimit = await checkRateLimitAsync(req, 'auth:send-code', 20, 15 * 60 * 1000);
     if (!requestLimit.allowed) {
+      logger.warn('auth.send_code.rate_limited', { retryAfter: requestLimit.retryAfter });
       return NextResponse.json(
         { error: 'Too many verification requests. Please try again later.', retryAfter: requestLimit.retryAfter },
         { status: 429, headers: { 'Retry-After': String(requestLimit.retryAfter) } },
@@ -148,11 +150,14 @@ export async function POST(req: NextRequest) {
       await prisma.emailVerification.deleteMany({
         where: { email: cleanEmail, purpose: cleanPurpose },
       });
+      logger.error('auth.send_code.delivery_failed', { purpose: cleanPurpose, error: emailResult.error });
       return NextResponse.json(
         { error: emailResult.error || 'Unable to send verification email right now.' },
         { status: 503 },
       );
     }
+
+    logger.info('auth.send_code.sent', { purpose: cleanPurpose, expiresInSeconds: 600 });
 
     return NextResponse.json({
       success: true,
@@ -165,7 +170,7 @@ export async function POST(req: NextRequest) {
         : {}),
     });
   } catch (error: unknown) {
-    console.error('Error in /api/auth/send-code:', error);
+    logger.error('auth.send_code.error', { error });
     return NextResponse.json(
       { error: 'Unable to send a verification code right now. Please try again shortly.' },
       { status: 500 }

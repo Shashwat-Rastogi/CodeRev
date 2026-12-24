@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { verifyPassword, setSessionCookie, signToken } from '@/lib/auth';
 import { checkRateLimitAsync } from '@/lib/rateLimit';
+import { logger } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,6 +10,7 @@ export async function POST(req: NextRequest) {
   try {
     const requestLimit = await checkRateLimitAsync(req, 'auth:password-login', 10, 15 * 60 * 1000);
     if (!requestLimit.allowed) {
+      logger.warn('auth.login.rate_limited', { retryAfter: requestLimit.retryAfter });
       return NextResponse.json(
         { error: 'Too many sign-in attempts. Please try again later.', retryAfter: requestLimit.retryAfter },
         { status: 429, headers: { 'Retry-After': String(requestLimit.retryAfter) } },
@@ -38,6 +40,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (!user) {
+      logger.warn('auth.login.failed', { reason: 'user_not_found' });
       return NextResponse.json(
         { error: 'Invalid email or password' },
         { status: 401 }
@@ -47,6 +50,7 @@ export async function POST(req: NextRequest) {
     // Verify password
     const isPasswordValid = verifyPassword(password, user.passwordHash);
     if (!isPasswordValid) {
+      logger.warn('auth.login.failed', { userId: user.id, reason: 'invalid_password' });
       return NextResponse.json(
         { error: 'Invalid email or password' },
         { status: 401 }
@@ -86,9 +90,11 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    logger.info('auth.login.succeeded', { userId: user.id, role: user.role });
+
     return setSessionCookie(response, token);
   } catch (error: unknown) {
-    console.error('Error in /api/auth/login:', error);
+    logger.error('auth.login.error', { error });
     return NextResponse.json(
       { error: 'Sign-in is temporarily unavailable. Please try again shortly.' },
       { status: 500 }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { hashPassword, setSessionCookie, signToken, verifyVerificationCode } from '@/lib/auth';
 import { checkRateLimitAsync } from '@/lib/rateLimit';
+import { logger } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,6 +10,7 @@ export async function POST(req: NextRequest) {
   try {
     const requestLimit = await checkRateLimitAsync(req, 'auth:verify-code', 12, 10 * 60 * 1000);
     if (!requestLimit.allowed) {
+      logger.warn('auth.verify_code.rate_limited', { retryAfter: requestLimit.retryAfter });
       return NextResponse.json(
         { error: 'Too many verification attempts. Please request a new code later.', retryAfter: requestLimit.retryAfter },
         { status: 429, headers: { 'Retry-After': String(requestLimit.retryAfter) } },
@@ -64,6 +66,7 @@ export async function POST(req: NextRequest) {
       if (verification) {
         await prisma.emailVerification.delete({ where: { id: verification.id } }).catch(() => undefined);
       }
+      logger.warn('auth.verify_code.invalid', { purpose });
       return NextResponse.json(
         { error: 'Invalid or expired verification code. Please request a new code.' },
         { status: 400 }
@@ -151,6 +154,8 @@ export async function POST(req: NextRequest) {
         },
       });
 
+      logger.info('auth.verify_code.signup_succeeded', { userId: user.id });
+
       return setSessionCookie(response, token);
     } else {
       // LOGIN flow via Verification Code
@@ -186,10 +191,12 @@ export async function POST(req: NextRequest) {
         },
       });
 
+      logger.info('auth.verify_code.login_succeeded', { userId: user.id });
+
       return setSessionCookie(response, token);
     }
   } catch (error: unknown) {
-    console.error('Error in /api/auth/verify-code:', error);
+    logger.error('auth.verify_code.error', { error });
     return NextResponse.json(
       { error: 'Verification is temporarily unavailable. Please try again shortly.' },
       { status: 500 }

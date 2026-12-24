@@ -7,6 +7,7 @@ import { ExecutionVerdict } from '@/lib/types';
 import { normalizeOutput } from '@/lib/output';
 import { syncAcceptedProgress } from '@/lib/progress';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
+import { logger } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
 
@@ -185,9 +186,25 @@ export async function POST(
       try {
         await syncAcceptedProgress(session.userId);
       } catch (progressError) {
-        console.error('Failed to update contest solver progress:', progressError);
+        logger.error('contest_submit.progress_sync_failed', {
+          contestId,
+          userId: session.userId,
+          error: progressError,
+        });
       }
     }
+
+    logger.info('contest_submit.completed', {
+      contestId,
+      submissionId: submission.id,
+      userId: session.userId,
+      problemId,
+      language,
+      verdict,
+      scoreAwarded,
+      passedCount,
+      totalCount: testCases.length,
+    });
 
     return NextResponse.json({
       id: submission.id,
@@ -208,7 +225,7 @@ export async function POST(
         : null,
     });
   } catch (error: unknown) {
-    console.error('Error processing contest submission:', error);
+    logger.error('contest_submit.failed', { error });
     return NextResponse.json({ error: 'Failed to process contest submission' }, { status: 500 });
   }
 }

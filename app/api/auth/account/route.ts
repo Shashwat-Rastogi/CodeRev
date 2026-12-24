@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSessionFromRequest } from '@/lib/auth';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
+import { logger } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
 
@@ -107,14 +108,17 @@ export async function DELETE(req: NextRequest) {
     });
 
     if (!result.found) {
+      logger.warn('auth.account.delete_not_found', { userId: session.userId });
       return clearSessionCookie(
         NextResponse.json({ error: 'Account not found or already deleted.' }, { status: 404 }),
       );
     }
 
+    logger.info('auth.account.deleted', { userId: session.userId });
+
     return clearSessionCookie(NextResponse.json({ success: true }));
   } catch (error: unknown) {
-    console.error('Error in DELETE /api/auth/account:', error);
+    logger.error('auth.account.delete_error', { error });
     return NextResponse.json(
       { error: 'Unable to delete account right now. Please try again later.' },
       { status: 500 },

@@ -8,6 +8,7 @@ import { learnFromFailedAttempt } from '@/lib/revisionLearning';
 import { outputsEquivalent } from '@/lib/output';
 import { syncAcceptedProgress } from '@/lib/progress';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
+import { logger } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
 
@@ -216,7 +217,7 @@ export async function POST(request: NextRequest) {
       try {
         await syncAcceptedProgress(activeUserId);
       } catch (error: unknown) {
-        console.error('Error updating user progress:', error);
+        logger.error('submissions.progress_sync_failed', { userId: activeUserId, error });
       }
 
       // Keep successful problems in the deck while preserving any learned failure history.
@@ -246,7 +247,7 @@ export async function POST(request: NextRequest) {
           },
         });
       } catch (error: unknown) {
-        console.error('Error creating revision flashcard:', error);
+        logger.error('submissions.revision_card_failed', { userId: activeUserId, problemId, error });
       }
     }
 
@@ -276,9 +277,20 @@ export async function POST(request: NextRequest) {
           failedTestCase: revisionFailedCase,
         });
       } catch (error: unknown) {
-        console.error('Error learning from failed submission:', error);
+        logger.error('submissions.learning_failed', { userId: activeUserId, problemId, error });
       }
     }
+
+    logger.info('submissions.created', {
+      submissionId: submission.id,
+      userId: activeUserId,
+      problemId,
+      language,
+      verdict: overallVerdict,
+      passedCount,
+      totalCount: testCases.length,
+      executionTime: avgExecutionTime,
+    });
 
     return NextResponse.json({
       id: submission.id,
@@ -307,7 +319,7 @@ export async function POST(request: NextRequest) {
       createdAt: submission.createdAt,
     });
   } catch (error: unknown) {
-    console.error('Error processing submission:', error);
+    logger.error('submissions.create_failed', { error });
     return NextResponse.json(
       { error: 'Submission processing error' },
       { status: 500 }
@@ -382,7 +394,7 @@ export async function GET(request: NextRequest) {
       totalPages: Math.ceil(total / limit) || 1,
     });
   } catch (error: unknown) {
-    console.error('Error fetching submissions:', error);
+    logger.error('submissions.list_failed', { error });
     return NextResponse.json(
       { error: 'Failed to fetch submissions' },
       { status: 500 }

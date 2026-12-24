@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { hasConfiguredEmailVerification } from '@/lib/email';
+import { logger } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,6 +23,11 @@ export async function GET() {
   const requiresEmailVerification = process.env.NODE_ENV === 'production';
 
   if (!hasDatabase || !hasJwtSecret || (requiresEmailVerification && !hasEmailVerification)) {
+    logger.warn('health.not_ready', {
+      hasDatabase,
+      hasJwtSecret,
+      hasEmailVerification,
+    });
     return healthResponse(
       {
         status: 'not_ready',
@@ -48,7 +54,9 @@ export async function GET() {
       },
     }, 200);
   } catch (error: unknown) {
-    console.error('Health check database probe failed:', error instanceof Error ? error.message : 'unknown error');
+    logger.error('health.database_probe_failed', {
+      error: error instanceof Error ? error.message : 'unknown error',
+    });
     return healthResponse(
       {
         status: 'not_ready',
