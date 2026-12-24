@@ -13,8 +13,24 @@ const lexend = Lexend({
   variable: '--font-inter',
 });
 
+function resolveMetadataBase(): URL {
+  const raw =
+    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+    process.env.APP_URL?.trim() ||
+    'http://localhost:3000';
+  try {
+    return new URL(raw);
+  } catch {
+    return new URL('http://localhost:3000');
+  }
+}
+
 export const metadata: Metadata = {
-  title: 'CodeRev — DSA & Competitive Programming',
+  metadataBase: resolveMetadataBase(),
+  title: {
+    default: 'CodeRev — DSA & Competitive Programming',
+    template: '%s | CodeRev',
+  },
   description:
     'Practice DSA, execute code in 5 languages, get guided code reviews and hints, compete in rated contests, and prepare for technical interviews — all in one platform.',
   keywords: ['DSA', 'competitive programming', 'coding practice', 'code review', 'interview prep', 'LeetCode alternative'],
@@ -22,6 +38,18 @@ export const metadata: Metadata = {
     title: 'CodeRev',
     description: 'DSA and competitive programming platform',
     type: 'website',
+    siteName: 'CodeRev',
+    url: '/',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'CodeRev — DSA & Competitive Programming',
+    description:
+      'Practice DSA, execute code in 5 languages, get guided code reviews and hints, compete in rated contests, and prepare for technical interviews.',
+  },
+  robots: {
+    index: true,
+    follow: true,
   },
   icons: {
     icon: '/icon.svg',

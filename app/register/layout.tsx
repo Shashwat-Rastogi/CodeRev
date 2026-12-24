@@ -1,0 +1,11 @@
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: 'Create Account',
+  description:
+    'Register for a CodeRev account to track DSA progress, compete in contests, and save submissions.',
+};
+
+export default function RegisterLayout({ children }: { children: React.ReactNode }) {
+  return children;
+}

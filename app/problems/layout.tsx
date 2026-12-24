@@ -1,0 +1,11 @@
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: 'Problems',
+  description:
+    'Browse curated data structures and algorithms problems, filter by difficulty and topic, and run code in 5 languages.',
+};
+
+export default function ProblemsLayout({ children }: { children: React.ReactNode }) {
+  return children;
+}
