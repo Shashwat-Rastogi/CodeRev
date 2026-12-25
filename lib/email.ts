@@ -17,9 +17,10 @@ const RESEND_FROM_PLACEHOLDER = 'CodeRev <auth@yourdomain.com>';
 
 export function hasConfiguredEmailSender(): boolean {
   const fromAddress = process.env.RESEND_FROM_EMAIL || RESEND_DEFAULT_FROM;
+  const allowPreviewDefault = process.env.VERCEL_ENV === 'preview';
   return (
     Boolean(process.env.RESEND_FROM_EMAIL) &&
-    fromAddress !== RESEND_DEFAULT_FROM &&
+    (allowPreviewDefault || fromAddress !== RESEND_DEFAULT_FROM) &&
     fromAddress !== RESEND_FROM_PLACEHOLDER &&
     !fromAddress.includes('yourdomain.com')
   );
