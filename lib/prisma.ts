@@ -52,4 +52,14 @@ export const prisma = globalForPrisma.prisma ?? createPrismaClient();
 // across hot-reload (dev) AND across serverless warm containers (production).
 globalForPrisma.prisma = prisma;
 
+export async function withUserRls<T>(
+  userId: string,
+  fn: (tx: Omit<PrismaClient, '$connect' | '$disconnect' | '$on' | '$transaction' | '$use' | '$extends'>) => Promise<T>,
+): Promise<T> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT set_config('app.current_user_id', ${userId}, true)`;
+    return fn(tx);
+  });
+}
+
 export default prisma;
