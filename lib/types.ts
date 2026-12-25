@@ -10,6 +10,44 @@ export type ExecutionVerdict =
   | 'Runtime Error'
   | 'Compilation Error';
 
+export type StandardExecutionStatus =
+  | 'QUEUED'
+  | 'RUNNING'
+  | 'ACCEPTED'
+  | 'WRONG_ANSWER'
+  | 'COMPILATION_ERROR'
+  | 'RUNTIME_ERROR'
+  | 'TIME_LIMIT_EXCEEDED'
+  | 'MEMORY_LIMIT_EXCEEDED'
+  | 'INTERNAL_ERROR';
+
+export function toStandardExecutionStatus(verdict: ExecutionVerdict | string): StandardExecutionStatus {
+  switch (verdict) {
+    case 'Accepted':
+    case 'ACCEPTED':
+      return 'ACCEPTED';
+    case 'Wrong Answer':
+    case 'WRONG_ANSWER':
+      return 'WRONG_ANSWER';
+    case 'Compilation Error':
+    case 'COMPILATION_ERROR':
+      return 'COMPILATION_ERROR';
+    case 'TLE':
+    case 'Time Limit Exceeded':
+    case 'TIME_LIMIT_EXCEEDED':
+      return 'TIME_LIMIT_EXCEEDED';
+    case 'MLE':
+    case 'Memory Limit Exceeded':
+    case 'MEMORY_LIMIT_EXCEEDED':
+      return 'MEMORY_LIMIT_EXCEEDED';
+    case 'Runtime Error':
+    case 'RUNTIME_ERROR':
+      return 'RUNTIME_ERROR';
+    default:
+      return 'INTERNAL_ERROR';
+  }
+}
+
 export interface PistonResult {
   status: string;
   stdout: string;
