@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { prisma } from '@/lib/prisma';
+import { DSA_TOPICS } from '@/lib/topics';
 
 export const dynamic = 'force-dynamic';
 
@@ -50,12 +51,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = resolveBaseUrl();
   const now = new Date();
 
-  const entries: MetadataRoute.Sitemap = STATIC_ROUTES.map((route) => ({
-    url: `${baseUrl}${route.path}`,
-    lastModified: now,
-    changeFrequency: route.changeFrequency,
-    priority: route.priority,
-  }));
+  const entries: MetadataRoute.Sitemap = [
+    ...STATIC_ROUTES.map((route) => ({
+      url: `${baseUrl}${route.path}`,
+      lastModified: now,
+      changeFrequency: route.changeFrequency,
+      priority: route.priority,
+    })),
+    ...DSA_TOPICS.map((topic) => ({
+      url: `${baseUrl}/topics/${topic.slug}`,
+      lastModified: now,
+      changeFrequency: 'weekly' as const,
+      priority: 0.8,
+    })),
+  ];
 
   const companySlugs = new Set<string>(FALLBACK_COMPANY_SLUGS);
 
