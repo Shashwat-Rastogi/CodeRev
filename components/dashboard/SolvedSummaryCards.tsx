@@ -107,8 +107,8 @@ export function SolvedSummaryCards({ user, solved, accuracy, avgTime }: SolvedSu
       </div>
 
       {/* 3. Difficulty Breakdown Card */}
-      <div className="bg-[#101114] p-6 relative overflow-hidden">
-        <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+      <div className="theme-card p-6 relative overflow-hidden">
+        <span className="text-xs font-semibold theme-muted uppercase tracking-wider">
           Difficulty Breakdown
         </span>
 
@@ -116,35 +116,35 @@ export function SolvedSummaryCards({ user, solved, accuracy, avgTime }: SolvedSu
           <div className="bg-emerald-950/40 border border-emerald-800/40 rounded-lg p-2">
             <div className="text-xs font-medium text-emerald-400">Easy</div>
             <div className="text-lg font-bold text-emerald-300">{solved.easy}</div>
-            <div className="text-[10px] text-slate-400">/{solved.totalEasy}</div>
+            <div className="text-[10px] theme-muted">/{solved.totalEasy}</div>
           </div>
-          <div className="bg-sky-950/30 border border-sky-800/35 rounded-lg p-2">
-            <div className="text-xs font-medium text-sky-300">Med</div>
-            <div className="text-lg font-bold text-sky-200">{solved.medium}</div>
-            <div className="text-[10px] text-slate-400">/{solved.totalMedium}</div>
+          <div className="bg-amber-950/40 border border-amber-800/40 rounded-lg p-2">
+            <div className="text-xs font-medium text-amber-400">Med</div>
+            <div className="text-lg font-bold text-amber-300">{solved.medium}</div>
+            <div className="text-[10px] theme-muted">/{solved.totalMedium}</div>
           </div>
           <div className="bg-rose-950/40 border border-rose-800/40 rounded-lg p-2">
             <div className="text-xs font-medium text-rose-400">Hard</div>
             <div className="text-lg font-bold text-rose-300">{solved.hard}</div>
-            <div className="text-[10px] text-slate-400">/{solved.totalHard}</div>
+            <div className="text-[10px] theme-muted">/{solved.totalHard}</div>
           </div>
         </div>
       </div>
 
       {/* 4. Accuracy & Efficiency Card */}
-      <div className="bg-[#101114] p-6 relative overflow-hidden">
+      <div className="theme-card p-6 relative overflow-hidden">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+          <span className="text-xs font-semibold theme-muted uppercase tracking-wider">
             Accuracy & Speed
           </span>
-          <Clock className="w-5 h-5 text-cyan-200" />
+          <Clock className="w-5 h-5 theme-accent-text" />
         </div>
 
         <div className="mt-3 flex items-baseline gap-2">
-          <span className="text-3xl font-extrabold text-cyan-100 tracking-tight">
+          <span className="text-3xl font-extrabold theme-accent-text tracking-tight">
             {accuracy}%
           </span>
-          <span className="text-xs text-slate-400">AC Rate</span>
+          <span className="text-xs theme-muted">AC Rate</span>
         </div>
 
         <div className="mt-3 pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">

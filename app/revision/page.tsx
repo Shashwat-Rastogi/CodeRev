@@ -40,7 +40,7 @@ export default function RevisionPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [selectedQuality, setSelectedQuality] = useState<'HARD' | 'GOOD' | 'EASY' | null>(null);
+  const [selectedQuality, setSelectedQuality] = useState<'AGAIN' | 'HARD' | 'GOOD' | 'EASY' | null>(null);
   const { showToast } = useToast();
   const activeDueCardId = dueCards[currentIdx]?.id;
 
@@ -78,7 +78,7 @@ export default function RevisionPage() {
     setIsFlipped(false);
   }, [activeDueCardId]);
 
-  const handleRateCard = async (quality: 'HARD' | 'GOOD' | 'EASY') => {
+  const handleRateCard = async (quality: 'AGAIN' | 'HARD' | 'GOOD' | 'EASY') => {
     const card = dueCards[currentIdx];
     if (!card || submitting) return;
 
@@ -341,7 +341,18 @@ export default function RevisionPage() {
             <div className="text-center text-[11px] font-bold text-slate-400 uppercase tracking-wider">
               Rate Your Recall Performance
             </div>
-            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+              <button
+                onClick={() => handleRateCard('AGAIN')}
+                disabled={submitting}
+                className="py-3 px-2 sm:px-4 rounded-lg bg-rose-600/15 border border-rose-500/40 hover:bg-rose-600/25 text-rose-300 font-bold text-xs transition flex flex-col items-center gap-0.5"
+              >
+                <span className="flex items-center gap-1">
+                  {selectedQuality === 'AGAIN' ? <Loader2 className="w-3 h-3 animate-spin" /> : <span className="w-2 h-2 rounded-full bg-rose-500" aria-hidden="true" />}
+                  Again
+                </span>
+                <span className="text-[10px] text-rose-400 font-normal">Reset &amp; Retry</span>
+              </button>
               <button
                 onClick={() => handleRateCard('HARD')}
                 disabled={submitting}

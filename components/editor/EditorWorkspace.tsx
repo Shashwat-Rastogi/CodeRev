@@ -667,27 +667,40 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
                   </div>
 
                   {submissionResult.learning && (
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-amber-400/5 border border-amber-400/20 rounded-lg">
-                      <div className="flex items-start gap-2">
-                        <Brain className="w-4 h-4 text-amber-300 mt-0.5 shrink-0" />
-                        <div className="text-[11px] text-amber-100/80 font-sans space-y-0.5">
-                          <div>
-                            <span className="font-bold text-amber-300">Revision Deck updated.</span>{' '}
-                            {submissionResult.learning.mistakeCategory && (
-                              <span className="inline-block px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-200 font-semibold mr-1">
-                                {submissionResult.learning.mistakeCategory}
-                              </span>
-                            )}
-                            <span>{submissionResult.learning.pattern} mistake scheduled for review.</span>
-                          </div>
+                    <div className="flex flex-col gap-2.5 p-3.5 theme-accent-badge rounded-lg">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <Brain className="w-4 h-4 theme-accent-text shrink-0" />
+                          <span className="font-bold text-xs font-sans">Mistake Analysis</span>
+                          {submissionResult.learning.mistakeCategory && (
+                            <span className="px-2 py-0.5 rounded theme-btn-primary text-[11px] font-bold font-sans">
+                              {submissionResult.learning.mistakeCategory}
+                            </span>
+                          )}
+                          {submissionResult.learning.confidence && (
+                            <span className="px-2 py-0.5 rounded border theme-border theme-page-bg theme-muted text-[10px] font-semibold font-sans">
+                              {submissionResult.learning.confidence.replace(/_/g, ' ')}
+                            </span>
+                          )}
                         </div>
+                        <Link
+                          href="/revision"
+                          className="shrink-0 px-2.5 py-1 rounded theme-btn-secondary text-[11px] font-semibold font-sans transition text-center"
+                        >
+                          Review in Revision Deck
+                        </Link>
                       </div>
-                      <Link
-                        href="/revision"
-                        className="shrink-0 px-2.5 py-1 rounded bg-amber-400/15 hover:bg-amber-400/25 text-amber-200 text-[11px] font-semibold font-sans transition text-center"
-                      >
-                        Review in Revision Deck
-                      </Link>
+                      <div className="text-[11px] theme-text font-sans space-y-1">
+                        <p>
+                          <span className="font-semibold">Topic:</span> {submissionResult.learning.pattern}
+                          {submissionResult.learning.stuckPoint ? ` — ${submissionResult.learning.stuckPoint}` : ''}
+                        </p>
+                        {submissionResult.learning.evidence && (
+                          <p className="font-mono text-[10px] theme-muted break-words">
+                            Evidence: {submissionResult.learning.evidence}
+                          </p>
+                        )}
+                      </div>
                     </div>
                   )}
 
