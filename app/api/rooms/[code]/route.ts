@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getSessionFromRequest } from '@/lib/auth';
+import { getSessionFromRequest, requireUser } from '@/lib/auth';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
@@ -91,10 +91,12 @@ export async function POST(
     const { code: rawCode } = await params;
     const code = rawCode.trim().toUpperCase();
     const body = await req.json();
-    const { action, pointsToAdd = 100, progress = 'CODING', problemId } = body;
-    const session = getSessionFromRequest(req);
-    const userId = session?.userId;
-    if (!userId) return NextResponse.json({ error: 'Sign in to use battle rooms.' }, { status: 401 });
+    const { action, progress = 'CODING', problemId } = body;
+    const auth = await requireUser(req);
+    if (auth.error || !auth.user) {
+      return auth.error || NextResponse.json({ error: 'Sign in to use battle rooms.' }, { status: 401 });
+    }
+    const userId = auth.user.id;
 
     const room = await prisma.customRoom.findUnique({
       where: { code },
@@ -234,15 +236,21 @@ export async function POST(
             status: 'Accepted',
             createdAt: { gte: room.startedAt || room.createdAt },
           },
-          select: { id: true },
+          select: { id: true, createdAt: true },
         });
         if (!acceptedSubmission) {
           return NextResponse.json({ error: 'Submit an accepted solution before recording battle points.' }, { status: 403 });
         }
-        const awardedPoints =
-          typeof pointsToAdd === 'number' && Number.isFinite(pointsToAdd)
-            ? Math.min(300, Math.max(50, Math.floor(pointsToAdd)))
-            : 100;
+        const problemMeta = await prisma.problem.findUnique({
+          where: { id: problemId },
+          select: { difficulty: true },
+        });
+        const difficulty = (problemMeta?.difficulty || 'EASY').toUpperCase();
+        const basePoints = difficulty === 'HARD' ? 200 : difficulty === 'MEDIUM' ? 150 : 100;
+        const startAnchor = (room.startedAt || room.createdAt).getTime();
+        const elapsedSeconds = Math.max(0, Math.floor((acceptedSubmission.createdAt.getTime() - startAnchor) / 1000));
+        const speedBonus = elapsedSeconds <= Math.floor(room.durationSeconds / 2) ? 50 : 0;
+        const awardedPoints = basePoints + speedBonus;
         await prisma.$transaction(async (tx) => {
           const currentRoom = await tx.customRoom.findUnique({ where: { id: room.id }, include: { participants: true } });
           if (!currentRoom || currentRoom.status !== 'IN_PROGRESS') return;

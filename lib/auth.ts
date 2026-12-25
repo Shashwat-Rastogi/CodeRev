@@ -141,7 +141,7 @@ export async function requireUser(req: NextRequest): Promise<
     where: { id: session.userId },
     select: { id: true, email: true, name: true, role: true, tokenVersion: true },
   });
-  if (!user || (session.tokenVersion !== undefined && user.tokenVersion !== session.tokenVersion)) {
+  if (!user || user.tokenVersion !== (session.tokenVersion ?? 0)) {
     return { user: null, error: NextResponse.json({ error: 'Session is no longer valid. Please sign in again.' }, { status: 401 }) };
   }
   return { user, error: null };
@@ -157,7 +157,7 @@ export async function requireAdmin(req: NextRequest): Promise<NextResponse | nul
     where: { id: session.userId },
     select: { role: true, tokenVersion: true },
   });
-  if (user?.role !== 'ADMIN' || (session.tokenVersion !== undefined && user.tokenVersion !== session.tokenVersion)) {
+  if (user?.role !== 'ADMIN' || user.tokenVersion !== (session.tokenVersion ?? 0)) {
     return NextResponse.json({ error: 'Administrator access required.' }, { status: 403 });
   }
   return null;

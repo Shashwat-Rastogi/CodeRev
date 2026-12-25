@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getSessionFromRequest } from '@/lib/auth';
+import { requireUser } from '@/lib/auth';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
@@ -10,10 +10,11 @@ export async function POST(req: NextRequest) {
     const limitResponse = await rateLimitResponseAsync(req, 'room:join', 20, 60 * 1000, 'Too many room join requests. Please try again shortly.');
     if (limitResponse) return limitResponse;
 
-    const payload = getSessionFromRequest(req);
-    if (!payload?.userId) {
-      return NextResponse.json({ error: 'Sign in to join a battle room.' }, { status: 401 });
+    const auth = await requireUser(req);
+    if (auth.error || !auth.user) {
+      return auth.error || NextResponse.json({ error: 'Sign in to join a battle room.' }, { status: 401 });
     }
+    const payload = { userId: auth.user.id, name: auth.user.name };
 
     const body = await req.json();
     if (!body || typeof body !== 'object' || Array.isArray(body)) {

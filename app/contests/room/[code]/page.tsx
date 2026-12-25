@@ -364,10 +364,7 @@ export default function BattleRoomPage() {
           credentials: 'include',
           body: JSON.stringify({
             action: 'SCORE_POINTS',
-            userId: currentUserId,
-            userName: currentUserName,
             problemId: activeProblem.id,
-            pointsToAdd: 150, // 100 pts base + 50 speed bonus
           }),
         });
 

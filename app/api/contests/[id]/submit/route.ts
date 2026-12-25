@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
-import { getSessionFromRequest } from '@/lib/auth';
+import { requireUser } from '@/lib/auth';
 import { executeCode, isSupportedLanguage } from '@/lib/piston';
 import { ExecutionVerdict } from '@/lib/types';
 import { normalizeOutput } from '@/lib/output';
@@ -27,10 +27,11 @@ export async function POST(
     if (limitResponse) return limitResponse;
 
     const { id: contestId } = await params;
-    const session = getSessionFromRequest(request);
-    if (!session?.userId) {
-      return NextResponse.json({ error: 'Sign in to submit contest solutions.' }, { status: 401 });
+    const auth = await requireUser(request);
+    if (auth.error || !auth.user) {
+      return auth.error || NextResponse.json({ error: 'Sign in to submit contest solutions.' }, { status: 401 });
     }
+    const session = { userId: auth.user.id, name: auth.user.name };
 
     const body = await request.json();
     const { problemId, language, code } = body;

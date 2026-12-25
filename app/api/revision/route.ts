@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getRequestToken, verifyToken } from '@/lib/auth';
+import { getRequestToken, requireUser, verifyToken } from '@/lib/auth';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import type { RevisionCardDTO, RevisionDeckResponse } from '@/lib/types';
 import { isRevisionQuality, nextRevisionInterval } from '@/lib/revisionSchedule';
@@ -101,10 +101,11 @@ export async function POST(req: NextRequest) {
     );
     if (limitResponse) return limitResponse;
 
-    const payload = verifyToken(getRequestToken(req) || '');
-    if (!payload?.userId) {
-      return NextResponse.json({ error: 'Sign in to review flashcards.' }, { status: 401 });
+    const auth = await requireUser(req);
+    if (auth.error || !auth.user) {
+      return auth.error || NextResponse.json({ error: 'Sign in to review flashcards.' }, { status: 401 });
     }
+    const payload = { userId: auth.user.id };
     const body = await req.json();
     const { cardId, quality } = body; // quality: 'HARD' | 'GOOD' | 'EASY'
 

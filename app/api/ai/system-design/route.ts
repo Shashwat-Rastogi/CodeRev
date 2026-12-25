@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { callFreeModelJSONWithMeta, MODELS } from '@/lib/freemodel';
 import { getTeachingStyle, buildTeachingStylePrefix } from '@/lib/teachingStyles';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
-import { getSessionFromRequest } from '@/lib/auth';
+import { requireUser } from '@/lib/auth';
 import { dailyQuotaResponse } from '@/lib/quota';
 
 export const dynamic = 'force-dynamic';
@@ -19,6 +19,12 @@ export async function POST(request: NextRequest) {
   try {
     const limitResponse = await rateLimitResponseAsync(request, 'ai:system-design', 10, 60 * 1000);
     if (limitResponse) return limitResponse;
+    const auth = await requireUser(request);
+    if (auth.error || !auth.user) {
+      return auth.error || NextResponse.json({ error: 'Sign in to evaluate system design proposals.' }, { status: 401 });
+    }
+    const quotaResponse = await dailyQuotaResponse(request, 'ai', 100);
+    if (quotaResponse) return quotaResponse;
     const body = await request.json();
     const {
       architectureDoc = '',
@@ -33,13 +39,6 @@ export async function POST(request: NextRequest) {
     if (architectureDoc.length > 50_000) {
       return NextResponse.json({ error: 'architectureDoc exceeds the 50KB limit' }, { status: 413 });
     }
-
-    const session = getSessionFromRequest(request);
-    if (!session?.userId) {
-      return NextResponse.json({ error: 'Sign in to evaluate system design proposals.' }, { status: 401 });
-    }
-    const quotaResponse = await dailyQuotaResponse(request, 'ai', 100);
-    if (quotaResponse) return quotaResponse;
 
     const personality = getTeachingStyle(personalityId);
     const personalityPrefix = buildTeachingStylePrefix(personality);

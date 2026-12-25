@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
 import { executeCode, isSupportedLanguage } from '@/lib/piston';
 import { ExecutionVerdict, TestCaseResult } from '@/lib/types';
-import { getSessionFromRequest } from '@/lib/auth';
+import { getSessionFromRequest, requireUser } from '@/lib/auth';
 import { advanceRevisionOnAccepted, learnFromFailedAttempt, MistakeCategory } from '@/lib/revisionLearning';
 import { outputsEquivalent } from '@/lib/output';
 import { syncAcceptedProgress } from '@/lib/progress';
@@ -43,11 +43,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Language or code exceeds the allowed size' }, { status: 413 });
     }
 
-    const session = getSessionFromRequest(request);
-    if (!session?.userId) {
-      return NextResponse.json({ error: 'Sign in to submit code and save progress.' }, { status: 401 });
+    const auth = await requireUser(request);
+    if (auth.error || !auth.user) {
+      return auth.error || NextResponse.json({ error: 'Sign in to submit code and save progress.' }, { status: 401 });
     }
-    const activeUserId = session.userId;
+    const activeUserId = auth.user.id;
 
     return withIdempotency(request, `submissions:${activeUserId}`, async () => {
     // Fetch problem and all test cases

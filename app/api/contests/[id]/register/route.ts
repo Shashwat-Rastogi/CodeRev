@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
-import { getSessionFromRequest } from '@/lib/auth';
+import { requireUser } from '@/lib/auth';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
@@ -21,11 +21,12 @@ export async function POST(
     if (limitResponse) return limitResponse;
 
     const { id: contestId } = await params;
-    const session = getSessionFromRequest(req);
-    if (!session?.userId) {
-      return NextResponse.json({ error: 'Sign in to register for contests.' }, { status: 401 });
+    const auth = await requireUser(req);
+    if (auth.error || !auth.user) {
+      return auth.error || NextResponse.json({ error: 'Sign in to register for contests.' }, { status: 401 });
     }
-    const userId = session.userId;
+    const userId = auth.user.id;
+    const authUserName = auth.user.name;
 
     const contest = await prisma.contest.findUnique({ where: { id: contestId } });
     if (!contest) {
@@ -60,7 +61,7 @@ export async function POST(
         data: {
           contestId: contest.id,
           userId: userId,
-          name: user?.name || session.name,
+          name: user?.name || authUserName,
           oldRating: userRating,
           newRating: userRating,
           score: 0,
