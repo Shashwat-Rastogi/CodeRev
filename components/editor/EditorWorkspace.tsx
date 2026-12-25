@@ -54,6 +54,24 @@ const LANGUAGES = [
   { id: 'go', label: 'Go', defaultCode: 'package main\n\nimport "fmt"\n\nfunc main() {\n}' },
 ];
 
+function ensureCppStdNamespace(language: string, source: string): string {
+  if (language.toLowerCase() !== 'cpp' || !source || /\busing\s+namespace\s+std\s*;/.test(source)) {
+    return source;
+  }
+  const lines = source.split('\n');
+  let lastIncludeIdx = -1;
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].trimStart().startsWith('#include')) {
+      lastIncludeIdx = i;
+    }
+  }
+  if (lastIncludeIdx >= 0) {
+    lines.splice(lastIncludeIdx + 1, 0, 'using namespace std;');
+    return lines.join('\n');
+  }
+  return `using namespace std;\n${source}`;
+}
+
 export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
   problemId,
   problemTitle = 'DSA Problem',
@@ -81,7 +99,6 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
   const [isReviewModalOpen, setIsReviewModalOpen] = useState<boolean>(false);
   const [isTutorOpen, setIsTutorOpen] = useState<boolean>(false);
   const [bottomPanelHeight, setBottomPanelHeight] = useState<number>(256);
-  const [tutorWidth, setTutorWidth] = useState<number>(400);
   const codeRef = useRef<string>('');
   const appliedTemplateRef = useRef<{ language: string; code: string } | null>(null);
   const workspaceRef = useRef<HTMLDivElement | null>(null);
@@ -92,7 +109,8 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
     const tmpl = codeTemplates.find(
       (t) => t.language.toLowerCase() === selectedLanguage.toLowerCase()
     );
-    const nextCode = tmpl?.code || LANGUAGES.find((l) => l.id === selectedLanguage)?.defaultCode || '';
+    const rawNextCode = tmpl?.code || LANGUAGES.find((l) => l.id === selectedLanguage)?.defaultCode || '';
+    const nextCode = ensureCppStdNamespace(selectedLanguage, rawNextCode);
     const previous = appliedTemplateRef.current;
     const enteredLanguage = previous?.language !== selectedLanguage;
     const templateChanged = previous?.language === selectedLanguage && previous.code !== nextCode;
@@ -129,7 +147,8 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
     const tmpl = codeTemplates.find(
       (t) => t.language.toLowerCase() === selectedLanguage.toLowerCase()
     );
-    const nextCode = tmpl?.code || LANGUAGES.find((l) => l.id === selectedLanguage)?.defaultCode || '';
+    const rawNextCode = tmpl?.code || LANGUAGES.find((l) => l.id === selectedLanguage)?.defaultCode || '';
+    const nextCode = ensureCppStdNamespace(selectedLanguage, rawNextCode);
     codeRef.current = nextCode;
     setCode(nextCode);
   };
@@ -301,43 +320,6 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
     setBottomPanelHeight((current) => Math.min(maxHeight, Math.max(140, current + direction * 16)));
   };
 
-  const handleTutorResizeStart = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (!workspaceRef.current) return;
-
-    event.currentTarget.setPointerCapture(event.pointerId);
-    document.body.style.cursor = 'col-resize';
-    document.body.style.userSelect = 'none';
-
-    const handlePointerMove = (moveEvent: PointerEvent) => {
-      if (!workspaceRef.current) return;
-      const rect = workspaceRef.current.getBoundingClientRect();
-      const nextWidth = rect.right - moveEvent.clientX;
-      const maxWidth = Math.max(250, rect.width - 300); // 300px min for editor
-      setTutorWidth(Math.min(maxWidth, Math.max(250, nextWidth)));
-    };
-
-    const stopResize = () => {
-      document.body.style.cursor = '';
-      document.body.style.userSelect = '';
-      window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('pointerup', stopResize);
-      window.removeEventListener('pointercancel', stopResize);
-    };
-
-    window.addEventListener('pointermove', handlePointerMove);
-    window.addEventListener('pointerup', stopResize);
-    window.addEventListener('pointercancel', stopResize);
-  };
-
-  const handleTutorResizeKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (!workspaceRef.current || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
-
-    event.preventDefault();
-    const maxWidth = Math.max(250, workspaceRef.current.getBoundingClientRect().width - 300);
-    const direction = event.key === 'ArrowRight' ? -1 : 1;
-    setTutorWidth((current) => Math.min(maxWidth, Math.max(250, current + direction * 16)));
-  };
-
   return (
     <div ref={workspaceRef} className="flex flex-col h-full w-full theme-card border theme-border rounded-xl overflow-hidden shadow-2xl">
       <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 theme-page-bg border-b theme-border">
@@ -421,26 +403,14 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
             onSubmit={handleSubmitCode}
           />
         </div>
-        {isTutorOpen && (
-          <div
-            aria-label="Resize tutor panel"
-            role="separator"
-            aria-orientation="vertical"
-            tabIndex={0}
-            onPointerDown={handleTutorResizeStart}
-            onKeyDown={handleTutorResizeKeyDown}
-            className="w-2 shrink-0 cursor-col-resize bg-slate-950 border-x border-slate-800 hover:bg-amber-400/10 focus:bg-amber-400/10 focus:outline-none z-40 transition-colors"
-          />
-        )}
         <TutorDrawer
-          variant="side-panel"
+          variant="fixed"
           problemId={problemId}
           problemTitle={problemTitle}
           problemStatement={problemStatement}
           userCode={code}
           language={selectedLanguage}
           isOpen={isTutorOpen}
-          width={tutorWidth}
           onToggle={() => setIsTutorOpen((current) => !current)}
         />
       </div>

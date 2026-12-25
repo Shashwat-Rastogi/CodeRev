@@ -55,19 +55,25 @@ function TutorAvatar({ avatar, name, size = 28 }: { avatar: string; name: string
 export const TutorDrawer: React.FC<TutorDrawerProps> = ({
   isOpen,
   onToggle,
-  variant = 'fixed',
   problemId,
   problemTitle,
   problemStatement = '',
   userCode,
   language,
-  width,
 }) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const isSidePanel = variant === 'side-panel';
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onToggle();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onToggle]);
 
   // Read personality from localStorage
   const personality = getTeachingStyle(
@@ -146,73 +152,74 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
 
   return (
     <>
-      {/* Floating Toggle Button when Drawer is Closed */}
+      {/* Floating Toggle Button when Modal is Closed */}
       {!isOpen && (
         <button
           type="button"
           aria-label="Open DSA tutor"
           onClick={onToggle}
-          className={`z-40 flex items-center gap-2 px-4 py-3 bg-amber-400 hover:bg-amber-300 text-[#08080a] font-bold rounded-lg shadow-2xl shadow-amber-400/10 transition-all transform hover:scale-105 ${
-            isSidePanel ? 'absolute bottom-4 right-4' : 'fixed bottom-6 right-6'
-          }`}
+          className="fixed bottom-5 right-5 z-40 flex items-center gap-2 px-4 py-2.5 theme-btn-primary font-bold rounded-lg shadow-2xl transition-all hover:scale-105"
         >
-          <Sparkles className="w-5 h-5 fill-slate-950" />
+          <Sparkles className="w-4 h-4 fill-current" />
           <span className="text-xs tracking-wide font-sans">DSA Tutor</span>
         </button>
       )}
 
-      {/* Drawer Overlay Panel */}
+      {/* Pop-up Modal */}
       {isOpen && (
         <div
-          className={`z-50 bg-slate-950/95 shadow-2xl flex flex-col backdrop-blur-xl font-sans ${
-            isSidePanel
-              ? 'h-full shrink-0 max-w-full'
-              : 'fixed bottom-0 right-0 top-0 w-full sm:w-[420px] border-l border-slate-800'
-          }`}
-          style={isSidePanel ? { width: width ? `${width}px` : '400px' } : undefined}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65"
+          role="dialog"
+          aria-modal="true"
+          aria-label="DSA Tutor"
+          onClick={onToggle}
         >
-          {/* Header */}
-          <div className="p-4 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <TutorAvatar avatar={personality.avatar} name={personality.name} size={36} />
-              <div>
-                <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
-                  {personality.name} Tutor
-                  <span className="px-2 py-0.2 text-[9px] uppercase font-bold rounded bg-amber-400/10 text-amber-300 border border-amber-400/30">
-                    AI Coach
-                  </span>
-                </h3>
-                <p className="text-[11px] text-slate-400">Guiding step-by-step problem solving</p>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-2xl h-[80vh] max-h-[680px] rounded-xl border theme-border theme-card shadow-2xl flex flex-col overflow-hidden font-sans"
+          >
+            {/* Header */}
+            <div className="p-4 theme-page-bg border-b theme-border flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-3">
+                <TutorAvatar avatar={personality.avatar} name={personality.name} size={36} />
+                <div>
+                  <h3 className="text-sm font-bold theme-text flex items-center gap-1.5">
+                    {personality.name} Tutor
+                    <span className="px-2 py-0.5 text-[9px] uppercase font-bold rounded theme-accent-badge">
+                      AI Coach
+                    </span>
+                  </h3>
+                  <p className="text-[11px] theme-muted">Guiding step-by-step problem solving</p>
+                </div>
               </div>
+
+              <button
+                type="button"
+                aria-label="Close DSA tutor"
+                onClick={onToggle}
+                className="p-1.5 rounded-lg theme-muted hover:theme-text hover:bg-white/5 transition"
+              >
+                <X className="w-5 h-5" />
+              </button>
             </div>
 
-            <button
-              type="button"
-              aria-label="Close DSA tutor"
-              onClick={onToggle}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
+            {/* Quick Prompt Chips */}
+            <div className="p-3 theme-card border-b theme-border flex items-center gap-2 overflow-x-auto shrink-0">
+              {QUICK_PROMPTS.map((prompt, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => sendMessage(prompt)}
+                  disabled={isLoading}
+                  className="whitespace-nowrap px-2.5 py-1 text-[11px] font-medium rounded-lg theme-btn-secondary transition flex items-center gap-1 shrink-0"
+                >
+                  <Zap className="w-3 h-3 theme-accent-text" />
+                  <span>{prompt}</span>
+                </button>
+              ))}
+            </div>
 
-          {/* Quick Prompt Chips */}
-          <div className="p-3 bg-slate-900/40 border-b border-slate-800/80 flex items-center gap-2 overflow-x-auto scrollbar-none">
-            {QUICK_PROMPTS.map((prompt, idx) => (
-              <button
-                key={idx}
-                onClick={() => sendMessage(prompt)}
-                disabled={isLoading}
-                className="whitespace-nowrap px-2.5 py-1 text-[11px] font-medium rounded-lg bg-[#17171b] hover:bg-[#202024] text-amber-200 border border-white/10 transition flex items-center gap-1 shrink-0"
-              >
-                <Zap className="w-3 h-3 text-amber-300" />
-                <span>{prompt}</span>
-              </button>
-            ))}
-          </div>
-
-          {/* Messages Feed */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
+            {/* Messages Feed */}
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 space-y-4 text-xs">
             {messages.map((msg, index) => (
               <div
                 key={index}
@@ -257,7 +264,7 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
           </div>
 
           {/* Input Box */}
-          <div className="p-3 bg-slate-900 border-t border-slate-800">
+          <div className="p-3 theme-page-bg border-t theme-border shrink-0">
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -271,17 +278,18 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Ask the DSA tutor a question..."
-                className="flex-1 bg-[#08080a] border border-white/10 rounded-lg px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-400 font-sans"
+                className="flex-1 theme-card border theme-border rounded-lg px-3.5 py-2.5 text-xs theme-text placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-amber-400 font-sans"
               />
               <button
                 type="submit"
                 disabled={isLoading || !input.trim()}
                 aria-label="Send question to DSA tutor"
-                className="p-2.5 bg-amber-400 hover:bg-amber-300 text-[#08080a] font-bold rounded-lg shadow transition disabled:opacity-50"
+                className="p-2.5 theme-btn-primary font-bold rounded-lg transition disabled:opacity-50"
               >
-                <Send className="w-4 h-4 fill-slate-950" />
+                <Send className="w-4 h-4 fill-current" />
               </button>
             </form>
+          </div>
           </div>
         </div>
       )}
