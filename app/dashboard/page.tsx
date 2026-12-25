@@ -12,7 +12,7 @@ import { WeeklyInsights } from '@/components/dashboard/WeeklyInsights';
 import { TeachingStyleSelector } from '@/components/dashboard/TeachingStyleSelector';
 import { DashboardStatsResponse } from '@/app/api/dashboard/stats/route';
 import { DashboardSkeleton } from '@/components/ui/Skeletons';
-import { LayoutDashboard, Trophy } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Brain, CheckCircle2, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
 
 export default function DashboardPage() {
@@ -101,21 +101,104 @@ export default function DashboardPage() {
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Link
-            href="/contests"
+            href="/revision"
             className="px-5 py-2.5 rounded-lg bg-amber-200 hover:bg-amber-100 text-[#08080a] font-bold text-xs sm:text-sm transition-all flex items-center gap-1.5"
           >
-            <Trophy className="w-4 h-4" />
-            <span>Enter Contests</span>
+            <RefreshCw className="w-4 h-4" />
+            <span>Revision Deck ({data.dueRevisionCount} due)</span>
           </Link>
           <Link
-            href="/company"
+            href="/problems"
             className="px-4 py-2 rounded-lg bg-[#111115] hover:bg-[#17171b] text-slate-200 border border-white/10 font-semibold text-xs transition-all flex items-center gap-1.5"
           >
-            <LayoutDashboard className="w-4 h-4" />
-            <span>Company Prep</span>
+            <Brain className="w-4 h-4" />
+            <span>Browse Problems</span>
           </Link>
         </div>
       </div>
+
+      <section aria-label="Weak spots and next recommendation" className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="lg:col-span-2 rounded-xl border border-white/10 bg-[#111115] p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-bold text-white flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-amber-300" />
+                <span>Your Weak Spots</span>
+              </h2>
+              <p className="text-xs text-slate-400">Patterns and mistake types surfaced from your failed submissions</p>
+            </div>
+            <Link href="/revision" className="text-xs font-semibold text-amber-300 hover:text-amber-200 flex items-center gap-1">
+              <span>Open Revision Deck</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          {data.weakSpots.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {data.weakSpots.map((spot) => (
+                <div key={spot.pattern} className="rounded-lg border border-white/10 bg-[#08080a] p-3.5 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-semibold text-white truncate">{spot.pattern}</span>
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/20">
+                      {spot.failureCount} {spot.failureCount === 1 ? 'miss' : 'misses'}
+                    </span>
+                  </div>
+                  <div className="text-xs text-slate-400">
+                    {spot.dueCount > 0 ? `${spot.dueCount} due for retry` : 'Scheduled for review'}
+                    {spot.lastFailureType ? ` • ${spot.lastFailureType}` : ''}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-lg border border-white/10 bg-[#08080a] p-4 flex items-center gap-3 text-xs text-slate-300">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>No recurring weak spots yet. Submit solutions on any problem to start tracking mistake patterns automatically.</span>
+            </div>
+          )}
+
+          <div className="flex flex-wrap gap-2 pt-1">
+            {data.mistakeBreakdown.map((item) => (
+              <span
+                key={item.category}
+                className="text-[11px] font-medium px-2.5 py-1 rounded-md bg-white/[0.04] border border-white/10 text-slate-300"
+              >
+                {item.category}: <strong className="text-white">{item.count}</strong>
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-amber-400/25 bg-[#111115] p-5 flex flex-col justify-between gap-4">
+          <div className="space-y-2">
+            <div className="text-xs font-semibold uppercase tracking-wider text-amber-300">
+              What to Solve Next
+            </div>
+            {data.recommendedNext ? (
+              <>
+                <h2 className="text-lg font-bold text-white leading-snug">{data.recommendedNext.title}</h2>
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="px-2 py-0.5 rounded bg-white/[0.06] text-slate-200 font-medium">
+                    {data.recommendedNext.difficulty}
+                  </span>
+                  <span className="text-slate-400">{data.recommendedNext.pattern}</span>
+                </div>
+                <p className="text-xs text-slate-300 pt-1">{data.recommendedNext.reason}</p>
+              </>
+            ) : (
+              <p className="text-xs text-slate-400">Explore the problem catalog to pick your next challenge.</p>
+            )}
+          </div>
+
+          <Link
+            href={data.recommendedNext ? `/problems/${data.recommendedNext.slug}` : '/problems'}
+            className="w-full py-2.5 px-4 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#08080a] font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition"
+          >
+            <span>{data.recommendedNext ? 'Solve Recommended Problem' : 'Explore Problems'}</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+      </section>
 
       {/* 1. Solved Count Summary Cards */}
       <motion.div initial={false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.1 }}>

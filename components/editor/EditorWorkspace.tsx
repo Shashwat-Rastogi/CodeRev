@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import Link from 'next/link';
 import CodeEditor from './CodeEditor';
 import {
   Play,
@@ -41,6 +42,8 @@ interface EditorWorkspaceProps {
   codeTemplates?: CodeTemplateItem[];
   sampleTestCases?: SampleTestCaseItem[];
   onSubmissionSuccess?: () => void;
+  onCodeStateChange?: (code: string, language: string) => void;
+  onMistakeDetected?: (mistake: { verdict: string; pattern: string; mistakeCategory?: string } | null) => void;
 }
 
 const LANGUAGES = [
@@ -58,6 +61,8 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
   codeTemplates = [],
   sampleTestCases = [],
   onSubmissionSuccess,
+  onCodeStateChange,
+  onMistakeDetected,
 }) => {
   const { user } = useAuth();
   const [selectedLanguage, setSelectedLanguage] = useState<string>('cpp');
@@ -72,6 +77,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
 
   const [executeResult, setExecuteResult] = useState<ExecuteApiResponse | null>(null);
   const [submissionResult, setSubmissionResult] = useState<SubmissionApiResponse | null>(null);
+  const [authPromptRequired, setAuthPromptRequired] = useState<boolean>(false);
   const [isReviewModalOpen, setIsReviewModalOpen] = useState<boolean>(false);
   const [isTutorOpen, setIsTutorOpen] = useState<boolean>(false);
   const [bottomPanelHeight, setBottomPanelHeight] = useState<number>(256);
@@ -93,11 +99,20 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
     const editorIsUntouched = codeRef.current === '' || codeRef.current === previous?.code;
 
     if (enteredLanguage || (templateChanged && editorIsUntouched)) {
-      codeRef.current = nextCode;
-      setCode(nextCode);
+      const draft =
+        typeof window !== 'undefined' && problemId
+          ? localStorage.getItem(`coderev_draft_${problemId}_${selectedLanguage}`)
+          : null;
+      const initialCode = draft || nextCode;
+      codeRef.current = initialCode;
+      setCode(initialCode);
     }
     appliedTemplateRef.current = { language: selectedLanguage, code: nextCode };
-  }, [selectedLanguage, codeTemplates]);
+  }, [selectedLanguage, codeTemplates, problemId]);
+
+  useEffect(() => {
+    onCodeStateChange?.(code, selectedLanguage);
+  }, [code, selectedLanguage, onCodeStateChange]);
 
   // Set default custom input from sample test case
   useEffect(() => {
@@ -167,18 +182,17 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
     }
 
     if (!user) {
-      setSubmissionResult({
-        verdict: 'Runtime Error',
-        passedCount: 0,
-        totalCount: 0,
-        executionTime: 0,
-        memory: 0,
-        testResults: [],
-        failedTestCase: { input: '', expectedOutput: '', actualOutput: '', error: 'Sign in to save submissions and progress.' },
-      });
+      if (typeof window !== 'undefined' && problemId) {
+        localStorage.setItem(`coderev_draft_${problemId}_${selectedLanguage}`, code);
+      }
+      setAuthPromptRequired(true);
+      setExecuteResult(null);
+      setSubmissionResult(null);
       setActiveTab('results');
       return;
     }
+
+    setAuthPromptRequired(false);
 
     setIsSubmitting(true);
     setActiveTab('results');
@@ -200,6 +214,15 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
       if (response.ok) {
         setSubmissionResult(data);
         setIsReviewModalOpen(true);
+        if (data.learning) {
+          onMistakeDetected?.({
+            verdict: data.verdict,
+            pattern: data.learning.pattern,
+            mistakeCategory: data.learning.mistakeCategory,
+          });
+        } else if (data.verdict === 'Accepted') {
+          onMistakeDetected?.(null);
+        }
         if (data.verdict === 'Accepted' && onSubmissionSuccess) {
           onSubmissionSuccess();
         }
@@ -584,6 +607,27 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
                     {isSubmitting ? 'Evaluating against all test cases...' : 'Executing code...'}
                   </span>
                 </div>
+              ) : authPromptRequired ? (
+                <div className="p-4 rounded-xl border border-amber-400/30 bg-amber-400/5 space-y-3 font-sans">
+                  <div className="text-sm font-bold text-white">Sign in to submit and track mistakes</div>
+                  <p className="text-xs text-slate-300">
+                    Your draft code is saved locally. Sign in with GitHub or Google to run all test cases and add any mistakes to your Revision Deck.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <Link
+                      href="/login"
+                      className="px-4 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#08080a] text-xs font-bold transition"
+                    >
+                      Sign In
+                    </Link>
+                    <Link
+                      href="/register"
+                      className="px-4 py-2 rounded-lg bg-[#111115] hover:bg-[#17171b] text-slate-200 border border-white/10 text-xs font-semibold transition"
+                    >
+                      Create Account
+                    </Link>
+                  </div>
+                </div>
               ) : submissionResult ? (
                 /* Submission Result Display */
                 <div className="space-y-3">
@@ -623,12 +667,27 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
                   </div>
 
                   {submissionResult.learning && (
-                    <div className="flex items-start gap-2 p-3 bg-amber-400/5 border border-amber-400/20 rounded-lg">
-                      <Brain className="w-4 h-4 text-amber-300 mt-0.5 shrink-0" />
-                      <div className="text-[11px] text-amber-100/80 font-sans">
-                        <span className="font-bold text-amber-300">Revision Deck updated.</span>{' '}
-                        This {submissionResult.learning.pattern} mistake is due for review now and will be shown with the failing case.
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-amber-400/5 border border-amber-400/20 rounded-lg">
+                      <div className="flex items-start gap-2">
+                        <Brain className="w-4 h-4 text-amber-300 mt-0.5 shrink-0" />
+                        <div className="text-[11px] text-amber-100/80 font-sans space-y-0.5">
+                          <div>
+                            <span className="font-bold text-amber-300">Revision Deck updated.</span>{' '}
+                            {submissionResult.learning.mistakeCategory && (
+                              <span className="inline-block px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-200 font-semibold mr-1">
+                                {submissionResult.learning.mistakeCategory}
+                              </span>
+                            )}
+                            <span>{submissionResult.learning.pattern} mistake scheduled for review.</span>
+                          </div>
+                        </div>
                       </div>
+                      <Link
+                        href="/revision"
+                        className="shrink-0 px-2.5 py-1 rounded bg-amber-400/15 hover:bg-amber-400/25 text-amber-200 text-[11px] font-semibold font-sans transition text-center"
+                      >
+                        Review in Revision Deck
+                      </Link>
                     </div>
                   )}
 

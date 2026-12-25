@@ -39,6 +39,9 @@ export default function ProblemDetailPage() {
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [isLoadingSubmissions, setIsLoadingSubmissions] = useState<boolean>(false);
   const [leftPanelWidth, setLeftPanelWidth] = useState<number>(43);
+  const [editorCode, setEditorCode] = useState<string>('');
+  const [editorLanguage, setEditorLanguage] = useState<string>('cpp');
+  const [latestMistake, setLatestMistake] = useState<{ verdict: string; pattern: string; mistakeCategory?: string } | null>(null);
   const workspaceRef = useRef<HTMLDivElement | null>(null);
 
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
@@ -403,6 +406,9 @@ export default function ProblemDetailPage() {
                 problemId={problem.id}
                 problemTitle={problem.title}
                 problemStatement={problem.statement}
+                userCode={editorCode}
+                language={editorLanguage}
+                mistakeContext={latestMistake}
               />
             )}
 
@@ -487,6 +493,17 @@ export default function ProblemDetailPage() {
             {/* TAB 5: VISUALIZER */}
             {activeLeftTab === 'visualizer' && (
               <div className="space-y-4">
+                {latestMistake && (
+                  <div className="p-3 rounded-lg border border-amber-400/25 bg-amber-400/5 text-xs text-amber-100 flex items-center justify-between gap-2">
+                    <span>
+                      Focus on <strong className="text-amber-300">{latestMistake.mistakeCategory || latestMistake.verdict}</strong> in{' '}
+                      <strong>{latestMistake.pattern}</strong> as you step through the algorithm.
+                    </span>
+                    <Link href="/revision" className="shrink-0 text-amber-300 hover:underline font-semibold">
+                      Revision Deck
+                    </Link>
+                  </div>
+                )}
                 <ProblemVisualizer
                   problemId={problem.id}
                   problemTitle={problem.title}
@@ -517,6 +534,11 @@ export default function ProblemDetailPage() {
             problemStatement={problem.statement}
             codeTemplates={problem.codeTemplates || []}
             sampleTestCases={problem.testCases || []}
+            onCodeStateChange={(nextCode, nextLang) => {
+              setEditorCode(nextCode);
+              setEditorLanguage(nextLang);
+            }}
+            onMistakeDetected={setLatestMistake}
             onSubmissionSuccess={() => {
               fetchSubmissions();
             }}

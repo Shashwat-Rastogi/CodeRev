@@ -4,7 +4,7 @@ import { Prisma } from '@prisma/client';
 import { executeCode, isSupportedLanguage } from '@/lib/piston';
 import { ExecutionVerdict, TestCaseResult } from '@/lib/types';
 import { getSessionFromRequest } from '@/lib/auth';
-import { learnFromFailedAttempt } from '@/lib/revisionLearning';
+import { advanceRevisionOnAccepted, learnFromFailedAttempt, MistakeCategory } from '@/lib/revisionLearning';
 import { outputsEquivalent } from '@/lib/output';
 import { syncAcceptedProgress } from '@/lib/progress';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
@@ -228,26 +228,34 @@ export async function POST(request: NextRequest) {
         try { parsedTopics = JSON.parse(problem.topicTags || '[]'); } catch {}
         const pattern = parsedTopics[0] || 'General DSA';
 
-        const nextDueDate = new Date(Date.now() + 24 * 60 * 60 * 1000); // 1 day initial revision interval
-
-        await prisma.revisionCard.upsert({
+        const existingCard = await prisma.revisionCard.findUnique({
           where: {
             userId_problemId: {
               userId: activeUserId,
               problemId: problem.id,
             },
           },
-          create: {
+          select: { id: true },
+        });
+
+        if (existingCard) {
+          await advanceRevisionOnAccepted({
+            prisma,
             userId: activeUserId,
             problemId: problem.id,
-            pattern,
-            keyTakeaway: `Mastered ${problem.title}. Review optimal approach and edge cases.`,
-            dueDate: nextDueDate,
-          },
-          update: {
-            dueDate: nextDueDate,
-          },
-        });
+          });
+        } else {
+          const nextDueDate = new Date(Date.now() + 24 * 60 * 60 * 1000);
+          await prisma.revisionCard.create({
+            data: {
+              userId: activeUserId,
+              problemId: problem.id,
+              pattern,
+              keyTakeaway: `Mastered ${problem.title}. Review optimal approach and edge cases.`,
+              dueDate: nextDueDate,
+            },
+          });
+        }
       } catch (error: unknown) {
         logger.error('submissions.revision_card_failed', { userId: activeUserId, problemId, error });
       }
@@ -256,6 +264,7 @@ export async function POST(request: NextRequest) {
     let learning: {
       failureCount: number;
       failureType: ExecutionVerdict;
+      mistakeCategory: MistakeCategory;
       pattern: string;
     } | null = null;
 
@@ -277,6 +286,7 @@ export async function POST(request: NextRequest) {
           problem,
           verdict: overallVerdict,
           failedTestCase: revisionFailedCase,
+          passedCount,
         });
       } catch (error: unknown) {
         logger.error('submissions.learning_failed', { userId: activeUserId, problemId, error });
@@ -346,9 +356,19 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'limit must be an integer between 1 and 100' }, { status: 400 });
     }
 
+    if (!session?.userId) {
+      return NextResponse.json({
+        submissions: [],
+        total: 0,
+        page,
+        limit,
+        totalPages: 0,
+      });
+    }
+
     const whereClause: Prisma.SubmissionWhereInput = {};
     if (problemId) whereClause.problemId = problemId;
-    whereClause.userId = session?.userId || 'guest';
+    whereClause.userId = session.userId;
 
     const total = await prisma.submission.count({ where: whereClause });
     const submissions = await prisma.submission.findMany({

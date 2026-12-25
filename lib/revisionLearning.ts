@@ -8,8 +8,11 @@ export interface FailureSnapshot {
   error?: string;
 }
 
+export type MistakeCategory = 'Edge Case' | 'Complexity' | 'Wrong Pattern' | 'Implementation';
+
 export interface RevisionLearning {
   failureType: ExecutionVerdict;
+  mistakeCategory: MistakeCategory;
   pattern: string;
   keyTakeaway: string;
   error: string | null;
@@ -19,6 +22,7 @@ export interface RevisionLearning {
 export interface RevisionDeckLearningResult {
   failureCount: number;
   failureType: ExecutionVerdict;
+  mistakeCategory: MistakeCategory;
   pattern: string;
 }
 
@@ -78,10 +82,40 @@ function inferStuckPoint(verdict: ExecutionVerdict, failedTestCase: FailureSnaps
   return 'The first failing case disagreed with the expected output, so re-check the invariant against that exact input before changing the whole solution.';
 }
 
+export function classifyMistakeCategory(
+  verdict: ExecutionVerdict,
+  failedTestCase: FailureSnapshot | null,
+  passedCount = 0,
+): MistakeCategory {
+  if (verdict === 'TLE' || verdict === 'Time Limit Exceeded' || verdict === 'MLE' || verdict === 'Memory Limit Exceeded') {
+    return 'Complexity';
+  }
+  if (verdict === 'Compilation Error') {
+    return 'Implementation';
+  }
+  if (verdict === 'Runtime Error') {
+    const err = (failedTestCase?.error || '').toLowerCase();
+    if (/index|range|null|undefined|empty|zero|division|overflow|bound/.test(err) || passedCount > 0) {
+      return 'Edge Case';
+    }
+    return 'Implementation';
+  }
+  if (passedCount > 0) {
+    return 'Edge Case';
+  }
+  const actual = compact(failedTestCase?.actualOutput, 120) || '';
+  const expected = compact(failedTestCase?.expectedOutput, 120) || '';
+  if (!actual || (expected && actual.toLowerCase() !== expected.toLowerCase() && actual.trim().toLowerCase() === expected.trim().toLowerCase())) {
+    return 'Implementation';
+  }
+  return 'Wrong Pattern';
+}
+
 export function buildRevisionLearning(
   verdict: ExecutionVerdict,
   topicTags: string,
   failedTestCase: FailureSnapshot | null,
+  passedCount = 0,
 ): RevisionLearning {
   let parsedTopics: string[] = [];
   try {
@@ -101,11 +135,13 @@ export function buildRevisionLearning(
   };
 
   const stuckPoint = inferStuckPoint(verdict, failedTestCase);
+  const mistakeCategory = classifyMistakeCategory(verdict, failedTestCase, passedCount);
 
   return {
     failureType: verdict,
+    mistakeCategory,
     pattern: parsedTopics[0] || 'General DSA',
-    keyTakeaway: `${keyTakeawayByVerdict[verdict] || 'Use the failing test case to isolate the broken assumption, then re-solve the problem from its core invariant.'} Latest stuck point: ${stuckPoint}`,
+    keyTakeaway: `[${mistakeCategory}] ${keyTakeawayByVerdict[verdict] || 'Use the failing test case to isolate the broken assumption, then re-solve the problem from its core invariant.'} Latest stuck point: ${stuckPoint}`,
     error: compact(failedTestCase?.error),
     stuckPoint,
   };
@@ -126,16 +162,18 @@ export async function learnFromFailedAttempt({
   problem,
   verdict,
   failedTestCase,
+  passedCount = 0,
 }: {
   prisma: PrismaClient;
   userId: string;
   problem: { id: string; topicTags: string };
   verdict: ExecutionVerdict;
   failedTestCase: FailureSnapshot | null;
+  passedCount?: number;
 }): Promise<RevisionDeckLearningResult | null> {
   if (verdict === 'Accepted' || !failedTestCase) return null;
 
-  const revision = buildRevisionLearning(verdict, problem.topicTags, failedTestCase);
+  const revision = buildRevisionLearning(verdict, problem.topicTags, failedTestCase, passedCount);
   const snapshot = snapshotForRevision(failedTestCase);
   const learnedCard = await prisma.revisionCard.upsert({
     where: {
@@ -153,7 +191,7 @@ export async function learnFromFailedAttempt({
       repetitions: 0,
       dueDate: new Date(),
       failureCount: 1,
-      lastFailureType: revision.failureType,
+      lastFailureType: `${revision.mistakeCategory}: ${revision.failureType}`,
       ...snapshot,
       learnedAt: new Date(),
     },
@@ -164,7 +202,7 @@ export async function learnFromFailedAttempt({
       repetitions: 0,
       dueDate: new Date(),
       failureCount: { increment: 1 },
-      lastFailureType: revision.failureType,
+      lastFailureType: `${revision.mistakeCategory}: ${revision.failureType}`,
       ...snapshot,
       learnedAt: new Date(),
     },
@@ -173,6 +211,40 @@ export async function learnFromFailedAttempt({
   return {
     failureCount: learnedCard.failureCount,
     failureType: revision.failureType,
+    mistakeCategory: revision.mistakeCategory,
     pattern: revision.pattern,
   };
+}
+
+export async function advanceRevisionOnAccepted({
+  prisma,
+  userId,
+  problemId,
+}: {
+  prisma: PrismaClient;
+  userId: string;
+  problemId: string;
+}): Promise<void> {
+  const existing = await prisma.revisionCard.findUnique({
+    where: {
+      userId_problemId: {
+        userId,
+        problemId,
+      },
+    },
+  });
+  if (!existing) return;
+
+  const nextInterval = Math.min(30, Math.max(1, existing.interval) * 2);
+  const dueDate = new Date(Date.now() + nextInterval * 24 * 60 * 60 * 1000);
+  await prisma.revisionCard.update({
+    where: { id: existing.id },
+    data: {
+      interval: nextInterval,
+      repetitions: { increment: 1 },
+      dueDate,
+      lastError: null,
+      lastFailureType: null,
+    },
+  });
 }

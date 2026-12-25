@@ -55,6 +55,25 @@ export interface DashboardStatsResponse {
     unlockedAt?: string;
     progress?: number;
   }>;
+  dueRevisionCount: number;
+  weakSpots: Array<{
+    pattern: string;
+    failureCount: number;
+    dueCount: number;
+    lastFailureType: string | null;
+  }>;
+  mistakeBreakdown: Array<{
+    category: string;
+    count: number;
+  }>;
+  recommendedNext: {
+    id: string;
+    slug: string;
+    title: string;
+    difficulty: string;
+    reason: string;
+    pattern: string;
+  } | null;
 }
 
 import { getSessionFromRequest } from '@/lib/auth';
@@ -73,52 +92,81 @@ export async function GET(req: NextRequest) {
 
     const payload = getSessionFromRequest(req);
 
-    const targetUserId = payload?.userId || 'guest';
-    const dbUser = payload?.userId
+    const targetUserId = payload?.userId || null;
+    const dbUser = targetUserId
       ? await prisma.user.findUnique({
-        where: { id: payload.userId },
+        where: { id: targetUserId },
         select: { name: true, email: true },
       })
       : null;
 
-    const userName = dbUser?.name || 'Guest Coder';
-    const userEmail = dbUser?.email || 'guest@codeforge.dev';
+    const userName = dbUser?.name || 'Guest';
+    const userEmail = dbUser?.email || 'guest@coderev.dev';
 
-    const userProgress = await prisma.userProgress.findUnique({
-      where: { userId: targetUserId },
-    });
+    const userProgress = targetUserId
+      ? await prisma.userProgress.findUnique({
+          where: { userId: targetUserId },
+        })
+      : null;
 
-    const userRatings = await prisma.userRating.findMany({
-      where: { userId: targetUserId },
-      select: {
-        rating: true,
-        delta: true,
-        timestamp: true,
-        contest: { select: { title: true } },
-      },
-      orderBy: { timestamp: 'asc' },
-    });
+    const userRatings = targetUserId
+      ? await prisma.userRating.findMany({
+          where: { userId: targetUserId },
+          select: {
+            rating: true,
+            delta: true,
+            timestamp: true,
+            contest: { select: { title: true } },
+          },
+          orderBy: { timestamp: 'asc' },
+        })
+      : [];
 
-    // Get real catalog totals with one grouped count query and one topic query.
     const activityStart = new Date(Date.now() - 364 * 24 * 60 * 60 * 1000);
-    const [difficultyCounts, topicCatalog, totalSubmissions, acceptedSubmissionCount, acceptedProblemGroups, recentSubmissions] = await prisma.$transaction([
+    const [difficultyCounts, topicCatalog, totalSubmissions, acceptedSubmissionCount, acceptedProblemGroups, recentSubmissions, revisionCards] = await prisma.$transaction([
       prisma.problem.groupBy({
         by: ['difficulty'],
         orderBy: { difficulty: 'asc' },
         _count: { _all: true },
       }),
-      prisma.problem.findMany({ select: { id: true, topicTags: true } }),
-      prisma.submission.count({ where: { userId: targetUserId } }),
-      prisma.submission.count({ where: { userId: targetUserId, status: 'Accepted' } }),
-      prisma.submission.groupBy({
-        by: ['problemId'],
-        where: { userId: targetUserId, status: 'Accepted' },
-        orderBy: { problemId: 'asc' },
-      }),
-      prisma.submission.findMany({
-        where: { userId: targetUserId, createdAt: { gte: activityStart } },
-        select: { createdAt: true },
-      }),
+      prisma.problem.findMany({ select: { id: true, slug: true, title: true, difficulty: true, topicTags: true } }),
+      targetUserId ? prisma.submission.count({ where: { userId: targetUserId } }) : prisma.submission.count({ where: { id: '__none__' } }),
+      targetUserId ? prisma.submission.count({ where: { userId: targetUserId, status: 'Accepted' } }) : prisma.submission.count({ where: { id: '__none__' } }),
+      targetUserId
+        ? prisma.submission.groupBy({
+            by: ['problemId'],
+            where: { userId: targetUserId, status: 'Accepted' },
+            orderBy: { problemId: 'asc' },
+          })
+        : prisma.submission.groupBy({
+            by: ['problemId'],
+            where: { id: '__none__' },
+            orderBy: { problemId: 'asc' },
+          }),
+      targetUserId
+        ? prisma.submission.findMany({
+            where: { userId: targetUserId, createdAt: { gte: activityStart } },
+            select: { createdAt: true },
+            orderBy: { createdAt: 'asc' },
+          })
+        : prisma.submission.findMany({
+            where: { id: '__none__' },
+            select: { createdAt: true },
+          }),
+      targetUserId
+        ? prisma.revisionCard.findMany({
+            where: { userId: targetUserId },
+            include: {
+              problem: { select: { id: true, slug: true, title: true, difficulty: true } },
+            },
+            orderBy: [{ dueDate: 'asc' }, { failureCount: 'desc' }],
+          })
+        : prisma.revisionCard.findMany({
+            where: { id: '__none__' },
+            include: {
+              problem: { select: { id: true, slug: true, title: true, difficulty: true } },
+            },
+          }),
     ]);
 
     const acceptedProblemIds = acceptedProblemGroups.map((submission) => submission.problemId);
@@ -289,6 +337,69 @@ export async function GET(req: NextRequest) {
       },
     ];
 
+    const nowTime = Date.now();
+    const dueCards = revisionCards.filter((card) => new Date(card.dueDate).getTime() <= nowTime);
+    const weakSpotMap = new Map<string, { failureCount: number; dueCount: number; lastFailureType: string | null }>();
+    const categoryCounts: Record<string, number> = {
+      'Edge Case': 0,
+      Complexity: 0,
+      'Wrong Pattern': 0,
+      Implementation: 0,
+    };
+
+    for (const card of revisionCards) {
+      const current = weakSpotMap.get(card.pattern) || { failureCount: 0, dueCount: 0, lastFailureType: null };
+      current.failureCount += card.failureCount;
+      if (new Date(card.dueDate).getTime() <= nowTime) current.dueCount += 1;
+      if (!current.lastFailureType && card.lastFailureType) current.lastFailureType = card.lastFailureType;
+      weakSpotMap.set(card.pattern, current);
+
+      if (card.lastFailureType) {
+        for (const cat of Object.keys(categoryCounts)) {
+          if (card.lastFailureType.startsWith(cat)) {
+            categoryCounts[cat] += 1;
+          }
+        }
+      }
+    }
+
+    const weakSpots = Array.from(weakSpotMap.entries())
+      .map(([pattern, info]) => ({ pattern, ...info }))
+      .filter((spot) => spot.failureCount > 0 || spot.dueCount > 0)
+      .sort((a, b) => b.dueCount - a.dueCount || b.failureCount - a.failureCount)
+      .slice(0, 4);
+
+    const mistakeBreakdown = Object.entries(categoryCounts).map(([category, count]) => ({
+      category,
+      count,
+    }));
+
+    const priorityCard = dueCards.find((c) => c.failureCount > 0) || dueCards[0] || revisionCards.find((c) => c.failureCount > 0);
+    const solvedSet = new Set(acceptedProblemGroups.map((g) => g.problemId));
+    const fallbackStarter = topicCatalog.find((p) => !solvedSet.has(p.id) && p.difficulty === 'EASY') || topicCatalog[0];
+
+    const recommendedNext = priorityCard?.problem
+      ? {
+          id: priorityCard.problem.id,
+          slug: priorityCard.problem.slug,
+          title: priorityCard.problem.title,
+          difficulty: priorityCard.problem.difficulty,
+          pattern: priorityCard.pattern,
+          reason: priorityCard.lastFailureType
+            ? `Due for retry (${priorityCard.lastFailureType})`
+            : `Scheduled spaced-repetition review (${priorityCard.pattern})`,
+        }
+      : fallbackStarter
+      ? {
+          id: fallbackStarter.id,
+          slug: fallbackStarter.slug,
+          title: fallbackStarter.title,
+          difficulty: fallbackStarter.difficulty,
+          pattern: 'Foundations',
+          reason: 'Recommended next unsolved problem',
+        }
+      : null;
+
     const responseData: DashboardStatsResponse = {
       user: {
         name: userName,
@@ -309,14 +420,18 @@ export async function GET(req: NextRequest) {
       },
       accuracy,
       avgTime: {
-        easy: totalSolved > 0 ? '12 min' : '-',
-        medium: totalSolved > 0 ? '25 min' : '-',
-        hard: totalSolved > 0 ? '45 min' : '-',
+        easy: '-',
+        medium: '-',
+        hard: '-',
       },
       topicMastery: topicMasteryList,
       ratingHistory,
       activityMatrix,
       badges,
+      dueRevisionCount: dueCards.length,
+      weakSpots,
+      mistakeBreakdown,
+      recommendedNext,
     };
 
     return NextResponse.json(responseData);

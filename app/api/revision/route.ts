@@ -11,7 +11,21 @@ export async function GET(req: NextRequest) {
   try {
     const payload = verifyToken(getRequestToken(req) || '');
 
-    const targetUserId = payload?.userId || 'guest';
+    if (!payload?.userId) {
+      return NextResponse.json({
+        cards: [],
+        dueCards: [],
+        stats: {
+          totalCards: 0,
+          dueTodayCount: 0,
+          masteredCount: 0,
+          learnedMistakeCount: 0,
+          nextDueDate: null,
+        },
+      } satisfies RevisionDeckResponse);
+    }
+
+    const targetUserId = payload.userId;
 
     const cards = await prisma.revisionCard.findMany({
       where: { userId: targetUserId },

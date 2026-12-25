@@ -41,6 +41,7 @@ export interface ExecuteApiResponse {
   learning?: {
     failureCount: number;
     failureType: ExecutionVerdict;
+    mistakeCategory?: string;
     pattern: string;
   } | null;
   testResults?: TestCaseResult[];
@@ -62,6 +63,7 @@ export interface SubmissionApiResponse {
   learning?: {
     failureCount: number;
     failureType: ExecutionVerdict;
+    mistakeCategory?: string;
     pattern: string;
   } | null;
   testResults: TestCaseResult[];

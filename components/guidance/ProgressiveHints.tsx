@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Sparkles, Lock, Unlock, ChevronDown, ChevronUp, Loader2, Lightbulb } from 'lucide-react';
+import { Sparkles, Lock, Unlock, ChevronDown, ChevronUp, Loader2, Lightbulb, AlertCircle } from 'lucide-react';
 import { HintResponse } from '@/app/api/ai/hints/route';
 import { TEACHING_STYLE_STORAGE_KEY } from '@/lib/teachingStyles';
 
@@ -11,6 +11,7 @@ interface ProgressiveHintsProps {
   problemStatement?: string;
   userCode?: string;
   language?: string;
+  mistakeContext?: { verdict: string; pattern: string; mistakeCategory?: string } | null;
 }
 
 export const ProgressiveHints: React.FC<ProgressiveHintsProps> = ({
@@ -19,10 +20,12 @@ export const ProgressiveHints: React.FC<ProgressiveHintsProps> = ({
   problemStatement = '',
   userCode = '',
   language = 'cpp',
+  mistakeContext = null,
 }) => {
   const [unlockedLevel, setUnlockedLevel] = useState<number>(0);
   const [hints, setHints] = useState<{ [key: number]: HintResponse }>({});
   const [loadingLevel, setLoadingLevel] = useState<number | null>(null);
+  const [hintError, setHintError] = useState<string | null>(null);
   const [expandedLevels, setExpandedLevels] = useState<{ [key: number]: boolean }>({ 1: true, 2: true, 3: true });
   const requestControllerRef = useRef<AbortController | null>(null);
 
@@ -37,6 +40,7 @@ export const ProgressiveHints: React.FC<ProgressiveHintsProps> = ({
     }
 
     setLoadingLevel(level);
+    setHintError(null);
     requestControllerRef.current?.abort();
     const controller = new AbortController();
     requestControllerRef.current = controller;
@@ -61,9 +65,14 @@ export const ProgressiveHints: React.FC<ProgressiveHintsProps> = ({
         const data: HintResponse = await res.json();
         setHints((prev) => ({ ...prev, [level]: data }));
         setUnlockedLevel(Math.max(unlockedLevel, level));
+      } else {
+        const errData = await res.json().catch(() => null);
+        setHintError(errData?.error || 'Could not load hint. Please sign in or try again.');
       }
     } catch (err) {
-      if (!controller.signal.aborted) console.error('Error unlocking hint:', err);
+      if (!controller.signal.aborted) {
+        setHintError(err instanceof Error ? err.message : 'Unable to reach hint service.');
+      }
     } finally {
       if (requestControllerRef.current === controller) {
         requestControllerRef.current = null;
@@ -104,8 +113,17 @@ export const ProgressiveHints: React.FC<ProgressiveHintsProps> = ({
           <Sparkles className="w-4 h-4" />
           <span>3-Level Progressive Hints</span>
         </div>
-        <span className="text-[11px] text-slate-400">Powered by FreeModel</span>
+        <span className="text-[11px] text-slate-400">
+          {mistakeContext ? `Tailored to ${mistakeContext.mistakeCategory || mistakeContext.verdict}` : 'AI Coach'}
+        </span>
       </div>
+
+      {hintError && (
+        <div role="alert" className="p-3 rounded-lg border border-rose-500/30 bg-rose-950/30 text-rose-300 text-xs flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{hintError}</span>
+        </div>
+      )}
 
       <div className="space-y-3">
         {levelConfigs.map(({ level, name, badgeColor, description }) => {
