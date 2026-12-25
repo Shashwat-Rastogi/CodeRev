@@ -19,7 +19,7 @@ test('user can create a SQUAD battle room, start battle, submit Accepted solutio
     await page.goto('/contests');
     await mePromise;
 
-    await expect(page.locator('nav button[aria-haspopup="menu"]')).toContainText(user.name);
+    await expect(page.locator('nav button.liquid-profile[aria-haspopup="menu"]')).toContainText(user.name);
     await page.getByRole('button', { name: /create private room/i }).click();
 
     const modal = page.getByRole('dialog');

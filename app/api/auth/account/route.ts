@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getSessionFromRequest } from '@/lib/auth';
+import { requireUser } from '@/lib/auth';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import { logger } from '@/lib/logger';
 
@@ -28,10 +28,11 @@ export async function DELETE(req: NextRequest) {
     );
     if (limitResponse) return limitResponse;
 
-    const session = getSessionFromRequest(req);
-    if (!session?.userId) {
-      return NextResponse.json({ error: 'Authentication required to delete an account.' }, { status: 401 });
+    const auth = await requireUser(req);
+    if (auth.error || !auth.user) {
+      return auth.error || NextResponse.json({ error: 'Authentication required to delete an account.' }, { status: 401 });
     }
+    const authUserId = auth.user.id;
 
     let body: unknown;
     try {
@@ -54,7 +55,7 @@ export async function DELETE(req: NextRequest) {
 
     const result = await prisma.$transaction(async (tx) => {
       const user = await tx.user.findUnique({
-        where: { id: session.userId },
+        where: { id: authUserId },
         select: { id: true, email: true },
       });
 
@@ -95,6 +96,7 @@ export async function DELETE(req: NextRequest) {
       const normalizedEmail = user.email.trim().toLowerCase();
       const emailCandidates = Array.from(new Set([normalizedEmail, user.email]));
 
+      await tx.customRoom.updateMany({ where: { winnerId: user.id }, data: { winnerId: null } });
       await tx.roomParticipant.deleteMany({ where: { userId: user.id } });
       await tx.emailVerification.deleteMany({ where: { email: { in: emailCandidates } } });
       await tx.userProgress.deleteMany({ where: { userId: user.id } });
@@ -108,13 +110,13 @@ export async function DELETE(req: NextRequest) {
     });
 
     if (!result.found) {
-      logger.warn('auth.account.delete_not_found', { userId: session.userId });
+      logger.warn('auth.account.delete_not_found', { userId: authUserId });
       return clearSessionCookie(
         NextResponse.json({ error: 'Account not found or already deleted.' }, { status: 404 }),
       );
     }
 
-    logger.info('auth.account.deleted', { userId: session.userId });
+    logger.info('auth.account.deleted', { userId: authUserId });
 
     return clearSessionCookie(NextResponse.json({ success: true }));
   } catch (error: unknown) {

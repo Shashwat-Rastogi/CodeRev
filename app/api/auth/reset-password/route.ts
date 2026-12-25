@@ -96,22 +96,20 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'No account found with this email address' }, { status: 404 });
     }
 
-    // Hash new password and update user record
     const passwordHash = hashPassword(newPassword);
     const updatedUser = await prisma.user.update({
       where: { id: user.id },
-      data: { passwordHash },
+      data: { passwordHash, tokenVersion: { increment: 1 } },
     });
 
-    // Cleanup used RESET_PASSWORD verification codes only
     await prisma.emailVerification.deleteMany({ where: { email: cleanEmail, purpose: 'RESET_PASSWORD' } });
 
-    // Issue JWT session cookie
     const token = signToken({
       id: updatedUser.id,
       email: updatedUser.email,
       name: updatedUser.name,
       role: updatedUser.role,
+      tokenVersion: updatedUser.tokenVersion,
     });
 
     const response = NextResponse.json({

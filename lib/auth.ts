@@ -58,14 +58,12 @@ export interface UserSessionPayload {
   email: string;
   name: string;
   role: string;
+  tokenVersion?: number;
   iat: number;
   exp: number;
 }
 
-/**
- * Signs a JWT-style session token with HMAC-SHA256
- */
-export function signToken(user: { id: string; email: string; name: string; role: string }): string {
+export function signToken(user: { id: string; email: string; name: string; role: string; tokenVersion?: number }): string {
   if (!JWT_SECRET) throw new Error('JWT_SECRET is required in production');
   const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
   const payload: UserSessionPayload = {
@@ -73,8 +71,9 @@ export function signToken(user: { id: string; email: string; name: string; role:
     email: user.email,
     name: user.name,
     role: user.role,
+    tokenVersion: user.tokenVersion ?? 0,
     iat: Math.floor(Date.now() / 1000),
-    exp: Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60, // 7 days
+    exp: Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60,
   };
   const payloadEncoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
   const signature = crypto
@@ -129,14 +128,36 @@ export function getSessionFromRequest(req: NextRequest): UserSessionPayload | nu
   return token ? verifyToken(token) : null;
 }
 
+export async function requireUser(req: NextRequest): Promise<
+  | { user: { id: string; email: string; name: string; role: string; tokenVersion: number }; error: null }
+  | { user: null; error: NextResponse }
+> {
+  const session = getSessionFromRequest(req);
+  if (!session?.userId) {
+    return { user: null, error: NextResponse.json({ error: 'Authentication required.' }, { status: 401 }) };
+  }
+  const { prisma } = await import('@/lib/prisma');
+  const user = await prisma.user.findUnique({
+    where: { id: session.userId },
+    select: { id: true, email: true, name: true, role: true, tokenVersion: true },
+  });
+  if (!user || (session.tokenVersion !== undefined && user.tokenVersion !== session.tokenVersion)) {
+    return { user: null, error: NextResponse.json({ error: 'Session is no longer valid. Please sign in again.' }, { status: 401 }) };
+  }
+  return { user, error: null };
+}
+
 export async function requireAdmin(req: NextRequest): Promise<NextResponse | null> {
   const session = getSessionFromRequest(req);
   if (!session?.userId || session.role !== 'ADMIN') {
     return NextResponse.json({ error: 'Administrator access required.' }, { status: 403 });
   }
   const { prisma } = await import('@/lib/prisma');
-  const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { role: true } });
-  if (user?.role !== 'ADMIN') {
+  const user = await prisma.user.findUnique({
+    where: { id: session.userId },
+    select: { role: true, tokenVersion: true },
+  });
+  if (user?.role !== 'ADMIN' || (session.tokenVersion !== undefined && user.tokenVersion !== session.tokenVersion)) {
     return NextResponse.json({ error: 'Administrator access required.' }, { status: 403 });
   }
   return null;

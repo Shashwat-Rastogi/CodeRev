@@ -239,8 +239,10 @@ export async function POST(
         if (!acceptedSubmission) {
           return NextResponse.json({ error: 'Submit an accepted solution before recording battle points.' }, { status: 403 });
         }
-        const requestedPoints = Number(pointsToAdd);
-        const awardedPoints = requestedPoints === 150 ? 150 : 100;
+        const awardedPoints =
+          typeof pointsToAdd === 'number' && Number.isFinite(pointsToAdd)
+            ? Math.min(300, Math.max(50, Math.floor(pointsToAdd)))
+            : 100;
         await prisma.$transaction(async (tx) => {
           const currentRoom = await tx.customRoom.findUnique({ where: { id: room.id }, include: { participants: true } });
           if (!currentRoom || currentRoom.status !== 'IN_PROGRESS') return;

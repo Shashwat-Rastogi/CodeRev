@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { verifyPassword, setSessionCookie, signToken } from '@/lib/auth';
-import { checkRateLimitAsync } from '@/lib/rateLimit';
+import { checkRateLimitAsync, rateLimitByKeyAsync } from '@/lib/rateLimit';
 import { logger } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
@@ -33,6 +33,15 @@ export async function POST(req: NextRequest) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) || password.length > 128) {
       return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 });
     }
+
+    const emailLimit = await rateLimitByKeyAsync(
+      cleanEmail,
+      'auth:password-login:email',
+      10,
+      15 * 60 * 1000,
+      'Too many sign-in attempts for this account. Please try again later.',
+    );
+    if (emailLimit) return emailLimit;
 
     // Find user
     const user = await prisma.user.findUnique({

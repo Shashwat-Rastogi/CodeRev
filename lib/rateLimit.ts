@@ -13,7 +13,9 @@ function clientAddress(request: NextRequest): string {
   const session = getSessionFromRequest(request);
   if (session?.userId) return `user:${session.userId}`;
   const vercelAddress = request.headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim();
-  return vercelAddress || 'shared-request-origin';
+  const forwardedAddress = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+  const realIp = request.headers.get('x-real-ip')?.trim();
+  return vercelAddress || forwardedAddress || realIp || 'local-client';
 }
 
 export function checkRateLimit(
@@ -106,6 +108,67 @@ export function rateLimitResponse(
     { error: message, retryAfter: result.retryAfter },
     { status: 429, headers: { 'Retry-After': String(result.retryAfter) } },
   );
+}
+
+export async function rateLimitByKeyAsync(
+  identityKey: string,
+  scope: string,
+  limit: number,
+  windowMs: number,
+  message = 'Request rate limit reached. Please try again shortly.',
+): Promise<NextResponse | null> {
+  const upstashUrl = process.env.UPSTASH_REDIS_REST_URL?.trim().replace(/\/+$/, '');
+  const upstashToken = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  const key = `${scope}:${identityKey}`;
+
+  if (upstashUrl && upstashToken) {
+    try {
+      const response = await fetch(`${upstashUrl}/pipeline`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${upstashToken}`,
+          'Content-Type': 'application/json',
+        },
+        signal: AbortSignal.timeout(3000),
+        body: JSON.stringify([
+          ['INCR', `ratelimit:${key}`],
+          ['PEXPIRE', `ratelimit:${key}`, windowMs, 'NX'],
+          ['PTTL', `ratelimit:${key}`],
+        ]),
+      });
+      if (response.ok) {
+        const results = (await response.json()) as Array<{ result?: number }>;
+        const count = Number(results?.[0]?.result ?? 1);
+        const pttl = Number(results?.[2]?.result ?? windowMs);
+        const retryAfter = Math.max(1, Math.ceil((pttl > 0 ? pttl : windowMs) / 1000));
+        if (count > limit) {
+          return NextResponse.json(
+            { error: message, retryAfter },
+            { status: 429, headers: { 'Retry-After': String(retryAfter) } },
+          );
+        }
+        return null;
+      }
+    } catch (error) {
+      console.warn('[rateLimit] Upstash Redis unavailable, falling back to in-memory limiter:', error);
+    }
+  }
+
+  const now = Date.now();
+  const existing = buckets.get(key);
+  if (!existing || existing.resetAt <= now) {
+    buckets.set(key, { count: 1, resetAt: now + windowMs });
+    return null;
+  }
+  existing.count += 1;
+  if (existing.count > limit) {
+    const retryAfter = Math.max(1, Math.ceil((existing.resetAt - now) / 1000));
+    return NextResponse.json(
+      { error: message, retryAfter },
+      { status: 429, headers: { 'Retry-After': String(retryAfter) } },
+    );
+  }
+  return null;
 }
 
 export async function rateLimitResponseAsync(

@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Please enter a valid 6-digit verification code' }, { status: 400 });
     }
 
-    const validPurposes = ['SIGNUP', 'LOGIN', 'RESET_PASSWORD'];
+    const validPurposes = ['SIGNUP', 'LOGIN'];
     if (!validPurposes.includes(purpose)) {
       return NextResponse.json({ error: 'Invalid purpose specified' }, { status: 400 });
     }
@@ -112,6 +112,12 @@ export async function POST(req: NextRequest) {
 
       // Require password — either from the verification record or from the request body
       const rawPassword = password || null;
+      if (rawPassword !== null && (rawPassword.length < 8 || rawPassword.length > 128)) {
+        return NextResponse.json(
+          { error: 'Password must be between 8 and 128 characters' },
+          { status: 400 },
+        );
+      }
       const passwordHash = verification.passwordHash || (rawPassword ? hashPassword(rawPassword) : null);
 
       if (!passwordHash) {

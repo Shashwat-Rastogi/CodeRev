@@ -3,6 +3,8 @@ import { callFreeModelJSONWithMeta, MODELS } from '@/lib/freemodel';
 import { getProblemKnowledge } from '@/lib/problemKnowledge';
 import { getTeachingStyle, buildTeachingStylePrefix } from '@/lib/teachingStyles';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
+import { getSessionFromRequest } from '@/lib/auth';
+import { dailyQuotaResponse } from '@/lib/quota';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,6 +42,13 @@ export async function POST(request: NextRequest) {
     if (userCode.length > 100_000 || problemStatement.length > 30_000) {
       return NextResponse.json({ error: 'Code or problem statement exceeds the allowed size' }, { status: 413 });
     }
+
+    const session = getSessionFromRequest(request);
+    if (!session?.userId) {
+      return NextResponse.json({ error: 'Sign in to run AI code reviews.' }, { status: 401 });
+    }
+    const quotaResponse = await dailyQuotaResponse(request, 'ai', 100);
+    if (quotaResponse) return quotaResponse;
 
     const knowledge = await getProblemKnowledge({
       problemId,

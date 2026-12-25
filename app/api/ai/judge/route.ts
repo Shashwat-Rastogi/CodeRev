@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { callFreeModelJSONWithMeta, hasFreeModelProvider, hasGeminiProvider, MODELS } from '@/lib/freemodel';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
+import { getSessionFromRequest } from '@/lib/auth';
+import { dailyQuotaResponse } from '@/lib/quota';
 
 export const dynamic = 'force-dynamic';
 
@@ -106,7 +108,11 @@ function evaluateAlgorithmicCode(body: JudgeRequestBody): JudgeReport {
 
   const hasMatrixOr2DArray = /vector\s*<\s*vector|new\s+int\[.*\]\[.*\]|Array\(.*\)\.fill\(.*Array/i.test(code);
   const hasAuxiliaryDS = /vector<|new\s+Array|map<|set<|unordered_map|dict\(|list\(|Set\(|Map\(/i.test(code);
-  const hasRecursion = new RegExp(`${problemTitle.replace(/\s+/g, '')}|solve\\(|dfs\\(|bfs\\(|recur`, 'i').test(code);
+  const escapedTitle = problemTitle.replace(/\s+/g, '').slice(0, 80).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const recursionPattern = escapedTitle
+    ? `${escapedTitle}|solve\\(|dfs\\(|bfs\\(|recur`
+    : `solve\\(|dfs\\(|bfs\\(|recur`;
+  const hasRecursion = new RegExp(recursionPattern, 'i').test(code);
 
   if (hasMatrixOr2DArray) {
     spaceComplexity = 'O(N^2)';
@@ -212,6 +218,16 @@ export async function POST(req: NextRequest) {
     if (typeof body.problemDescription === 'string' && body.problemDescription.length > 30_000) {
       return NextResponse.json({ error: 'Problem description exceeds the 30KB limit' }, { status: 413 });
     }
+
+    if (typeof body.problemTitle === 'string' && body.problemTitle.length > 300) {
+      return NextResponse.json({ error: 'Problem title exceeds the 300 character limit' }, { status: 413 });
+    }
+    const session = getSessionFromRequest(req);
+    if (!session?.userId) {
+      return NextResponse.json({ error: 'Sign in to use the AI judge.' }, { status: 401 });
+    }
+    const quotaResponse = await dailyQuotaResponse(req, 'ai', 100);
+    if (quotaResponse) return quotaResponse;
 
     const fallbackReport = evaluateAlgorithmicCode(body);
 

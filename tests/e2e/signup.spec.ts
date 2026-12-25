@@ -37,7 +37,7 @@ test('user can register via OTP flow and reach authenticated dashboard', async (
     await page.waitForURL(/\/dashboard/);
     await expect(page.getByRole('heading', { name: new RegExp(testUser.name, 'i') })).toBeVisible();
 
-    const navProfileButton = page.locator('nav button[aria-haspopup="menu"]');
+    const navProfileButton = page.locator('nav button.liquid-profile[aria-haspopup="menu"]');
     await expect(navProfileButton).toBeVisible();
     await expect(navProfileButton).toContainText(testUser.name);
 

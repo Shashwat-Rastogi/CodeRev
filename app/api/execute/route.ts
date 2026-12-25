@@ -7,6 +7,7 @@ import { checkRateLimitAsync } from '@/lib/rateLimit';
 import { getSessionFromRequest } from '@/lib/auth';
 import { learnFromFailedAttempt } from '@/lib/revisionLearning';
 import { logger } from '@/lib/logger';
+import { dailyQuotaResponse } from '@/lib/quota';
 
 export async function POST(request: NextRequest) {
   try {
@@ -21,6 +22,13 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { problemId, language, code, customInput } = body;
     const session = getSessionFromRequest(request);
+    const quotaResponse = await dailyQuotaResponse(
+      request,
+      'execute',
+      session?.userId ? 300 : 50,
+      'Daily code execution limit reached. Please sign in or try again tomorrow.',
+    );
+    if (quotaResponse) return quotaResponse;
 
     if (typeof language !== 'string' || typeof code !== 'string' || !language.trim() || !code.trim()) {
       return NextResponse.json(

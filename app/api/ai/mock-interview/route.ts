@@ -4,6 +4,8 @@ import { getProblemKnowledge, getProblemKnowledgeForTopic } from '@/lib/problemK
 import { getTeachingStyle, buildTeachingStylePrefix } from '@/lib/teachingStyles';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import { formatInterviewProfile, getInterviewProfile } from '@/lib/interviewProfiles';
+import { getSessionFromRequest } from '@/lib/auth';
+import { dailyQuotaResponse } from '@/lib/quota';
 
 export const dynamic = 'force-dynamic';
 
@@ -54,6 +56,13 @@ export async function POST(request: NextRequest) {
     })) {
       return NextResponse.json({ error: 'Each interview message must contain at most 10,000 characters' }, { status: 413 });
     }
+
+    const session = getSessionFromRequest(request);
+    if (!session?.userId) {
+      return NextResponse.json({ error: 'Sign in to use mock interviews.' }, { status: 401 });
+    }
+    const quotaResponse = await dailyQuotaResponse(request, 'ai', 100);
+    if (quotaResponse) return quotaResponse;
 
     const knowledge = problemId || problemSlug || problemTitle !== 'DSA Problem'
       ? await getProblemKnowledge({ problemId, problemSlug, problemTitle })

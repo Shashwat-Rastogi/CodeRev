@@ -4,6 +4,7 @@ import { callFreeModelJSONWithMeta, MODELS } from '@/lib/freemodel';
 import { getSessionFromRequest } from '@/lib/auth';
 import { getTeachingStyle, buildTeachingStylePrefix } from '@/lib/teachingStyles';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
+import { dailyQuotaResponse } from '@/lib/quota';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,8 +23,14 @@ export async function GET(request: NextRequest) {
   try {
     const limitResponse = await rateLimitResponseAsync(request, 'ai:recommendations', 10, 60 * 1000);
     if (limitResponse) return limitResponse;
+    const session = getSessionFromRequest(request);
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    const quotaResponse = await dailyQuotaResponse(request, 'ai', 100);
+    if (quotaResponse) return quotaResponse;
     const { searchParams } = new URL(request.url);
-    const userId = getSessionFromRequest(request)?.userId || 'guest';
+    const userId = session.userId;
     const personalityId = searchParams.get('personality');
 
     // Fetch user progress or fallback

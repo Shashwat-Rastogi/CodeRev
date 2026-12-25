@@ -3,6 +3,8 @@ import { callFreeModelJSONWithMeta, MODELS } from '@/lib/freemodel';
 import { getProblemKnowledge } from '@/lib/problemKnowledge';
 import { getTeachingStyle, buildTeachingStylePrefix } from '@/lib/teachingStyles';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
+import { getSessionFromRequest } from '@/lib/auth';
+import { dailyQuotaResponse } from '@/lib/quota';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,6 +43,13 @@ export async function POST(request: NextRequest) {
     if (![1, 2, 3].includes(level)) {
       return NextResponse.json({ error: 'hintLevel must be 1, 2, or 3' }, { status: 400 });
     }
+
+    const session = getSessionFromRequest(request);
+    if (!session?.userId) {
+      return NextResponse.json({ error: 'Sign in to unlock progressive hints.' }, { status: 401 });
+    }
+    const quotaResponse = await dailyQuotaResponse(request, 'ai', 100);
+    if (quotaResponse) return quotaResponse;
 
     const knowledge = await getProblemKnowledge({
       problemId,

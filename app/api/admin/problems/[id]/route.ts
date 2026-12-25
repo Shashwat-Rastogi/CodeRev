@@ -88,7 +88,27 @@ export async function PUT(
 
     const updateData: Prisma.ProblemUpdateInput = {};
     if (title !== undefined) updateData.title = title;
-    if (slug !== undefined) updateData.slug = slug;
+    if (slug !== undefined) {
+      if (typeof slug !== 'string' || !slug.trim()) {
+        return NextResponse.json({ error: 'slug must be a non-empty string' }, { status: 400 });
+      }
+      const cleanSlug = slug
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9-]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+      if (!cleanSlug) {
+        return NextResponse.json({ error: 'slug must contain alphanumeric characters' }, { status: 400 });
+      }
+      const existingWithSlug = await prisma.problem.findFirst({
+        where: { slug: cleanSlug, id: { not: id } },
+        select: { id: true },
+      });
+      if (existingWithSlug) {
+        return NextResponse.json({ error: 'Another problem already uses this slug' }, { status: 409 });
+      }
+      updateData.slug = cleanSlug;
+    }
     if (statement !== undefined) updateData.statement = statement;
     if (inputFormat !== undefined) updateData.inputFormat = inputFormat;
     if (outputFormat !== undefined) updateData.outputFormat = outputFormat;
@@ -117,19 +137,39 @@ export async function PUT(
     }
 
     if (topicTags !== undefined) {
-      updateData.topicTags = Array.isArray(topicTags)
-        ? JSON.stringify(topicTags)
-        : typeof topicTags === 'string' && topicTags.startsWith('[')
-        ? topicTags
-        : JSON.stringify([topicTags].filter(Boolean));
+      if (Array.isArray(topicTags)) {
+        updateData.topicTags = JSON.stringify(topicTags);
+      } else if (typeof topicTags === 'string' && topicTags.trim().startsWith('[')) {
+        try {
+          const parsed = JSON.parse(topicTags);
+          if (!Array.isArray(parsed)) {
+            return NextResponse.json({ error: 'topicTags must be a JSON array' }, { status: 400 });
+          }
+          updateData.topicTags = JSON.stringify(parsed);
+        } catch {
+          return NextResponse.json({ error: 'topicTags must be valid JSON' }, { status: 400 });
+        }
+      } else {
+        updateData.topicTags = JSON.stringify([topicTags].filter(Boolean));
+      }
     }
 
     if (companyTags !== undefined) {
-      updateData.companyTags = Array.isArray(companyTags)
-        ? JSON.stringify(companyTags)
-        : typeof companyTags === 'string' && companyTags.startsWith('[')
-        ? companyTags
-        : JSON.stringify([companyTags].filter(Boolean));
+      if (Array.isArray(companyTags)) {
+        updateData.companyTags = JSON.stringify(companyTags);
+      } else if (typeof companyTags === 'string' && companyTags.trim().startsWith('[')) {
+        try {
+          const parsed = JSON.parse(companyTags);
+          if (!Array.isArray(parsed)) {
+            return NextResponse.json({ error: 'companyTags must be a JSON array' }, { status: 400 });
+          }
+          updateData.companyTags = JSON.stringify(parsed);
+        } catch {
+          return NextResponse.json({ error: 'companyTags must be valid JSON' }, { status: 400 });
+        }
+      } else {
+        updateData.companyTags = JSON.stringify([companyTags].filter(Boolean));
+      }
     }
 
     // Update base problem
