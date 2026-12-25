@@ -57,6 +57,13 @@ export default function ProblemsPage() {
 
   // Set of 75 visualizer problem IDs
   const [visualizerMap, setVisualizerMap] = useState<Record<string, unknown>>({});
+  const [recommendedNext, setRecommendedNext] = useState<{
+    slug: string;
+    title: string;
+    difficulty: string;
+    reason: string;
+    dueCount: number;
+  } | null>(null);
 
   useEffect(() => {
     fetch('/data/visualizers.json')
@@ -82,6 +89,21 @@ export default function ProblemsPage() {
             .map((s) => s.problemId),
         );
         setSolvedIds(accepted);
+      })
+      .catch(() => undefined);
+
+    fetch('/api/dashboard/stats')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((stats) => {
+        if (stats?.recommendedNext) {
+          setRecommendedNext({
+            slug: stats.recommendedNext.slug,
+            title: stats.recommendedNext.title,
+            difficulty: stats.recommendedNext.difficulty,
+            reason: stats.recommendedNext.reason,
+            dueCount: stats.dueRevisionCount || 0,
+          });
+        }
       })
       .catch(() => undefined);
   }, [user]);
@@ -160,6 +182,28 @@ export default function ProblemsPage() {
   return (
     <div className="min-h-screen theme-page-bg flex flex-col font-sans">
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6 sm:space-y-8">
+        {user && recommendedNext && (
+          <div className="rounded-xl border theme-border theme-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-0.5 min-w-0">
+              <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider theme-accent-text">
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span>{recommendedNext.dueCount > 0 ? `Due for Retry (${recommendedNext.dueCount} in deck)` : 'Recommended For You'}</span>
+              </div>
+              <div className="text-sm font-bold theme-text truncate">{recommendedNext.title}</div>
+              <div className="text-xs theme-muted">{recommendedNext.reason}</div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {recommendedNext.dueCount > 0 && (
+                <Link href="/revision" className="px-3 py-1.5 rounded-lg theme-btn-secondary text-xs font-semibold transition">
+                  Review Deck
+                </Link>
+              )}
+              <Link href={`/problems/${recommendedNext.slug}`} className="px-3.5 py-1.5 rounded-lg theme-btn-primary text-xs font-bold transition">
+                Solve Next
+              </Link>
+            </div>
+          </div>
+        )}
         <motion.div
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}

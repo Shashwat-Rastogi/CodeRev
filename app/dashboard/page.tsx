@@ -245,6 +245,62 @@ export default function DashboardPage() {
         </div>
       </section>
 
+      {/* Topic Proficiency & Repeated Mistake Patterns */}
+      {(data.topicProficiency?.length > 0 || data.repeatedMistakes?.length > 0) && (
+        <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="rounded-xl border theme-border theme-card p-5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-bold theme-text">Topic Proficiency</h2>
+              <span className="text-[11px] theme-muted">Weighted by accuracy, retries &amp; revision</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {(data.topicProficiency || []).map((tp) => (
+                <div key={tp.topic} className="rounded-lg border theme-border theme-page-bg p-3 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold theme-text truncate">{tp.topic}</span>
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded theme-accent-badge shrink-0">
+                      {tp.status}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] theme-muted">
+                    <span>Score: {tp.score}/100</span>
+                    <span>{tp.confidence} ({tp.evidenceCount})</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-xl border theme-border theme-card p-5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-bold theme-text">Repeated Mistake Patterns</h2>
+              <Link href="/revision" className="text-xs font-semibold theme-accent-text hover:underline">
+                Open Deck
+              </Link>
+            </div>
+            {(data.repeatedMistakes || []).length === 0 ? (
+              <p className="text-xs theme-muted">
+                No recurring mistake patterns detected yet. Submit solutions to track pattern-level blind spots.
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {data.repeatedMistakes.map((item) => (
+                  <div key={item.pattern} className="rounded-lg border theme-border theme-page-bg p-3 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold theme-text">{item.pattern}</span>
+                      <span className="text-[10px] font-bold theme-error-text">
+                        {item.occurrences} misses · {item.category}
+                      </span>
+                    </div>
+                    <p className="text-[11px] theme-muted leading-relaxed">{item.suggestion}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
       {/* 1. Solved Count Summary Cards */}
       <motion.div initial={false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.1 }}>
         <SolvedSummaryCards

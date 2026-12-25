@@ -61,7 +61,7 @@ export default function ContestsPage() {
       initial={{ opacity: 0, y: 15 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
-      className="min-h-screen bg-[#08080a] text-slate-100 p-4 sm:p-6 lg:p-8 space-y-8 max-w-7xl mx-auto font-sans"
+      className="min-h-screen theme-page-bg theme-text p-4 sm:p-6 lg:p-8 space-y-8 max-w-7xl mx-auto font-sans"
     >
       {/* Modals */}
       <CreateRoomModal isOpen={isCreateModalOpen} onClose={() => setIsCreateModalOpen(false)} />
@@ -69,33 +69,33 @@ export default function ContestsPage() {
       <OnDemandContestModal isOpen={isOnDemandModalOpen} onClose={() => setIsOnDemandModalOpen(false)} />
 
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800/80 pb-5">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b theme-border pb-5">
         <div>
           <div className="flex items-center gap-2">
-            <div className="p-2.5 rounded-lg bg-amber-400/10 text-amber-400 border border-amber-400/20 shadow-lg shadow-amber-950/20">
-              <Trophy className="w-6 h-6" />
+            <div className="p-2.5 rounded-lg theme-accent-badge">
+              <Trophy className="w-6 h-6 theme-accent-text" />
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold theme-text tracking-tight">
               CodeRev Contests & Friend Battles
             </h1>
           </div>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1">
+          <p className="text-xs sm:text-sm theme-muted mt-1">
             Start a rated battle when you are ready, invite friends, and get judged on the work you submit.
           </p>
         </div>
       </div>
 
       {/* On-demand arena */}
-      <div className="rounded-lg bg-[#0f0f12] border border-white/10 p-6 sm:p-8 relative overflow-hidden">
+      <div className="rounded-lg theme-card border theme-border p-6 sm:p-8 relative overflow-hidden">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
           <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 text-xs font-mono text-amber-400 uppercase tracking-wider">
+            <div className="inline-flex items-center gap-2 text-xs font-mono theme-accent-text uppercase tracking-wider">
               <Bot className="w-3.5 h-3.5" /> On-demand rated arena
             </div>
-            <h2 className="text-xl sm:text-2xl font-black text-white">
+            <h2 className="text-xl sm:text-2xl font-black theme-text">
               Start a battle. Get a rating.
             </h2>
-            <p className="text-xs sm:text-sm text-slate-300">
+            <p className="text-xs sm:text-sm theme-muted">
               The AI judge scores correctness, completion speed, and problem difficulty after every run. Use a bot duel for a solo rating attempt or create a private room for up to 10 players.
             </p>
           </div>

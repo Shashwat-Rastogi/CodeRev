@@ -84,6 +84,20 @@ export interface ExecuteApiResponse {
     stuckPoint?: string;
     evidence?: string;
     pattern: string;
+    relevantConcept?: string;
+    suspectedLocation?: string | null;
+    suggestedCorrection?: string;
+    explanation?: string;
+  } | null;
+  diagnosis?: {
+    primaryCategory: string;
+    mistakeCategory?: string;
+    confidence: string;
+    explanation: string;
+    evidence: string;
+    suspectedLocation: string | null;
+    relevantConcept: string;
+    suggestedCorrection: string;
   } | null;
   testResults?: TestCaseResult[];
 }
@@ -109,6 +123,20 @@ export interface SubmissionApiResponse {
     stuckPoint?: string;
     evidence?: string;
     pattern: string;
+    relevantConcept?: string;
+    suspectedLocation?: string | null;
+    suggestedCorrection?: string;
+    explanation?: string;
+  } | null;
+  diagnosis?: {
+    primaryCategory: string;
+    mistakeCategory?: string;
+    confidence: string;
+    explanation: string;
+    evidence: string;
+    suspectedLocation: string | null;
+    relevantConcept: string;
+    suggestedCorrection: string;
   } | null;
   testResults: TestCaseResult[];
   createdAt?: string;
