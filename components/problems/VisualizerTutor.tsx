@@ -110,6 +110,7 @@ export function VisualizerTutor({ currentFrame, problemTitle, step, totalSteps, 
       const res = await fetch('/api/ai/visualizer', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         signal: controller.signal,
         body: JSON.stringify({
           problemTitle,
@@ -126,9 +127,14 @@ export function VisualizerTutor({ currentFrame, problemTitle, step, totalSteps, 
         const data = await res.json();
         setMessages((prev) => [...prev, { role: 'assistant', content: data.reply }]);
       } else {
+        const errData = await res.json().catch(() => null);
+        const message =
+          res.status === 401
+            ? 'Please sign in to ask the AI Visualizer Guide questions about this step.'
+            : errData?.error || 'Unable to analyze this visualizer step right now. Please try again.';
         setMessages((prev) => [
           ...prev,
-          { role: 'assistant', content: 'Oops, I encountered an error analyzing the visualizer state. Try again!' },
+          { role: 'assistant', content: message },
         ]);
       }
     } catch (error) {
