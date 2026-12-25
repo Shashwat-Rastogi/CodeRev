@@ -63,7 +63,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" className="dark" data-scroll-behavior="smooth">
       <body
         className={`${lexend.variable} bg-[#08080a] text-stone-100 min-h-screen antialiased flex flex-col font-sans`}
       >

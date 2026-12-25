@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
 import { executeCode, isSupportedLanguage } from '@/lib/piston';
 import { ExecutionVerdict, TestCaseResult } from '@/lib/types';
-import { getSessionFromRequest, requireUser } from '@/lib/auth';
+import { requireUser } from '@/lib/auth';
 import { advanceRevisionOnAccepted, learnFromFailedAttempt, MistakeCategory } from '@/lib/revisionLearning';
 import { outputsEquivalent } from '@/lib/output';
 import { syncAcceptedProgress } from '@/lib/progress';
@@ -344,7 +344,6 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const problemId = searchParams.get('problemId');
-    const session = getSessionFromRequest(request);
     const rawPage = searchParams.get('page');
     const rawLimit = searchParams.get('limit');
     const page = rawPage === null ? 1 : Number(rawPage);
@@ -356,7 +355,8 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'limit must be an integer between 1 and 100' }, { status: 400 });
     }
 
-    if (!session?.userId) {
+    const auth = await requireUser(request);
+    if (auth.error || !auth.user) {
       return NextResponse.json({
         submissions: [],
         total: 0,
@@ -368,7 +368,7 @@ export async function GET(request: NextRequest) {
 
     const whereClause: Prisma.SubmissionWhereInput = {};
     if (problemId) whereClause.problemId = problemId;
-    whereClause.userId = session.userId;
+    whereClause.userId = auth.user.id;
 
     const total = await prisma.submission.count({ where: whereClause });
     const submissions = await prisma.submission.findMany({
