@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '@/context/AuthContext';
+import { isEmailOtpEnabled } from '@/lib/features';
 import { OtpInput } from '@/components/ui/OtpInput';
 import { PasswordStrengthMeter } from '@/components/ui/PasswordStrengthMeter';
 import {
@@ -20,11 +21,13 @@ import {
   ShieldCheck,
   ArrowLeft,
   RefreshCw,
+  Github,
 } from 'lucide-react';
 
 export default function RegisterPage() {
   const router = useRouter();
   const { sendCode, verifyCode } = useAuth();
+  const emailOtpEnabled = isEmailOtpEnabled();
 
   // Wizard Step: 1 = Details, 2 = Verify Code
   const [step, setStep] = useState<1 | 2>(1);
@@ -189,8 +192,46 @@ export default function RegisterPage() {
           )}
 
           <AnimatePresence mode="wait">
-            {step === 1 ? (
-              /* STEP 1: ENTER ACCOUNT DETAILS */
+            {!emailOtpEnabled ? (
+              <div key="oauth-only" className="space-y-4">
+                <a
+                  href="/api/auth/github"
+                  className="w-full flex items-center justify-center gap-3 px-4 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-white text-xs sm:text-sm font-semibold shadow-lg hover:border-slate-700 transition group"
+                >
+                  <Github className="w-4 h-4 shrink-0" />
+                  <span>Continue with GitHub</span>
+                </a>
+
+                <a
+                  href="/api/auth/google"
+                  className="w-full flex items-center justify-center gap-3 px-4 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-white text-xs sm:text-sm font-semibold shadow-lg hover:border-slate-700 transition group"
+                >
+                  <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+                    <path
+                      fill="#EA4335"
+                      d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.8 14.8 1 12 1 7.5 1 3.7 3.6 1.9 7.3l3.7 2.9C6.5 7.3 9 5 12 5z"
+                    />
+                    <path
+                      fill="#4285F4"
+                      d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.7l3.7 2.9c2.2-2 3.7-5 3.7-8.8z"
+                    />
+                    <path
+                      fill="#FBBC05"
+                      d="M5.6 14.8c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.9 7.3C.7 9.7 0 12.4 0 15.3c0 2.9.7 5.6 1.9 8l3.7-2.9z"
+                    />
+                    <path
+                      fill="#34A853"
+                      d="M12 23c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3 0-5.5-2.3-6.4-5.2L1.9 16C3.7 19.7 7.5 22.3 12 22.3z"
+                    />
+                  </svg>
+                  <span>Continue with Google</span>
+                </a>
+
+                <p className="text-center text-xs text-slate-400 pt-2">
+                  Email OTP registration is currently disabled. Sign up instantly with GitHub or Google.
+                </p>
+              </div>
+            ) : step === 1 ? (
               <motion.form
                 key="step1"
                 initial={{ opacity: 0, x: -20 }}
@@ -199,7 +240,14 @@ export default function RegisterPage() {
                 onSubmit={handleSendCode}
                 className="space-y-4"
               >
-                {/* Google OAuth Button */}
+                <a
+                  href="/api/auth/github"
+                  className="w-full flex items-center justify-center gap-3 px-4 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-white text-xs sm:text-sm font-semibold shadow-lg hover:border-slate-700 transition group"
+                >
+                  <Github className="w-4 h-4 shrink-0" />
+                  <span>Continue with GitHub</span>
+                </a>
+
                 <a
                   href="/api/auth/google"
                   className="w-full mb-4 flex items-center justify-center gap-3 px-4 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-white text-xs sm:text-sm font-semibold shadow-lg hover:border-slate-700 transition group"

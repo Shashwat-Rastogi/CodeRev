@@ -5,6 +5,7 @@ import { hashPassword, hashVerificationCode } from '@/lib/auth';
 import { sendVerificationEmail } from '@/lib/email';
 import { checkRateLimitAsync } from '@/lib/rateLimit';
 import { logger } from '@/lib/logger';
+import { isEmailOtpEnabled } from '@/lib/features';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,6 +13,12 @@ const VALID_PURPOSES = ['SIGNUP', 'LOGIN', 'RESET_PASSWORD'] as const;
 type Purpose = typeof VALID_PURPOSES[number];
 
 export async function POST(req: NextRequest) {
+  if (!isEmailOtpEnabled()) {
+    return NextResponse.json(
+      { error: 'Email verification is currently disabled. Please sign in with GitHub or Google.' },
+      { status: 403 },
+    );
+  }
   try {
     const requestLimit = await checkRateLimitAsync(req, 'auth:send-code', 20, 15 * 60 * 1000);
     if (!requestLimit.allowed) {

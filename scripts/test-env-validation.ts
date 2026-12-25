@@ -49,4 +49,20 @@ const buildPhaseSkipped = validateStartupEnv({
 });
 assert.equal(buildPhaseSkipped.valid, true);
 
+const validProdWithoutOtp = validateStartupEnv({
+  env: {
+    NODE_ENV: 'production',
+    NEXT_PUBLIC_ENABLE_EMAIL_OTP: 'false',
+    DATABASE_URL: 'postgresql://user:pass@ep-cool.us-east-1.aws.neon.tech/coderev?sslmode=require',
+    JWT_SECRET: 'a-very-long-random-production-secret-at-least-32-chars',
+    APP_URL: 'https://coderev-ten.vercel.app',
+    UPSTASH_REDIS_REST_URL: 'https://example.upstash.io',
+    UPSTASH_REDIS_REST_TOKEN: 'upstash-token',
+    JUDGE0_API_URL: 'https://api.onlinecompiler.io/api/judge0/submissions?wait=true',
+    GEMINI_API_KEY: 'AIzaSyTestKey',
+  },
+  strict: true,
+});
+assert.equal(validProdWithoutOtp.valid, true);
+
 console.log('Startup env validation tests passed.');

@@ -2,10 +2,17 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { hashPassword, setSessionCookie, signToken, verifyVerificationCode } from '@/lib/auth';
 import { checkRateLimitAsync } from '@/lib/rateLimit';
+import { isEmailOtpEnabled } from '@/lib/features';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
+  if (!isEmailOtpEnabled()) {
+    return NextResponse.json(
+      { error: 'Email password reset is currently disabled. Please sign in with GitHub or Google.' },
+      { status: 403 },
+    );
+  }
   try {
     const requestLimit = await checkRateLimitAsync(req, 'auth:reset-password', 8, 15 * 60 * 1000);
     if (!requestLimit.allowed) {

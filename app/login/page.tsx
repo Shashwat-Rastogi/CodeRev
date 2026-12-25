@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '@/context/AuthContext';
+import { isEmailOtpEnabled } from '@/lib/features';
 import { OtpInput } from '@/components/ui/OtpInput';
 import { PasswordStrengthMeter } from '@/components/ui/PasswordStrengthMeter';
 import {
@@ -20,6 +21,7 @@ import {
   RefreshCw,
   KeyRound,
   ArrowLeft,
+  Github,
 } from 'lucide-react';
 
 function LoginPageInner() {
@@ -37,6 +39,7 @@ function LoginPageInner() {
   }, [safeNextPath, user, router]);
 
   // Auth Mode: 'password' | 'code' | 'forgot'
+  const emailOtpEnabled = isEmailOtpEnabled();
   const [authMode, setAuthMode] = useState<'password' | 'code' | 'forgot'>('password');
   // Code Step for OTP Sign In or Password Reset (1 = Enter Email, 2 = Enter Code & Reset)
   const [codeStep, setCodeStep] = useState<1 | 2>(1);
@@ -70,6 +73,16 @@ function LoginPageInner() {
         google_no_code: 'Google did not return an authorization code.',
         google_missing_profile: 'Could not retrieve Google profile info.',
         google_state_error: 'Security validation failed. Please try again.',
+        github_not_configured: 'GitHub login is not configured.',
+        github_state_missing: 'GitHub sign-in session expired. Please try again.',
+        github_state_invalid: 'GitHub sign-in security validation failed. Please try again.',
+        github_token_exchange_failed: 'GitHub authentication failed. Please try again.',
+        github_missing_access_token: 'Could not retrieve GitHub access token. Try again.',
+        github_profile_failed: 'Could not fetch GitHub profile. Try again.',
+        github_email_not_verified: 'Your GitHub account needs a verified email address.',
+        github_login_failed: 'GitHub sign-in failed. Please try again or use email/password.',
+        github_no_code: 'GitHub did not return an authorization code.',
+        github_missing_profile: 'Could not retrieve GitHub profile info.',
       };
       setError(errorMessages[urlError] || `Sign-in error: ${urlError}`);
     }
@@ -246,11 +259,19 @@ function LoginPageInner() {
             </p>
           </div>
 
-          {/* Google OAuth Button */}
-          <a
-            href="/api/auth/google"
-            className="w-full mb-5 flex items-center justify-center gap-3 px-4 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-white text-xs sm:text-sm font-semibold shadow-lg hover:border-slate-700 transition group"
-          >
+          <div className="space-y-3 mb-5">
+            <a
+              href="/api/auth/github"
+              className="w-full flex items-center justify-center gap-3 px-4 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-white text-xs sm:text-sm font-semibold shadow-lg hover:border-slate-700 transition group"
+            >
+              <Github className="w-4 h-4 shrink-0" />
+              <span>Continue with GitHub</span>
+            </a>
+
+            <a
+              href="/api/auth/google"
+              className="w-full flex items-center justify-center gap-3 px-4 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-white text-xs sm:text-sm font-semibold shadow-lg hover:border-slate-700 transition group"
+            >
             <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
               <path
                 fill="#EA4335"
@@ -271,6 +292,7 @@ function LoginPageInner() {
             </svg>
             <span>Continue with Google</span>
           </a>
+          </div>
 
           <div className="relative mb-5 flex items-center justify-center">
             <div className="absolute inset-0 flex items-center">
@@ -281,53 +303,55 @@ function LoginPageInner() {
             </span>
           </div>
 
-          <div className="flex flex-wrap sm:flex-nowrap items-center gap-1 p-1 bg-slate-950 rounded-xl border border-slate-800 mb-6">
-            <button
-              type="button"
-              onClick={() => {
-                setAuthMode('password');
-                setCodeStep(1);
-                resetCodeState();
-              }}
-              className={`flex-1 min-w-[85px] py-2 px-2 text-xs font-bold rounded-lg transition ${
-                authMode === 'password'
-                  ? 'bg-[#17171b] text-amber-300 border border-amber-400/40 shadow'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Password
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setAuthMode('code');
-                setCodeStep(1);
-                resetCodeState();
-              }}
-              className={`flex-1 min-w-[85px] py-2 px-2 text-xs font-bold rounded-lg transition ${
-                authMode === 'code'
-                  ? 'bg-[#17171b] text-amber-300 border border-amber-400/40 shadow'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Email OTP
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setAuthMode('forgot');
-                setCodeStep(1);
-                resetCodeState();
-              }}
-              className={`flex-1 min-w-[85px] py-2 px-2 text-xs font-bold rounded-lg transition ${
-                authMode === 'forgot'
-                  ? 'bg-[#17171b] text-amber-300 border border-amber-400/40 shadow'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Forgot Pass
-            </button>
-          </div>
+          {emailOtpEnabled && (
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-1 p-1 bg-slate-950 rounded-xl border border-slate-800 mb-6">
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode('password');
+                  setCodeStep(1);
+                  resetCodeState();
+                }}
+                className={`flex-1 min-w-[85px] py-2 px-2 text-xs font-bold rounded-lg transition ${
+                  authMode === 'password'
+                    ? 'bg-[#17171b] text-amber-300 border border-amber-400/40 shadow'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                Password
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode('code');
+                  setCodeStep(1);
+                  resetCodeState();
+                }}
+                className={`flex-1 min-w-[85px] py-2 px-2 text-xs font-bold rounded-lg transition ${
+                  authMode === 'code'
+                    ? 'bg-[#17171b] text-amber-300 border border-amber-400/40 shadow'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                Email OTP
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode('forgot');
+                  setCodeStep(1);
+                  resetCodeState();
+                }}
+                className={`flex-1 min-w-[85px] py-2 px-2 text-xs font-bold rounded-lg transition ${
+                  authMode === 'forgot'
+                    ? 'bg-[#17171b] text-amber-300 border border-amber-400/40 shadow'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                Forgot Pass
+              </button>
+            </div>
+          )}
 
           {/* Notifications */}
           {error && (

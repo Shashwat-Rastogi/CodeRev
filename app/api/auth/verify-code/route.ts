@@ -3,10 +3,17 @@ import { prisma } from '@/lib/prisma';
 import { hashPassword, setSessionCookie, signToken, verifyVerificationCode } from '@/lib/auth';
 import { checkRateLimitAsync } from '@/lib/rateLimit';
 import { logger } from '@/lib/logger';
+import { isEmailOtpEnabled } from '@/lib/features';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
+  if (!isEmailOtpEnabled()) {
+    return NextResponse.json(
+      { error: 'Email verification is currently disabled. Please sign in with GitHub or Google.' },
+      { status: 403 },
+    );
+  }
   try {
     const requestLimit = await checkRateLimitAsync(req, 'auth:verify-code', 12, 10 * 60 * 1000);
     if (!requestLimit.allowed) {

@@ -56,10 +56,14 @@ export function validateStartupEnv(options?: {
     }
   }
 
+  const emailOtpFlag = env.NEXT_PUBLIC_ENABLE_EMAIL_OTP?.trim().toLowerCase();
+  const emailOtpEnabled =
+    emailOtpFlag === 'true' ||
+    (emailOtpFlag !== 'false' && env.NODE_ENV !== 'production');
   const resendKey = env.RESEND_API_KEY?.trim() || '';
   const resendFrom = env.RESEND_FROM_EMAIL?.trim() || '';
   const isVercelPreview = env.VERCEL_ENV === 'preview';
-  if (strict) {
+  if (strict && emailOtpEnabled) {
     if (!resendKey) {
       errors.push('RESEND_API_KEY is required in production.');
     }
