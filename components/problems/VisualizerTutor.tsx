@@ -31,6 +31,7 @@ function GuideAvatar({ avatar, name, size = 32 }: { avatar: string; name: string
           alt=""
           width={size}
           height={size}
+          loading="eager"
           className="h-full w-full object-cover"
           aria-hidden="true"
         />

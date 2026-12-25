@@ -41,6 +41,7 @@ function TutorAvatar({ avatar, name, size = 28 }: { avatar: string; name: string
           alt=""
           width={size}
           height={size}
+          loading="eager"
           className="h-full w-full object-cover"
           aria-hidden="true"
         />
