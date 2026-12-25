@@ -159,17 +159,22 @@ function buildJudge0Headers(endpoint: string): Record<string, string> {
 
   const rapidApiHost = process.env.JUDGE0_RAPIDAPI_HOST?.trim();
   let isRapidApi = Boolean(rapidApiHost);
-  if (!isRapidApi) {
-    try {
-      isRapidApi = new URL(endpoint).hostname.includes('rapidapi.com');
-    } catch {
-      isRapidApi = false;
+  let isOnlineCompiler = false;
+  try {
+    const hostname = new URL(endpoint).hostname;
+    if (!isRapidApi) {
+      isRapidApi = hostname.includes('rapidapi.com');
     }
+    isOnlineCompiler = hostname.includes('onlinecompiler.io');
+  } catch {
+    isOnlineCompiler = false;
   }
 
   if (isRapidApi) {
     headers['X-RapidAPI-Key'] = apiKey;
     headers['X-RapidAPI-Host'] = rapidApiHost || new URL(endpoint).host;
+  } else if (isOnlineCompiler) {
+    headers['Authorization'] = apiKey;
   } else {
     headers['X-Auth-Token'] = apiKey;
   }
