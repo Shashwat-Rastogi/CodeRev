@@ -23,42 +23,42 @@ const FAQS: FaqItem[] = [
   {
     question: 'How does code execution work?',
     answer:
-      'Code is sent to Judge0 CE — an isolated execution engine. Each run is sandboxed with strict time and memory limits. Supported languages: Python, C++, JavaScript (Node.js), Java, and Go. No code ever touches the application host.',
+      'Code runs inside an isolated sandbox with strict time and memory limits. Supported languages: Python, C++, JavaScript, Java, and Go. Your submissions never touch the application host.',
   },
   {
-    question: 'How are guided responses generated?',
+    question: 'How does the mistake-to-revision loop work?',
     answer:
-      'The platform uses a FreeModel-compatible provider for hints, tutoring, code review, and interview analysis, with deterministic fallbacks when the provider is unavailable.',
+      'Every failed submission is classified into Edge Case, Complexity, Wrong Pattern, or Implementation and saved to your Revision Deck with the failing test case. Solving it again later advances your spaced-repetition interval.',
   },
   {
-    question: 'How does the rating system work?',
+    question: 'How does the contest rating system work?',
     answer:
-      'Ratings follow a Codeforces-style Elo algorithm. Your rating (800–3500) updates after each contest based on rank vs expected rank, problem scores, and time penalties. Tiers: Newbie → Pupil → Specialist → Expert → Candidate Master → Master → Grandmaster.',
+      'Ratings follow an Elo algorithm (800–3500) that updates after each rated contest based on rank vs expected rank, problem scores, and solve time.',
   },
   {
     question: 'How do progressive hints work?',
     answer:
-      'Hints unlock in 3 levels: Level 1 gives a high-level intuition and mental model. Level 2 reveals the algorithmic strategy and data structure choice. Level 3 provides a code skeleton and key logic pattern. The full solution is never shown directly.',
+      'Hints unlock in 3 levels tailored to your current code: Level 1 gives high-level intuition, Level 2 suggests the data structure and pattern, and Level 3 outlines the step-by-step logic without spoiling the full solution.',
   },
   {
     question: 'Can I practice company-specific questions?',
     answer:
-      'Yes. The Company Prep section has curated problem lists for Google, Amazon, Microsoft, Meta, Apple, Netflix, Uber, and Flipkart — each tagged by interview frequency and difficulty distribution.',
+      'Yes. Company Prep includes curated problem lists for 8 tech companies — Google, Amazon, Microsoft, Meta, Apple, Netflix, Uber, and Adobe — tagged by frequency and difficulty.',
   },
   {
-    question: 'Is this a personal/open-source project?',
+    question: 'Can I try a problem before signing up?',
     answer:
-      'Yes — CodeRev is an independent personal project, not a commercial product. The source code is on GitHub. Feel free to explore, fork, and contribute.',
+      'Yes. You can open any problem, write code in all 5 languages, and run sample test cases without an account. Sign in with GitHub or Google when you want to save submissions and track your Revision Deck.',
   },
 ];
 
 const TRUST_STATS = [
-  { icon: <Code2 className="w-5 h-5 text-amber-400" />, value: '600+', label: 'DSA Problems', sub: 'Arrays → Advanced DP' },
-  { icon: <Brain className="w-5 h-5 text-amber-300" />, value: '6', label: 'Guidance Tools', sub: 'Review · Hints · Tutor · Mock' },
+  { icon: <Code2 className="w-5 h-5 text-amber-400" />, value: '623', label: 'DSA Problems', sub: 'Arrays to Dynamic Programming' },
+  { icon: <Brain className="w-5 h-5 text-amber-300" />, value: '75', label: 'Visualizers', sub: 'Step-by-step algorithm scenes' },
   { icon: <Zap className="w-5 h-5 text-amber-400" />, value: '5', label: 'Languages', sub: 'Python · C++ · JS · Java · Go' },
-  { icon: <Trophy className="w-5 h-5 text-amber-300" />, value: '8', label: 'Company Preps', sub: 'FAANG + Uber + Flipkart' },
+  { icon: <Trophy className="w-5 h-5 text-amber-300" />, value: '8', label: 'Company Tracks', sub: 'Google, Meta, Amazon & more' },
   { icon: <BarChart3 className="w-5 h-5 text-amber-200" />, value: 'Elo', label: 'Rating System', sub: '800 – 3500 range' },
-  { icon: <Shield className="w-5 h-5 text-slate-300" />, value: 'CE', label: 'Judge0 Runner', sub: 'Hosted isolated execution' },
+  { icon: <Shield className="w-5 h-5 text-slate-300" />, value: 'Sandbox', label: 'Isolated Runner', sub: 'Time & memory bounded' },
 ];
 
 export const FaqAndTestimonials: React.FC = () => {
@@ -102,7 +102,7 @@ export const FaqAndTestimonials: React.FC = () => {
               </div>
               <div className="text-xl font-black text-white">{stat.value}</div>
               <div className="text-xs font-bold text-slate-300 leading-tight">{stat.label}</div>
-              <div className="text-[10px] text-slate-500 leading-tight">{stat.sub}</div>
+              <div className="text-[11px] text-slate-400 leading-tight">{stat.sub}</div>
             </motion.div>
           ))}
         </div>
@@ -143,7 +143,10 @@ export const FaqAndTestimonials: React.FC = () => {
                 }`}
               >
                 <button
+                  type="button"
                   onClick={() => toggleFaq(idx)}
+                  aria-expanded={isOpen}
+                  aria-controls={`faq-panel-${idx}`}
                   className="w-full px-6 py-4 flex items-center justify-between text-left"
                 >
                   <span className="text-sm sm:text-base font-bold text-slate-100 pr-4">
@@ -159,6 +162,7 @@ export const FaqAndTestimonials: React.FC = () => {
                 <AnimatePresence>
                   {isOpen && (
                     <motion.div
+                      id={`faq-panel-${idx}`}
                       initial={{ height: 0, opacity: 0 }}
                       animate={{ height: 'auto', opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}

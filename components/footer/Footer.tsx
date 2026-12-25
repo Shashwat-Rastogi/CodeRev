@@ -27,13 +27,12 @@ export const Footer: React.FC = () => {
           </Link>
 
           <p className="text-slate-400 leading-relaxed max-w-sm">
-            Competitive programming platform. Master DSA, run code in an isolated Judge0 environment, and prepare for technical interviews.
+            Structured coding practice. Identify your recurring mistakes, save them to your Revision Deck, and master technical interviews.
           </p>
 
-          {/* System Status Badge */}
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-950/60 border border-emerald-800/60 text-emerald-300 font-medium">
             <span className="w-2 h-2 rounded-full bg-emerald-400" />
-            <span>Judge0 Code Engine enabled</span>
+            <span>Sandboxed code runner active</span>
           </div>
         </div>
 
@@ -79,18 +78,18 @@ export const Footer: React.FC = () => {
               </Link>
             </li>
             <li>
-              <Link href="/problems" className="hover:text-amber-300 transition">
-                Judge0 Code Execution
+              <Link href="/revision" className="hover:text-amber-300 transition">
+                Revision Deck
+              </Link>
+            </li>
+            <li>
+              <Link href="/visualizer" className="hover:text-amber-300 transition">
+                Algorithm Visualizer
               </Link>
             </li>
             <li>
               <Link href="/problems" className="hover:text-amber-300 transition">
                 3-Level Progressive Hints
-              </Link>
-            </li>
-            <li>
-              <Link href="/admin" className="hover:text-amber-300 transition">
-                Admin Panel
               </Link>
             </li>
           </ul>
@@ -101,7 +100,7 @@ export const Footer: React.FC = () => {
           <h4 className="text-white font-bold text-sm tracking-tight">Community</h4>
           <div className="flex items-center gap-3">
             <a
-              href="https://github.com/sparsh101sparsh/CodeRev"
+              href="https://github.com/Shashwat-Rastogi/CodeRev"
               target="_blank"
               rel="noreferrer"
               aria-label="GitHub"
@@ -110,14 +109,13 @@ export const Footer: React.FC = () => {
               <Image src="/companies/github.svg" alt="" width={16} height={16} unoptimized className="w-4 h-4 invert opacity-90" aria-hidden="true" />
             </a>
           </div>
-          <p className="text-[11px] text-slate-500 pt-2">
+          <p className="text-[11px] text-slate-400 pt-2">
             CodeRev is built for candidate engineers and technical interview preparation.
           </p>
         </div>
       </div>
 
-      {/* Bottom Bar */}
-      <div className="max-w-7xl mx-auto pt-6 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-500">
+      <div className="max-w-7xl mx-auto pt-6 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-400">
         <div>
           © {new Date().getFullYear()} CodeRev. All rights reserved.
         </div>

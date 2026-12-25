@@ -66,7 +66,7 @@ export function WeeklyInsights() {
               Weekly Progress Insights
             </h3>
             <p className="text-xs text-slate-500">
-              Powered by FreeModel
+              AI Coach • Weekly Summary
             </p>
           </div>
         </div>

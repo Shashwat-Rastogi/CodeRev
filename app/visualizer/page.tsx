@@ -184,7 +184,7 @@ export default function VisualizerLibraryPage() {
               Questions
             </button>
             <div className="min-w-0">
-              <div className="retro-label mb-0.5 text-[11px]"><span>$ visualizer --catalog=75</span></div>
+              <div className="retro-label mb-0.5 text-[11px]"><span>Interactive Algorithm Visualizer</span></div>
               <h1 className="truncate font-mono text-xl sm:text-2xl font-medium tracking-normal phosphor-glow">Watch the algorithm think<span className="text-amber-400">_</span></h1>
             </div>
           </div>

@@ -55,7 +55,7 @@ export default function TermsPage() {
         <section className="space-y-3 bg-[#111115] border border-white/10 rounded-xl p-5 sm:p-6">
           <h2 className="text-lg font-semibold text-white">2. Sandbox Execution Constraints</h2>
           <p className="text-sm text-slate-300 leading-relaxed">
-            All code execution requests run inside ephemeral, resource-bounded Judge0 sandboxes.
+            All code execution requests run inside ephemeral, resource-bounded execution sandboxes.
             Submissions are strictly subject to per-problem CPU time limits, memory caps, and output
             size limits. Attempting to probe the host environment, spawn fork bombs, access restricted
             network resources, or intentionally exhaust sandbox capacity is prohibited and may result

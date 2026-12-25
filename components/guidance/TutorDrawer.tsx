@@ -178,7 +178,7 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
                 <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
                   {personality.name} Tutor
                   <span className="px-2 py-0.2 text-[9px] uppercase font-bold rounded bg-amber-400/10 text-amber-300 border border-amber-400/30">
-                    FreeModel
+                    AI Coach
                   </span>
                 </h3>
                 <p className="text-[11px] text-slate-400">Guiding step-by-step problem solving</p>

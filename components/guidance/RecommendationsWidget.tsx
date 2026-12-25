@@ -57,7 +57,7 @@ export const RecommendationsWidget: React.FC = () => {
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
               Today&apos;s Recommended DSA Practice
               <span className="px-2 py-0.2 text-[9px] uppercase font-bold rounded bg-amber-950 text-amber-400 border border-amber-800">
-                FreeModel
+                AI Coach
               </span>
             </h3>
             <p className="text-[11px] text-slate-400">Targeted selection based on your progress history</p>

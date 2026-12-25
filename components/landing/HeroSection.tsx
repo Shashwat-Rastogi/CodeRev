@@ -16,30 +16,30 @@ import {
 export const HeroSection: React.FC = () => {
   const stats = [
     {
-      label: 'DSA Problems',
-      value: '600+',
+      label: 'Curated Problems',
+      value: '623',
       sub: 'Arrays to Dynamic Programming',
       icon: <Code2 className="w-5 h-5 text-amber-200" />,
       color: 'border-amber-300/25',
     },
     {
-      label: 'Tech Companies',
+      label: 'Company Tracks',
       value: '8',
-      sub: 'Google, Meta, Amazon, Apple...',
+      sub: 'Google, Meta, Amazon, Apple & more',
       icon: <Building2 className="w-5 h-5 text-violet-300" />,
       color: 'border-violet-300/25',
     },
     {
-      label: 'Judge0 Execution',
-      value: 'CE',
-      sub: 'Isolated Sandbox Code Runner',
+      label: 'Visual Walkthroughs',
+      value: '75',
+      sub: 'Step-by-step algorithm scenes',
       icon: <Zap className="w-5 h-5 text-emerald-300" />,
       color: 'border-emerald-300/25',
     },
     {
-      label: 'Guided Practice',
-      value: 'Gemini + FreeModel',
-      sub: 'Gemini first, FreeModel API key fallback',
+      label: 'Spaced Revision',
+      value: '4-Type Loop',
+      sub: 'Edge Case, Complexity, Pattern, Logic',
       icon: <Bot className="w-5 h-5 text-sky-300" />,
       color: 'border-sky-300/25',
     },
@@ -47,7 +47,6 @@ export const HeroSection: React.FC = () => {
 
   return (
     <section className="relative pt-20 pb-16 px-4 sm:px-6 max-w-7xl mx-auto flex flex-col items-center text-center overflow-hidden">
-      {/* Feature Badge */}
       <motion.div
         initial={false}
         animate={{ opacity: 1, y: 0 }}
@@ -55,34 +54,31 @@ export const HeroSection: React.FC = () => {
         className="inline-flex max-w-full flex-wrap items-center justify-center gap-2 px-3 sm:px-4 py-2 rounded-lg bg-[#111115] border border-white/10 text-slate-300 text-xs font-semibold mb-8"
       >
         <Braces className="w-4 h-4 text-amber-200" />
-        <span>Focused Competitive Coding & Interview Platform</span>
+        <span>Mistake-Driven DSA & Interview Practice</span>
         <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
       </motion.div>
 
-      {/* Gradient Headline */}
       <motion.h1
         initial={false}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, delay: 0.1 }}
         className="text-4xl sm:text-6xl lg:text-7xl font-semibold tracking-tight text-white max-w-5xl leading-[1.1]"
       >
-        Master Coding & Crack Tech Interviews with{' '}
+        Don&apos;t just solve.{' '}
         <span className="text-amber-100 underline decoration-amber-300/25 underline-offset-8">
-          CodeRev
+          Stop repeating mistakes.
         </span>
       </motion.h1>
 
-      {/* Subheading */}
       <motion.p
         initial={false}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, delay: 0.2 }}
         className="mt-6 max-w-3xl text-base sm:text-xl text-slate-400 leading-relaxed font-normal"
       >
-        Solve curated Data Structures & Algorithms, execute code in 5 languages via Judge0, compete in Codeforces-style rated contests, and get instant code reviews & hints.
+        Run code in 5 languages without signing up. Every failed submission diagnoses whether you missed an edge case, complexity bound, pattern, or implementation detail—and schedules a spaced-repetition retry.
       </motion.p>
 
-      {/* CTA Action Buttons */}
       <motion.div
         initial={false}
         animate={{ opacity: 1, y: 0 }}
@@ -90,19 +86,11 @@ export const HeroSection: React.FC = () => {
         className="mt-8 flex flex-wrap items-center justify-center gap-4"
       >
         <Link
-          href="/problems"
-          className="group relative inline-flex items-center gap-2.5 px-5 py-2.5 rounded-lg bg-amber-200 hover:bg-amber-100 text-[#08080a] font-bold text-xs sm:text-sm transition-all hover:scale-[1.02] active:scale-[0.98]"
+          href="/problems/two-sum"
+          className="group relative inline-flex items-center gap-2.5 px-6 py-3 rounded-lg bg-amber-200 hover:bg-amber-100 text-[#08080a] font-bold text-sm transition-all hover:scale-[1.02] active:scale-[0.98]"
         >
-          <span>Explore Problems</span>
+          <span>Try a Problem Free</span>
           <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-        </Link>
-
-        <Link
-          href="/mock-interview"
-          className="inline-flex items-center gap-2.5 px-4 py-2 rounded-lg bg-[#111115] hover:bg-[#17171b] text-slate-200 border border-white/10 font-semibold text-xs transition-all hover:border-amber-300/30"
-        >
-          <Bot className="w-5 h-5 text-sky-300" />
-          <span>Try Mock Interview</span>
         </Link>
       </motion.div>
 
@@ -127,7 +115,7 @@ export const HeroSection: React.FC = () => {
             <div>
               <div className="text-2xl sm:text-3xl font-semibold text-white tracking-tight">{item.value}</div>
               <div className="text-xs font-bold text-slate-300 mt-1">{item.label}</div>
-              <div className="text-[11px] text-slate-500 mt-0.5">{item.sub}</div>
+              <div className="text-[11px] text-slate-400 mt-0.5">{item.sub}</div>
             </div>
           </motion.div>
         ))}

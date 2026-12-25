@@ -169,9 +169,20 @@ export default function MockInterviewPage() {
       if (res.ok) {
         const data = await res.json();
         setMessages((prev) => [...prev, { role: 'assistant', content: data.message }]);
+      } else {
+        const errData = await res.json().catch(() => null);
+        setActionError({
+          action: 'evaluate',
+          message: errData?.error || 'Could not send message. Please sign in or try again.',
+        });
       }
     } catch (err) {
-      if (!controller.signal.aborted) console.error('Error sending message:', err);
+      if (!controller.signal.aborted) {
+        setActionError({
+          action: 'evaluate',
+          message: err instanceof Error ? err.message : 'Unable to reach interview coach.',
+        });
+      }
     } finally {
       requestControllersRef.current.delete(controller);
       if (!controller.signal.aborted) setIsSending(false);
@@ -240,7 +251,7 @@ export default function MockInterviewPage() {
               <span>Senior Engineer Interview Suite</span>
             </div>
             <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
-              Simulate Live Tech Interviews with <span className="text-amber-300">FreeModel</span>
+              Simulate Live Tech Interviews with <span className="text-amber-300">AI Coach</span>
             </h1>
             <p className="text-sm text-slate-400 max-w-xl mx-auto leading-relaxed">
               Practice real-world coding & system design interviews under time constraints. Get instant feedback on communication, algorithm choice, and final code quality.

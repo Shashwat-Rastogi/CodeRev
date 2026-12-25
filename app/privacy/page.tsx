@@ -81,7 +81,7 @@ export default function PrivacyPage() {
           </p>
           <ul className="list-disc pl-5 space-y-1.5 text-sm text-slate-300 leading-relaxed">
             <li>
-              <span className="text-white font-medium">Judge0:</span> executes user-submitted code in
+              <span className="text-white font-medium">Code Execution Sandbox:</span> executes user-submitted code in
               isolated sandboxes and returns stdout, stderr, compilation output, and resource usage.
             </li>
             <li>
@@ -103,8 +103,7 @@ export default function PrivacyPage() {
         <section className="space-y-3 bg-[#111115] border border-white/10 rounded-xl p-5 sm:p-6">
           <h2 className="text-lg font-semibold text-white">4. Session Cookies</h2>
           <p className="text-sm text-slate-300 leading-relaxed">
-            CodeRev sets a single HTTP-only authentication cookie named{' '}
-            <code className="text-amber-300 text-xs">codeforge_session</code> containing a signed
+            CodeRev sets a single HTTP-only authentication cookie containing a signed
             session token with a 7-day expiration. It is marked <code className="text-xs">HttpOnly</code>{' '}
             and <code className="text-xs">SameSite=Lax</code> (plus <code className="text-xs">Secure</code>{' '}
             in production) and is used exclusively to keep you signed in. We do not use third-party

@@ -29,45 +29,50 @@ export const Navbar: React.FC = () => {
   const { user, logout } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const profileMenuRef = useRef<HTMLDivElement>(null);
-  const githubUrl = 'https://github.com/sparsh101sparsh/CodeRev';
+  const moreMenuRef = useRef<HTMLDivElement>(null);
+  const githubUrl = 'https://github.com/Shashwat-Rastogi/CodeRev';
 
   useEffect(() => {
     setIsMobileMenuOpen(false);
     setIsProfileMenuOpen(false);
+    setIsMoreMenuOpen(false);
   }, [pathname]);
 
   useEffect(() => {
-    if (!isMobileMenuOpen && !isProfileMenuOpen) return;
+    if (!isMobileMenuOpen && !isProfileMenuOpen && !isMoreMenuOpen) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setIsMobileMenuOpen(false);
         setIsProfileMenuOpen(false);
+        setIsMoreMenuOpen(false);
         menuButtonRef.current?.focus();
       }
     };
 
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isMobileMenuOpen, isProfileMenuOpen]);
+  }, [isMobileMenuOpen, isProfileMenuOpen, isMoreMenuOpen]);
 
   useEffect(() => {
-    if (!isProfileMenuOpen) return;
+    if (!isProfileMenuOpen && !isMoreMenuOpen) return;
 
     const handlePointerDown = (event: PointerEvent) => {
-      if (
-        profileMenuRef.current &&
-        !profileMenuRef.current.contains(event.target as Node)
-      ) {
+      const target = event.target as Node;
+      if (isProfileMenuOpen && profileMenuRef.current && !profileMenuRef.current.contains(target)) {
         setIsProfileMenuOpen(false);
+      }
+      if (isMoreMenuOpen && moreMenuRef.current && !moreMenuRef.current.contains(target)) {
+        setIsMoreMenuOpen(false);
       }
     };
 
     document.addEventListener('pointerdown', handlePointerDown);
     return () => document.removeEventListener('pointerdown', handlePointerDown);
-  }, [isProfileMenuOpen]);
+  }, [isProfileMenuOpen, isMoreMenuOpen]);
 
   // Hide main navbar inside problem detail view if it uses full screen workspace layout
   if (pathname.startsWith('/problems/') && pathname !== '/problems') {
@@ -76,16 +81,24 @@ export const Navbar: React.FC = () => {
 
   const navLinks = [
     { label: 'Problems', href: '/problems', icon: <Code2 className="h-4 w-4" aria-hidden="true" /> },
-    { label: 'Visualizer', href: '/visualizer', icon: <Sparkles className="h-4 w-4" aria-hidden="true" /> },
     { label: 'Revision Deck', href: '/revision', icon: <Brain className="h-4 w-4" aria-hidden="true" /> },
-    { label: 'AI Mock Interview', href: '/mock-interview', icon: <Bot className="h-4 w-4" aria-hidden="true" /> },
+    { label: 'Dashboard', href: '/dashboard', icon: <LayoutDashboard className="h-4 w-4" aria-hidden="true" /> },
+  ];
+
+  const secondaryLinks = [
+    { label: 'Visualizer', href: '/visualizer', icon: <Sparkles className="h-4 w-4" aria-hidden="true" /> },
     { label: 'Company Prep', href: '/company', icon: <Building2 className="h-4 w-4" aria-hidden="true" /> },
     { label: 'Contests', href: '/contests', icon: <Trophy className="h-4 w-4" aria-hidden="true" /> },
+    { label: 'Mock Interview', href: '/mock-interview', icon: <Bot className="h-4 w-4" aria-hidden="true" /> },
+    { label: 'Leaderboard', href: '/leaderboard', icon: <BarChart3 className="h-4 w-4" aria-hidden="true" /> },
   ];
 
   const profileLinks = [
     { label: 'Dashboard', href: '/dashboard', icon: <LayoutDashboard className="h-4 w-4" aria-hidden="true" /> },
     { label: 'Leaderboard', href: '/leaderboard', icon: <BarChart3 className="h-4 w-4" aria-hidden="true" /> },
+    ...(user?.role === 'ADMIN'
+      ? [{ label: 'Admin', href: '/admin', icon: <Sparkles className="h-4 w-4" aria-hidden="true" /> }]
+      : []),
   ];
 
   return (
@@ -103,7 +116,7 @@ export const Navbar: React.FC = () => {
         </Link>
 
         {/* Desktop Nav Links */}
-        <div className="hidden xl:flex items-center gap-1.5">
+        <div className="hidden lg:flex items-center gap-1.5">
           {navLinks.map((link) => {
             const isActive = pathname.startsWith(link.href);
             return (
@@ -121,6 +134,48 @@ export const Navbar: React.FC = () => {
               </Link>
             );
           })}
+          <div ref={moreMenuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setIsMoreMenuOpen((open) => !open)}
+              aria-expanded={isMoreMenuOpen}
+              aria-haspopup="menu"
+              className="liquid-nav-link flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-300/80 hover:text-white transition"
+            >
+              <span>Practice Modes</span>
+              <ChevronDown className={`h-3.5 w-3.5 transition ${isMoreMenuOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+            </button>
+            <AnimatePresence>
+              {isMoreMenuOpen && (
+                <motion.div
+                  role="menu"
+                  aria-label="Practice modes"
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.12 }}
+                  className="profile-menu absolute left-0 top-10 w-52 overflow-hidden rounded-lg border border-white/10 bg-[#101114] p-1.5 shadow-2xl"
+                >
+                  {secondaryLinks.map((link) => {
+                    const isActive = pathname.startsWith(link.href);
+                    return (
+                      <Link
+                        key={link.href}
+                        href={link.href}
+                        role="menuitem"
+                        className={`profile-menu-link flex items-center gap-2 rounded-md px-3 py-2 text-xs font-medium transition ${
+                          isActive ? 'bg-white/[0.08] text-white' : 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
+                        }`}
+                      >
+                        {link.icon}
+                        <span>{link.label}</span>
+                      </Link>
+                    );
+                  })}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
         </div>
       </div>
 
@@ -218,7 +273,7 @@ export const Navbar: React.FC = () => {
       </div>
 
       {/* Mobile Drawer Hamburger Button */}
-      <div className="flex xl:hidden items-center gap-2">
+      <div className="flex lg:hidden items-center gap-2">
         <button
           ref={menuButtonRef}
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
@@ -242,10 +297,10 @@ export const Navbar: React.FC = () => {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            className="liquid-mobile-menu absolute left-0 top-14 z-50 w-full space-y-4 px-4 py-4 shadow-2xl xl:hidden"
+            className="liquid-mobile-menu absolute left-0 top-14 z-50 w-full space-y-4 px-4 py-4 shadow-2xl lg:hidden"
           >
             <div className="space-y-1">
-              {navLinks.map((link) => {
+              {[...navLinks, ...secondaryLinks].map((link) => {
                 const isActive = pathname.startsWith(link.href);
                 return (
                   <Link

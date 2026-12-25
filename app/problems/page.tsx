@@ -17,6 +17,7 @@ import {
 import { Problem } from '@/lib/types';
 import { ProblemListSkeleton } from '@/components/ui/Skeletons';
 import { DifficultyBadge } from '@/components/ui/DifficultyBadge';
+import { useAuth } from '@/context/AuthContext';
 
 const TOPIC_OPTIONS = [
   'All Topics',
@@ -40,7 +41,9 @@ const TOPIC_OPTIONS = [
 ];
 
 export default function ProblemsPage() {
+  const { user } = useAuth();
   const [problems, setProblems] = useState<Problem[]>([]);
+  const [solvedIds, setSolvedIds] = useState<Set<string>>(new Set());
   const [total, setTotal] = useState<number>(0);
   const [page, setPage] = useState<number>(1);
   const [totalPages, setTotalPages] = useState<number>(1);
@@ -63,6 +66,25 @@ export default function ProblemsPage() {
       })
       .catch((err) => console.error(err));
   }, []);
+
+  useEffect(() => {
+    if (!user) {
+      setSolvedIds(new Set());
+      return;
+    }
+    fetch('/api/submissions?limit=200')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data?.submissions) return;
+        const accepted = new Set<string>(
+          (data.submissions as Array<{ problemId: string; status: string }>)
+            .filter((s) => s.status === 'Accepted')
+            .map((s) => s.problemId),
+        );
+        setSolvedIds(accepted);
+      })
+      .catch(() => undefined);
+  }, [user]);
 
   const fetchProblems = useCallback(async (signal?: AbortSignal) => {
     setIsLoading(true);
@@ -175,7 +197,7 @@ export default function ProblemsPage() {
                 {diff === 'VISUALIZED' ? (
                   <>
                     <Sparkles className="w-3 h-3 text-amber-300" />
-                    <span>Visualized (75)</span>
+                    <span>Visualized ({Object.keys(visualizerMap).length || 75})</span>
                   </>
                 ) : diff === 'ALL' ? (
                   'All'
@@ -300,7 +322,7 @@ export default function ProblemsPage() {
                 <tbody className="divide-y divide-slate-800/60">
                   {problems.length > 0 ? (
                     problems.map((prob) => {
-                      const isSolved = false; // Resolved via localStorage
+                      const isSolved = solvedIds.has(prob.id);
                       const hasVis = !!visualizerMap[prob.id];
 
                       return (
@@ -394,6 +416,8 @@ export default function ProblemsPage() {
             </div>
             <div className="flex items-center gap-2">
               <button
+                type="button"
+                aria-label="Previous page"
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page === 1}
                 className="p-2 rounded-lg bg-slate-900 border border-slate-800 hover:bg-slate-800 disabled:opacity-40 transition"
@@ -401,6 +425,8 @@ export default function ProblemsPage() {
                 <ChevronLeft className="w-4 h-4" />
               </button>
               <button
+                type="button"
+                aria-label="Next page"
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={page === totalPages}
                 className="p-2 rounded-lg bg-slate-900 border border-slate-800 hover:bg-slate-800 disabled:opacity-40 transition"

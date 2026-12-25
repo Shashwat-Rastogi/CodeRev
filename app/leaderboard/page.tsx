@@ -93,7 +93,7 @@ export default function LeaderboardPage() {
             </h1>
           </div>
           <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Top competitive programmers ranked by Codeforces-style contest rating & problem counts
+            Top competitive programmers ranked by CodeRev Elo contest rating &amp; problem counts
           </p>
         </div>
 

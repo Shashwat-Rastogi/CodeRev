@@ -148,13 +148,13 @@ export default function SystemDesignPage() {
               </h1>
             </div>
             <p className="text-xs text-slate-400 mt-1 max-w-2xl">
-              Architect real-world distributed systems and get instant Principal Engineer feedback powered by FreeModel.
+              Architect real-world distributed systems and get instant Principal Engineer feedback from our AI Coach.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 text-xs text-amber-300 bg-amber-950/60 border border-amber-700/60 px-3 py-1.5 rounded-lg self-start md:self-auto max-w-full">
             <Sparkles className="w-4 h-4 text-yellow-300 animate-pulse" />
-            <span>Guidance provider: FreeModel</span>
+            <span>AI System Design Coach</span>
           </div>
         </div>
       </div>

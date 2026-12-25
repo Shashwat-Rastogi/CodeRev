@@ -304,36 +304,37 @@ export default function RevisionPage() {
                         <pre className="text-[11px] text-amber-100/90 bg-[#08080a] border border-amber-400/20 rounded-lg p-2 whitespace-pre-wrap break-words max-h-24 overflow-auto">{currentCard.lastError}</pre>
                       )}
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
-                        <div className="bg-[#08080a] rounded-lg p-2 border border-white/5"><span className="block text-slate-500 uppercase text-[9px]">Input</span><span className="text-slate-200 break-words">{currentCard.lastFailedInput || 'Unavailable'}</span></div>
-                        <div className="bg-[#08080a] rounded-lg p-2 border border-white/5"><span className="block text-slate-500 uppercase text-[9px]">Expected</span><span className="text-amber-300 break-words">{currentCard.lastExpectedOutput || 'Unavailable'}</span></div>
-                        <div className="bg-[#08080a] rounded-lg p-2 border border-white/5"><span className="block text-slate-500 uppercase text-[9px]">Your output</span><span className="text-rose-300 break-words">{currentCard.lastActualOutput || 'No output'}</span></div>
+                        <div className="bg-[#08080a] rounded-lg p-2 border border-white/5"><span className="block text-slate-400 uppercase text-[9px]">Input</span><span className="text-slate-200 break-words">{currentCard.lastFailedInput || 'Unavailable'}</span></div>
+                        <div className="bg-[#08080a] rounded-lg p-2 border border-white/5"><span className="block text-slate-400 uppercase text-[9px]">Expected</span><span className="text-amber-300 break-words">{currentCard.lastExpectedOutput || 'Unavailable'}</span></div>
+                        <div className="bg-[#08080a] rounded-lg p-2 border border-white/5"><span className="block text-slate-400 uppercase text-[9px]">Your output</span><span className="text-rose-300 break-words">{currentCard.lastActualOutput || 'No output'}</span></div>
                       </div>
                     </div>
                   )}
 
                   <div className="grid grid-cols-2 gap-3 font-mono text-xs">
                     <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
-                      <span className="text-[10px] text-slate-500 uppercase block">Time Complexity</span>
+                      <span className="text-[10px] text-slate-400 uppercase block">Time Complexity</span>
                       <span className="text-amber-300 font-bold">{currentCard.timeComplexity || 'O(N)'}</span>
                     </div>
                     <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
-                      <span className="text-[10px] text-slate-500 uppercase block">Space Complexity</span>
+                      <span className="text-[10px] text-slate-400 uppercase block">Space Complexity</span>
                       <span className="text-slate-200 font-bold">{currentCard.spaceComplexity || 'O(1)'}</span>
                     </div>
                   </div>
                 </div>
-
-                <Link
-                  href={`/problems/${currentCard.problemId}`}
-                  onClick={(e) => e.stopPropagation()}
-                  className="w-full py-2 bg-[#08080a] hover:bg-[#18181d] border border-white/10 text-amber-400 text-xs font-bold rounded-lg text-center flex items-center justify-center gap-1.5 transition"
-                >
-                  <span>Re-Solve Problem Code Workspace</span>
-                  <ChevronRight className="w-4 h-4" />
-                </Link>
               </div>
             )}
           </motion.div>
+
+          {isFlipped && (
+            <Link
+              href={`/problems/${currentCard.problemId}`}
+              className="w-full py-2.5 bg-[#08080a] hover:bg-[#18181d] border border-white/10 text-amber-400 text-xs font-bold rounded-lg text-center flex items-center justify-center gap-1.5 transition"
+            >
+              <span>Re-Solve Problem Code Workspace</span>
+              <ChevronRight className="w-4 h-4" />
+            </Link>
+          )}
 
           {/* Self Rating Buttons (SM-2 Spaced Repetition) */}
           <div className="space-y-2">

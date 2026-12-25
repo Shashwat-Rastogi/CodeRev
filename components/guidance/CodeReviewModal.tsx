@@ -132,7 +132,7 @@ export const CodeReviewModal: React.FC<CodeReviewModalProps> = ({
               <h2 id="code-review-title" className="text-lg font-bold text-white tracking-tight flex items-center gap-2">
                 Deep Code Review
                 <span className="px-2 py-0.5 text-[10px] uppercase font-bold rounded-full bg-amber-950 text-amber-400 border border-amber-800">
-                  FreeModel
+                  AI Coach
                 </span>
               </h2>
               <p className="text-xs text-slate-400">Analysis for {problemTitle}</p>
