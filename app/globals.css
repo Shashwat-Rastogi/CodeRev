@@ -2,7 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-:root,
 html[data-theme='classic'] {
   --background: #08080a;
   --page-hero-bg: linear-gradient(180deg, rgba(14, 22, 28, 0.8) 0%, rgba(8, 8, 10, 0) 42%), #08080a;
@@ -40,6 +39,7 @@ html[data-theme='classic'] {
   --font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
 }
 
+:root,
 html[data-theme='amber'] {
   --background: #0f1117;
   --page-hero-bg: #0f1117;

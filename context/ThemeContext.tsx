@@ -19,16 +19,16 @@ const ThemeContext = createContext<ThemeContextValue>({
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<ThemeId>('classic');
+  const [theme, setThemeState] = useState<ThemeId>('amber');
 
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      const initial: ThemeId = saved === 'amber' ? 'amber' : 'classic';
+      const initial: ThemeId = saved === 'classic' ? 'classic' : 'amber';
       setThemeState(initial);
       document.documentElement.dataset.theme = initial;
     } catch {
-      document.documentElement.dataset.theme = 'classic';
+      document.documentElement.dataset.theme = 'amber';
     }
   }, []);
 

@@ -85,14 +85,14 @@ export default function RootLayout({
     <html
       lang="en"
       className={`dark ${lexend.variable} ${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable}`}
-      data-theme="classic"
+      data-theme="amber"
       data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('coderev-theme');document.documentElement.dataset.theme=t==='amber'?'amber':'classic';}catch(e){document.documentElement.dataset.theme='classic';}})();`,
+            __html: `(function(){try{var t=localStorage.getItem('coderev-theme');document.documentElement.dataset.theme=t==='classic'?'classic':'amber';}catch(e){document.documentElement.dataset.theme='amber';}})();`,
           }}
         />
       </head>
