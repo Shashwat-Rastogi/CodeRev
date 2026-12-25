@@ -9,6 +9,7 @@ import { outputsEquivalent } from '@/lib/output';
 import { syncAcceptedProgress } from '@/lib/progress';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import { logger } from '@/lib/logger';
+import { withIdempotency } from '@/lib/idempotency';
 
 export const dynamic = 'force-dynamic';
 
@@ -48,6 +49,7 @@ export async function POST(request: NextRequest) {
     }
     const activeUserId = session.userId;
 
+    return withIdempotency(request, `submissions:${activeUserId}`, async () => {
     // Fetch problem and all test cases
     const problem = await prisma.problem.findUnique({
       where: { id: problemId },
@@ -317,6 +319,7 @@ export async function POST(request: NextRequest) {
         expectedOutput: testCases.find((testCase) => testCase.id === result.testCaseId)?.isSample ? result.expectedOutput : '[hidden test case]',
       })),
       createdAt: submission.createdAt,
+    });
     });
   } catch (error: unknown) {
     logger.error('submissions.create_failed', { error });

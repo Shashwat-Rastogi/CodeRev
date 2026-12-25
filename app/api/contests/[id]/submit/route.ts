@@ -8,6 +8,7 @@ import { normalizeOutput } from '@/lib/output';
 import { syncAcceptedProgress } from '@/lib/progress';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import { logger } from '@/lib/logger';
+import { withIdempotency } from '@/lib/idempotency';
 
 export const dynamic = 'force-dynamic';
 
@@ -73,6 +74,8 @@ export async function POST(
     if (!contestProblem) {
       return NextResponse.json({ error: 'This problem is not part of the contest.' }, { status: 400 });
     }
+
+    return withIdempotency(request, `contest-submit:${contestId}:${session.userId}`, async () => {
 
     const previousAccepted = await prisma.submission.findFirst({
       where: {
@@ -223,6 +226,7 @@ export async function POST(
             error: failedTestCase.error,
           }
         : null,
+    });
     });
   } catch (error: unknown) {
     logger.error('contest_submit.failed', { error });
