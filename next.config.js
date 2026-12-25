@@ -2,6 +2,7 @@ const { withSentryConfig } = require('@sentry/nextjs/config');
 
 const nextConfig = {
   reactStrictMode: true,
+  allowedDevOrigins: ['127.0.0.1'],
   images: {
     remotePatterns: [{ protocol: 'https', hostname: 'api.dicebear.com' }],
   },

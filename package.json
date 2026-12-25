@@ -43,6 +43,7 @@
     "test:ui-content": "tsx scripts/test-ui-content.ts",
     "test:contest-submission": "tsx scripts/test-contest-submission.ts",
     "test:room-integrity": "tsx scripts/test-room-integrity.ts",
+    "test:e2e": "playwright test",
     "verify:quality": "npm run lint && npx tsc --noEmit && npm run build && npm audit --audit-level=high && npm run test:problem-statements && npm run verify:question-coverage && npm run verify:visualizers && npx tsx scripts/verify-frame-rendering.ts && npx tsx scripts/verify-visualizer-context.ts && npx tsx scripts/test-challenger-m4.ts && npm run test:visualizer-layout && npm run test:visualizer-catalog && npm run test:revision-learning && npm run test:company-surface && npm run test:contest-surface && npm run test:shared-surface && npm run test:ui-content && npm run test:input-boundaries && npm run test:provider-resilience && npm run test:gemini-failover && npm run test:execution-failover && npm run test:rate-limits && npm run test:interview-profiles && npm run test:contest-submission && npm run test:room-integrity && npx tsx scripts/test-public-boundaries.ts",
     "prisma:generate": "prisma generate",
     "prisma:push": "prisma db push",
@@ -77,6 +78,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^8.5.0",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^20.17.6",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
