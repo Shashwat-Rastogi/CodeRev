@@ -33,9 +33,9 @@ export function SolvedSummaryCards({ user, solved, accuracy, avgTime }: SolvedSu
   const totalSystemProblems = solved.totalEasy + solved.totalMedium + solved.totalHard;
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-px rounded-lg border border-white/10 overflow-hidden bg-white/10">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-px rounded-lg border theme-border overflow-hidden bg-white/10">
       {/* 1. Rating & Tier Badge Card */}
-      <div className="bg-[#101114] p-6 relative overflow-hidden">
+      <div className="theme-card p-6 relative overflow-hidden">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
             Contest Rating
@@ -62,7 +62,7 @@ export function SolvedSummaryCards({ user, solved, accuracy, avgTime }: SolvedSu
       </div>
 
       {/* 2. Total Solved Progress Card */}
-      <div className="bg-[#101114] p-6 relative overflow-hidden">
+      <div className="theme-card p-6 relative overflow-hidden">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
             Problems Solved

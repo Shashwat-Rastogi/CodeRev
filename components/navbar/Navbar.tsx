@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '@/context/AuthContext';
+import { useTheme } from '@/context/ThemeContext';
 import {
   BarChart3,
   Bot,
@@ -27,6 +28,7 @@ import {
 export const Navbar: React.FC = () => {
   const pathname = usePathname();
   const { user, logout } = useAuth();
+  const { theme, setTheme } = useTheme();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
@@ -154,7 +156,7 @@ export const Navbar: React.FC = () => {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
                   transition={{ duration: 0.12 }}
-                  className="profile-menu absolute left-0 top-10 w-52 overflow-hidden rounded-lg border border-white/10 bg-[#101114] p-1.5 shadow-2xl"
+                  className="profile-menu absolute left-0 top-10 w-52 overflow-hidden rounded-lg border theme-border theme-card p-1.5 shadow-2xl"
                 >
                   {secondaryLinks.map((link) => {
                     const isActive = pathname.startsWith(link.href);
@@ -211,8 +213,33 @@ export const Navbar: React.FC = () => {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
                   transition={{ duration: 0.12 }}
-                  className="profile-menu absolute right-0 top-12 w-56 overflow-hidden rounded-lg border border-white/10 bg-[#101114] p-1.5 shadow-2xl"
+                  className="profile-menu absolute right-0 top-12 w-56 overflow-hidden rounded-lg border theme-border theme-card p-1.5 shadow-2xl"
                 >
+                  <div className="mb-1.5 flex items-center justify-between gap-2 rounded-md border theme-border px-2.5 py-1.5">
+                    <span className="text-xs font-medium theme-muted">Theme</span>
+                    <div role="group" aria-label="UI Theme" className="inline-flex rounded-md border theme-border p-0.5 theme-page-bg">
+                      <button
+                        type="button"
+                        onClick={() => setTheme('classic')}
+                        aria-pressed={theme === 'classic'}
+                        className={`rounded px-2 py-0.5 text-[11px] font-medium transition ${
+                          theme === 'classic' ? 'theme-btn-primary' : 'theme-muted hover:theme-text'
+                        }`}
+                      >
+                        Classic
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setTheme('amber')}
+                        aria-pressed={theme === 'amber'}
+                        className={`rounded px-2 py-0.5 text-[11px] font-medium transition ${
+                          theme === 'amber' ? 'theme-btn-primary' : 'theme-muted hover:theme-text'
+                        }`}
+                      >
+                        Amber
+                      </button>
+                    </div>
+                  </div>
                   {profileLinks.map((link) => {
                     const isActive = pathname.startsWith(link.href);
                     return (
@@ -254,16 +281,38 @@ export const Navbar: React.FC = () => {
           </div>
         ) : (
           <div className="flex items-center gap-2">
+            <div role="group" aria-label="UI Theme" className="inline-flex items-center rounded-lg border theme-border p-0.5 theme-card">
+              <button
+                type="button"
+                onClick={() => setTheme('classic')}
+                aria-pressed={theme === 'classic'}
+                className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+                  theme === 'classic' ? 'theme-btn-primary' : 'theme-muted hover:theme-text'
+                }`}
+              >
+                Classic
+              </button>
+              <button
+                type="button"
+                onClick={() => setTheme('amber')}
+                aria-pressed={theme === 'amber'}
+                className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+                  theme === 'amber' ? 'theme-btn-primary' : 'theme-muted hover:theme-text'
+                }`}
+              >
+                Amber
+              </button>
+            </div>
             <Link
               href="/login"
-              className="liquid-action-button flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-100"
+              className="liquid-action-button flex items-center gap-1.5 px-3 py-2 text-xs font-medium theme-text"
             >
               <LogIn className="h-4 w-4" aria-hidden="true" />
               <span>Sign In</span>
             </Link>
             <Link
               href="/register"
-              className="liquid-primary-button flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-[#071012]"
+              className="liquid-primary-button flex items-center gap-1.5 px-4 py-2 text-xs font-medium"
             >
               <UserPlus className="h-4 w-4" aria-hidden="true" />
               <span>Sign Up</span>
@@ -321,6 +370,31 @@ export const Navbar: React.FC = () => {
             </div>
 
             <div className="pt-4 border-t border-slate-800 space-y-3">
+              <div className="mb-3 flex items-center justify-between rounded-lg border theme-border theme-card px-3 py-2">
+                <span className="text-xs font-medium theme-muted">Theme</span>
+                <div role="group" aria-label="Mobile UI Theme" className="inline-flex rounded-md border theme-border p-0.5 theme-page-bg">
+                  <button
+                    type="button"
+                    onClick={() => setTheme('classic')}
+                    aria-pressed={theme === 'classic'}
+                    className={`rounded px-2.5 py-1 text-xs font-medium transition ${
+                      theme === 'classic' ? 'theme-btn-primary' : 'theme-muted'
+                    }`}
+                  >
+                    Classic
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTheme('amber')}
+                    aria-pressed={theme === 'amber'}
+                    className={`rounded px-2.5 py-1 text-xs font-medium transition ${
+                      theme === 'amber' ? 'theme-btn-primary' : 'theme-muted'
+                    }`}
+                  >
+                    Amber
+                  </button>
+                </div>
+              </div>
               {user ? (
                 <div className="space-y-1">
                   <div className="flex items-center gap-3 px-3 py-2">
@@ -387,7 +461,7 @@ export const Navbar: React.FC = () => {
                   <Link
                     href="/register"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="liquid-primary-button flex items-center justify-center gap-2 py-2.5 text-xs font-medium text-[#071012]"
+                    className="liquid-primary-button flex items-center justify-center gap-2 py-2.5 text-xs font-medium"
                   >
                     <UserPlus className="h-4 w-4" aria-hidden="true" />
                     <span>Sign Up</span>

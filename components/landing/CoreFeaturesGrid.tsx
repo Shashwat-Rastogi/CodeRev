@@ -20,10 +20,10 @@ export const CoreFeaturesGrid: React.FC = () => {
     {
       title: 'Sandboxed 5-Language Runner',
       desc: 'Execute C++, Python, JavaScript, Java, and Go in isolated sandboxes with real test case verdicts and custom input support.',
-      icon: <Terminal className="w-6 h-6 text-amber-200" />,
+      icon: <Terminal className="w-6 h-6 theme-accent-text" />,
       badge: '5 Languages',
       link: '/problems',
-      color: 'hover:border-amber-300/35',
+      color: 'theme-border',
     },
     {
       title: 'Mistake Diagnosis & Revision Deck',
@@ -70,14 +70,14 @@ export const CoreFeaturesGrid: React.FC = () => {
   return (
     <section className="py-16 px-6 max-w-7xl mx-auto space-y-12">
       <div className="text-center space-y-3">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-[#111115] border border-white/10 text-slate-300 text-xs font-semibold">
-          <Zap className="w-3.5 h-3.5 text-amber-200" />
-          <span>Complete Competitive Engineering Suite</span>
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg theme-card border theme-border theme-muted text-xs font-semibold">
+          <Zap className="w-3.5 h-3.5 theme-accent-text" />
+          <span className="theme-text">Complete Competitive Engineering Suite</span>
         </div>
-        <h2 className="text-3xl sm:text-5xl font-semibold text-white tracking-tight">
+        <h2 className="text-3xl sm:text-5xl font-semibold theme-text tracking-tight">
           Everything You Need to Master DSA
         </h2>
-        <p className="text-sm sm:text-base text-slate-400 max-w-2xl mx-auto">
+        <p className="text-sm sm:text-base theme-muted max-w-2xl mx-auto">
           Built for software engineers, competitive programmers, and tech interview candidates seeking a high-performance practice platform.
         </p>
       </div>
@@ -92,20 +92,20 @@ export const CoreFeaturesGrid: React.FC = () => {
             viewport={{ once: true }}
             transition={{ duration: 0.5, delay: idx * 0.08 }}
             whileHover={{ y: -5 }}
-            className={`p-6 rounded-lg bg-[#101114]/65 border border-white/10 transition-all duration-300 flex flex-col justify-between group ${item.color}`}
+            className={`p-6 rounded-lg theme-card border transition-all duration-300 flex flex-col justify-between group ${item.color}`}
           >
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <div className="p-3 rounded-lg bg-slate-950/70 border border-white/10 group-hover:scale-110 transition-transform">
+                <div className="p-3 rounded-lg theme-page-bg border theme-border group-hover:scale-110 transition-transform">
                   {item.icon}
                 </div>
-                <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-950/80 text-slate-300 border border-slate-800">
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-bold theme-page-bg theme-muted border theme-border">
                   {item.badge}
                 </span>
               </div>
 
               <div>
-                <h3 className="text-lg font-semibold text-white tracking-tight group-hover:text-amber-100 transition-colors">
+                <h3 className="text-lg font-semibold theme-text tracking-tight transition-colors">
                   {item.title}
                 </h3>
                 <p className="mt-2 text-xs sm:text-sm text-slate-400 leading-relaxed">

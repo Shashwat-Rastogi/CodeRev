@@ -101,14 +101,14 @@ export const MonacoPreviewDemo: React.FC = () => {
   return (
     <section className="py-12 px-4 sm:px-6 max-w-6xl mx-auto">
       <div className="text-center mb-8">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-950/60 border border-amber-800/50 text-amber-300 text-xs font-semibold mb-3">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full theme-accent-badge text-xs font-semibold mb-3">
           <Terminal className="w-3.5 h-3.5" />
           <span>Live Product Demo</span>
         </div>
-        <h2 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
+        <h2 className="text-2xl sm:text-4xl font-extrabold theme-text tracking-tight">
           Run Real Code &amp; Catch Mistakes Early
         </h2>
-        <p className="text-sm sm:text-base text-slate-400 max-w-2xl mx-auto mt-2">
+        <p className="text-sm sm:text-base theme-muted max-w-2xl mx-auto mt-2">
           Execute this sample in our live sandbox and inspect how failed attempts flow into your Revision Deck.
         </p>
       </div>
@@ -119,9 +119,9 @@ export const MonacoPreviewDemo: React.FC = () => {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
         transition={{ duration: 0.6 }}
-        className="rounded-2xl border border-slate-800 bg-slate-950/90 backdrop-blur-xl shadow-2xl overflow-hidden"
+        className="rounded-2xl border theme-border theme-page-bg shadow-2xl overflow-hidden"
       >
-        <div className="px-3 sm:px-5 py-3.5 bg-slate-900/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <div className="px-3 sm:px-5 py-3.5 theme-card border-b theme-border flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
             <div className="flex gap-1.5 shrink-0">
               <span className="w-3 h-3 rounded-full bg-rose-500/80 inline-block" />
@@ -131,15 +131,15 @@ export const MonacoPreviewDemo: React.FC = () => {
 
             <div className="hidden sm:block h-4 w-px bg-slate-800" />
 
-            <div className="flex flex-wrap gap-1 bg-slate-950 p-1 rounded-lg border border-slate-800 text-xs font-semibold max-w-full">
+            <div className="flex flex-wrap gap-1 theme-page-bg p-1 rounded-lg border theme-border text-xs font-semibold max-w-full">
               {(['python', 'cpp', 'javascript'] as const).map((l) => (
                 <button
                   key={l}
                   onClick={() => setLang(l)}
                   className={`px-2.5 sm:px-3 py-1 rounded-md transition ${
                     lang === l
-                      ? 'bg-slate-800 text-amber-400 border border-slate-700 shadow-sm'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'theme-card-elevated theme-accent-text border theme-border shadow-sm'
+                      : 'theme-muted hover:theme-text'
                   }`}
                 >
                   {l === 'cpp' ? 'C++' : l.charAt(0).toUpperCase() + l.slice(1)}
@@ -149,13 +149,13 @@ export const MonacoPreviewDemo: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 max-w-full">
-            <div className="flex flex-wrap bg-slate-950 p-1 rounded-lg border border-slate-800 text-xs font-semibold max-w-full">
+            <div className="flex flex-wrap theme-page-bg p-1 rounded-lg border theme-border text-xs font-semibold max-w-full">
               <button
                 onClick={() => setActiveTab('code')}
                 className={`px-2.5 sm:px-3 py-1 rounded-md flex items-center gap-1.5 transition ${
                   activeTab === 'code'
-                    ? 'bg-amber-950/80 text-amber-300 border border-amber-800/60'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'theme-accent-badge'
+                    : 'theme-muted hover:theme-text'
                 }`}
               >
                 <Code2 className="w-3.5 h-3.5 shrink-0" />
@@ -165,11 +165,11 @@ export const MonacoPreviewDemo: React.FC = () => {
                 onClick={() => setActiveTab('review')}
                 className={`px-2.5 sm:px-3 py-1 rounded-md flex items-center gap-1.5 transition ${
                   activeTab === 'review'
-                    ? 'bg-amber-950/80 text-amber-300 border border-amber-800/60'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'theme-accent-badge'
+                    : 'theme-muted hover:theme-text'
                 }`}
               >
-                <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <Sparkles className="w-3.5 h-3.5 theme-accent-text shrink-0" />
                 <span>Code Review</span>
               </button>
             </div>
@@ -177,12 +177,12 @@ export const MonacoPreviewDemo: React.FC = () => {
             <button
               onClick={handleRun}
               disabled={isExecuting}
-              className="px-3.5 sm:px-4 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs shadow-md shadow-amber-950/50 flex items-center gap-1.5 transition"
+              className="px-3.5 sm:px-4 py-1.5 rounded-lg theme-btn-primary font-bold text-xs flex items-center gap-1.5 transition"
             >
               {isExecuting ? (
                 <Cpu className="w-3.5 h-3.5 animate-spin" />
               ) : (
-                <Play className="w-3.5 h-3.5 fill-slate-950" />
+                <Play className="w-3.5 h-3.5 fill-current" />
               )}
               <span>{isExecuting ? 'Executing...' : 'Run Code'}</span>
             </button>
@@ -200,7 +200,7 @@ export const MonacoPreviewDemo: React.FC = () => {
                 transition={{ duration: 0.2 }}
                 className="space-y-4 font-mono text-xs sm:text-sm leading-relaxed"
               >
-                <div className="p-4 rounded-xl bg-slate-900/90 border border-slate-800 overflow-x-auto text-slate-200">
+                <div className="p-4 rounded-xl theme-card border theme-border overflow-x-auto theme-text">
                   <pre>{SAMPLE_CODES[lang]}</pre>
                 </div>
 

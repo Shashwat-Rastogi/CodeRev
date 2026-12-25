@@ -9,11 +9,7 @@ import { FaqAndTestimonials } from '@/components/landing/FaqAndTestimonials';
 export default function Home() {
   return (
     <div
-      className="min-h-screen text-slate-100 overflow-x-hidden relative"
-      style={{
-        background:
-          'linear-gradient(180deg, rgba(14,22,28,0.8) 0%, rgba(8,8,10,0) 42%), #08080a',
-      }}
+      className="min-h-screen theme-hero-bg overflow-x-hidden relative"
     >
       {/* 1. Hero Section */}
       <HeroSection />

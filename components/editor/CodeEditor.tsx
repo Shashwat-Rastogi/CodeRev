@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useRef } from 'react';
-import Editor, { OnMount } from '@monaco-editor/react';
+import Editor, { BeforeMount, OnMount } from '@monaco-editor/react';
+import { useTheme } from '@/context/ThemeContext';
 
 interface CodeEditorProps {
   language: string;
@@ -32,6 +33,31 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   readOnly = false,
 }) => {
   const editorRef = useRef<Parameters<OnMount>[0] | null>(null);
+  const { theme } = useTheme();
+
+  const handleBeforeMount: BeforeMount = (monaco) => {
+    monaco.editor.defineTheme('coderev-amber', {
+      base: 'vs-dark',
+      inherit: true,
+      rules: [
+        { token: 'keyword', foreground: 'F5B83D', fontStyle: 'bold' },
+        { token: 'string', foreground: '3FCF8E' },
+        { token: 'number', foreground: 'F5B83D' },
+        { token: 'comment', foreground: '6F778C', fontStyle: 'italic' },
+        { token: 'type', foreground: 'E8EAF0' },
+      ],
+      colors: {
+        'editor.background': '#0F1117',
+        'editor.foreground': '#E8EAF0',
+        'editor.lineHighlightBackground': '#181B24',
+        'editorCursor.foreground': '#F5B83D',
+        'editor.selectionBackground': '#F5B83D33',
+        'editorLineNumber.foreground': '#565E73',
+        'editorLineNumber.activeForeground': '#F5B83D',
+        'editorGutter.background': '#0F1117',
+      },
+    });
+  };
 
   const handleEditorDidMount: OnMount = (editor, monaco) => {
     editorRef.current = editor;
@@ -53,18 +79,22 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   const monacoLanguage = MONACO_LANG_MAP[language.toLowerCase()] || 'python';
 
   return (
-    <div className="w-full h-full min-h-[350px] relative rounded-lg overflow-hidden border border-slate-800 bg-[#1e1e1e]">
+    <div className="w-full h-full min-h-[350px] relative rounded-lg overflow-hidden border theme-border theme-page-bg">
       <Editor
         height="100%"
         width="100%"
         language={monacoLanguage}
-        theme="vs-dark"
+        theme={theme === 'amber' ? 'coderev-amber' : 'vs-dark'}
+        beforeMount={handleBeforeMount}
         value={value}
         onChange={(val) => onChange(val || '')}
         onMount={handleEditorDidMount}
         options={{
           fontSize: 14,
-          fontFamily: "'SFMono-Regular', Consolas, 'Liberation Mono', monospace",
+          fontFamily:
+            theme === 'amber'
+              ? "'JetBrains Mono', monospace"
+              : "'SFMono-Regular', Consolas, 'Liberation Mono', monospace",
           minimap: { enabled: false },
           scrollBeyondLastLine: false,
           automaticLayout: true,

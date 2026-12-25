@@ -339,11 +339,11 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
   };
 
   return (
-    <div ref={workspaceRef} className="flex flex-col h-full w-full bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-2xl">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 bg-slate-950/80 border-b border-slate-800 backdrop-blur-sm">
+    <div ref={workspaceRef} className="flex flex-col h-full w-full theme-card border theme-border rounded-xl overflow-hidden shadow-2xl">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 theme-page-bg border-b theme-border">
         <div className="flex items-center gap-2 sm:gap-3">
-          <div className="flex items-center gap-1.5 text-slate-400 text-xs font-semibold">
-            <Code2 className="w-4 h-4 text-amber-300" />
+          <div className="flex items-center gap-1.5 theme-muted text-xs font-semibold">
+            <Code2 className="w-4 h-4 theme-accent-text" />
             <span className="hidden sm:inline">Language:</span>
           </div>
           <select
@@ -395,12 +395,12 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
           <button
             onClick={handleSubmitCode}
             disabled={isRunning || isSubmitting}
-            className="px-4 sm:px-5 py-2 sm:py-2.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#08080a] font-bold text-xs sm:text-sm shadow-lg shadow-amber-400/10 transition-all flex items-center gap-1.5 disabled:opacity-50"
+            className="px-4 sm:px-5 py-2 sm:py-2.5 rounded-lg theme-btn-primary font-bold text-xs sm:text-sm transition-all flex items-center gap-1.5 disabled:opacity-50"
           >
             {isSubmitting ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
             ) : (
-              <Send className="w-3.5 h-3.5 fill-slate-950" />
+              <Send className="w-3.5 h-3.5 fill-current" />
             )}
             <span>Submit</span>
           </button>
@@ -457,17 +457,17 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
 
       {/* Bottom Panel (Test Cases & Results) */}
       <div
-        className="flex shrink-0 flex-col bg-slate-950"
+        className="flex shrink-0 flex-col theme-page-bg"
         style={{ height: `${bottomPanelHeight}px` }}
       >
-        <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-slate-900/60 border-b border-slate-800/80 overflow-x-auto">
+        <div className="flex items-center justify-between gap-2 px-3 py-1.5 theme-card border-b theme-border overflow-x-auto">
           <div className="flex items-center gap-1 shrink-0">
             <button
               onClick={() => setActiveTab('testcases')}
               className={`px-3 py-1 text-xs font-medium rounded-md transition flex items-center gap-1.5 ${
                 activeTab === 'testcases'
-                  ? 'bg-[#17171b] text-amber-300 border border-amber-400/40'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'theme-accent-badge'
+                  : 'theme-muted hover:theme-text'
               }`}
             >
               <Terminal className="w-3.5 h-3.5" />
@@ -478,13 +478,13 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
               onClick={() => setActiveTab('custom')}
               className={`px-3 py-1 text-xs font-medium rounded-md transition flex items-center gap-1.5 ${
                 activeTab === 'custom'
-                  ? 'bg-[#17171b] text-amber-300 border border-amber-400/40'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'theme-accent-badge'
+                  : 'theme-muted hover:theme-text'
               }`}
             >
               <span>Custom Input</span>
               {useCustomInput && (
-                <span className="w-2 h-2 rounded-full bg-amber-400"></span>
+                <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
               )}
             </button>
 
@@ -492,8 +492,8 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
               onClick={() => setActiveTab('results')}
               className={`px-3 py-1 text-xs font-medium rounded-md transition flex items-center gap-1.5 ${
                 activeTab === 'results'
-                  ? 'bg-[#17171b] text-amber-300 border border-amber-400/40'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'theme-accent-badge'
+                  : 'theme-muted hover:theme-text'
               }`}
             >
               <span>Test Results</span>

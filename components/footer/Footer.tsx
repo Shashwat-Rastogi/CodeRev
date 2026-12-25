@@ -15,13 +15,13 @@ export const Footer: React.FC = () => {
   }
 
   return (
-    <footer className="w-full bg-[#0a0a0d] border-t border-white/10 text-slate-400 text-xs py-12 px-6 font-sans relative z-10">
+    <footer className="w-full theme-page-bg border-t theme-border theme-muted text-xs py-12 px-6 font-sans relative z-10">
       <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-5 gap-8 mb-12">
         {/* Brand Column */}
         <div className="md:col-span-2 space-y-4">
-          <Link href="/" className="flex items-center gap-2 text-white font-black text-lg tracking-tight">
-            <div className="p-1.5 rounded-lg bg-amber-400 text-[#08080a] shadow-md shadow-amber-400/10">
-              <Code2 className="w-5 h-5 fill-slate-950" />
+          <Link href="/" className="flex items-center gap-2 theme-text font-black text-lg tracking-tight">
+            <div className="p-1.5 rounded-lg theme-btn-primary">
+              <Code2 className="w-5 h-5 fill-current" />
             </div>
             <span>CodeRev</span>
           </Link>

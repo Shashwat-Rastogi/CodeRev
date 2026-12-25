@@ -227,17 +227,17 @@ export default function ProblemDetailPage() {
 
       <div
         ref={workspaceRef}
-        className="problem-workspace-split flex-1 lg:overflow-hidden bg-slate-950"
+        className="problem-workspace-split flex-1 lg:overflow-hidden theme-page-bg"
         style={{ '--problem-left': `${leftPanelWidth}%` } as React.CSSProperties}
       >
-        <div className="flex flex-col lg:h-full bg-slate-900/40 lg:overflow-hidden min-w-0">
-          <div className="flex items-center gap-1 p-2 bg-slate-950 border-b border-slate-800 shrink-0 overflow-x-auto">
+        <div className="flex flex-col lg:h-full theme-card lg:overflow-hidden min-w-0">
+          <div className="flex items-center gap-1 p-2 theme-page-bg border-b theme-border shrink-0 overflow-x-auto">
             <button
               onClick={() => setActiveLeftTab('description')}
               className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition ${
                 activeLeftTab === 'description'
-                  ? 'bg-[#17171b] text-amber-300 border border-amber-400/40'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'theme-accent-badge'
+                  : 'theme-muted hover:theme-text'
               }`}
             >
               <BookOpen className="w-3.5 h-3.5" />
@@ -248,8 +248,8 @@ export default function ProblemDetailPage() {
               onClick={() => setActiveLeftTab('hints')}
               className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition ${
                 activeLeftTab === 'hints'
-                  ? 'bg-[#17171b] text-amber-300 border border-amber-400/40'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'theme-accent-badge'
+                  : 'theme-muted hover:theme-text'
               }`}
             >
               <HelpCircle className="w-3.5 h-3.5" />
@@ -260,8 +260,8 @@ export default function ProblemDetailPage() {
               onClick={() => setActiveLeftTab('submissions')}
               className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition ${
                 activeLeftTab === 'submissions'
-                  ? 'bg-[#17171b] text-amber-300 border border-amber-400/40'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'theme-accent-badge'
+                  : 'theme-muted hover:theme-text'
               }`}
             >
               <History className="w-3.5 h-3.5" />
@@ -272,8 +272,8 @@ export default function ProblemDetailPage() {
               onClick={() => setActiveLeftTab('editorial')}
               className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition ${
                 activeLeftTab === 'editorial'
-                  ? 'bg-[#17171b] text-amber-300 border border-amber-400/40'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'theme-accent-badge'
+                  : 'theme-muted hover:theme-text'
               }`}
             >
               <FileText className="w-3.5 h-3.5" />
@@ -284,11 +284,11 @@ export default function ProblemDetailPage() {
               onClick={() => setActiveLeftTab('visualizer')}
               className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition ${
                 activeLeftTab === 'visualizer'
-                  ? 'text-amber-300 border-b-2 border-amber-400 bg-amber-400/5'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'theme-accent-badge'
+                  : 'theme-muted hover:theme-text'
               }`}
             >
-              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+              <Sparkles className="w-3.5 h-3.5 theme-accent-text" />
               <span>Visualizer</span>
             </button>
           </div>

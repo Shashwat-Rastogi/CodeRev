@@ -1,16 +1,35 @@
 import type { Metadata } from 'next';
-import { Lexend } from 'next/font/google';
+import { Inter, JetBrains_Mono, Lexend, Space_Grotesk } from 'next/font/google';
 import { MotionConfig } from 'framer-motion';
 import './globals.css';
 import { ToastProvider } from '@/components/ui/Toast';
 import { AuthProvider } from '@/context/AuthContext';
+import { ThemeProvider } from '@/context/ThemeContext';
 import Navbar from '@/components/navbar/Navbar';
 import Footer from '@/components/footer/Footer';
 
 const lexend = Lexend({
   subsets: ['latin'],
   display: 'swap',
+  variable: '--font-lexend',
+});
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-space-grotesk',
+});
+
+const inter = Inter({
+  subsets: ['latin'],
+  display: 'swap',
   variable: '--font-inter',
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-jetbrains-mono',
 });
 
 function resolveMetadataBase(): URL {
@@ -63,21 +82,36 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark" data-scroll-behavior="smooth">
+    <html
+      lang="en"
+      className={`dark ${lexend.variable} ${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable}`}
+      data-theme="classic"
+      data-scroll-behavior="smooth"
+      suppressHydrationWarning
+    >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem('coderev-theme');document.documentElement.dataset.theme=t==='amber'?'amber':'classic';}catch(e){document.documentElement.dataset.theme='classic';}})();`,
+          }}
+        />
+      </head>
       <body
-        className={`${lexend.variable} bg-[#08080a] text-stone-100 min-h-screen antialiased flex flex-col font-sans`}
+        className="min-h-screen antialiased flex flex-col font-sans"
       >
-        <AuthProvider>
-          <MotionConfig reducedMotion="user">
-            <ToastProvider>
-              <div className="flex flex-col min-h-screen">
-                <Navbar />
-                <main className="flex-1">{children}</main>
-                <Footer />
-              </div>
-            </ToastProvider>
-          </MotionConfig>
-        </AuthProvider>
+        <ThemeProvider>
+          <AuthProvider>
+            <MotionConfig reducedMotion="user">
+              <ToastProvider>
+                <div className="flex flex-col min-h-screen">
+                  <Navbar />
+                  <main className="flex-1">{children}</main>
+                  <Footer />
+                </div>
+              </ToastProvider>
+            </MotionConfig>
+          </AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   );
