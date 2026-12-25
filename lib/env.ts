@@ -58,6 +58,7 @@ export function validateStartupEnv(options?: {
 
   const resendKey = env.RESEND_API_KEY?.trim() || '';
   const resendFrom = env.RESEND_FROM_EMAIL?.trim() || '';
+  const isVercelPreview = env.VERCEL_ENV === 'preview';
   if (strict) {
     if (!resendKey) {
       errors.push('RESEND_API_KEY is required in production.');
@@ -65,7 +66,7 @@ export function validateStartupEnv(options?: {
     if (
       !resendFrom ||
       resendFrom.includes('yourdomain.com') ||
-      resendFrom.toLowerCase().includes('onboarding@resend.dev')
+      (!isVercelPreview && resendFrom.toLowerCase().includes('onboarding@resend.dev'))
     ) {
       errors.push('RESEND_FROM_EMAIL must use a verified sender domain in production.');
     }
