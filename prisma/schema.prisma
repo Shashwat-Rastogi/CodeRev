@@ -221,6 +221,7 @@ model RevisionCard {
   lastFailedInput    String?
   lastExpectedOutput String?
   lastActualOutput   String?
+  notes              String?
   learnedAt          DateTime?
   createdAt          DateTime  @default(now())
 

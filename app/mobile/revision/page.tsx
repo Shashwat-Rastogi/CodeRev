@@ -26,6 +26,11 @@ const EMPTY_STATS: RevisionDeckStats = {
 };
 
 const QUALITY_COPY: Record<RevisionQuality, { label: string; helper: string; className: string }> = {
+  AGAIN: {
+    label: 'Again',
+    helper: 'Reset & retry',
+    className: 'bg-rose-600 text-white active:bg-rose-500',
+  },
   HARD: {
     label: 'Hard',
     helper: 'Review tomorrow',

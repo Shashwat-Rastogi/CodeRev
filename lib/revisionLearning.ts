@@ -10,20 +10,27 @@ export interface FailureSnapshot {
 
 export type MistakeCategory = 'Edge Case' | 'Complexity' | 'Wrong Pattern' | 'Implementation';
 
+export type DiagnosisConfidence = 'CONFIRMED' | 'LIKELY' | 'INSUFFICIENT_EVIDENCE';
+
 export interface RevisionLearning {
   failureType: ExecutionVerdict;
   mistakeCategory: MistakeCategory;
+  confidence: DiagnosisConfidence;
   pattern: string;
   keyTakeaway: string;
   error: string | null;
   stuckPoint: string;
+  evidence: string;
 }
 
 export interface RevisionDeckLearningResult {
   failureCount: number;
   failureType: ExecutionVerdict;
   mistakeCategory: MistakeCategory;
+  confidence: DiagnosisConfidence;
   pattern: string;
+  stuckPoint: string;
+  evidence: string;
 }
 
 function compact(value: string | undefined, max = 500): string | null {
@@ -111,6 +118,27 @@ export function classifyMistakeCategory(
   return 'Wrong Pattern';
 }
 
+export function classifyDiagnosisConfidence(
+  verdict: ExecutionVerdict,
+  failedTestCase: FailureSnapshot | null,
+  passedCount = 0,
+): DiagnosisConfidence {
+  if (
+    verdict === 'Compilation Error' ||
+    verdict === 'TLE' ||
+    verdict === 'Time Limit Exceeded' ||
+    verdict === 'MLE' ||
+    verdict === 'Memory Limit Exceeded' ||
+    (verdict === 'Runtime Error' && Boolean(compact(failedTestCase?.error)))
+  ) {
+    return 'CONFIRMED';
+  }
+  if (passedCount > 0 || Boolean(compact(failedTestCase?.expectedOutput))) {
+    return 'LIKELY';
+  }
+  return 'INSUFFICIENT_EVIDENCE';
+}
+
 export function buildRevisionLearning(
   verdict: ExecutionVerdict,
   topicTags: string,
@@ -136,14 +164,23 @@ export function buildRevisionLearning(
 
   const stuckPoint = inferStuckPoint(verdict, failedTestCase);
   const mistakeCategory = classifyMistakeCategory(verdict, failedTestCase, passedCount);
+  const confidence = classifyDiagnosisConfidence(verdict, failedTestCase, passedCount);
+  const evidenceParts = [
+    failedTestCase?.input ? `Input: ${compact(failedTestCase.input, 120)}` : null,
+    failedTestCase?.expectedOutput ? `Expected: ${compact(failedTestCase.expectedOutput, 120)}` : null,
+    failedTestCase?.actualOutput ? `Actual: ${compact(failedTestCase.actualOutput, 120)}` : null,
+    failedTestCase?.error ? `Error: ${compact(failedTestCase.error, 160)}` : null,
+  ].filter(Boolean);
 
   return {
     failureType: verdict,
     mistakeCategory,
+    confidence,
     pattern: parsedTopics[0] || 'General DSA',
     keyTakeaway: `[${mistakeCategory}] ${keyTakeawayByVerdict[verdict] || 'Use the failing test case to isolate the broken assumption, then re-solve the problem from its core invariant.'} Latest stuck point: ${stuckPoint}`,
     error: compact(failedTestCase?.error),
     stuckPoint,
+    evidence: evidenceParts.join(' | ') || 'No failing test output captured.',
   };
 }
 
@@ -212,7 +249,10 @@ export async function learnFromFailedAttempt({
     failureCount: learnedCard.failureCount,
     failureType: revision.failureType,
     mistakeCategory: revision.mistakeCategory,
+    confidence: revision.confidence,
     pattern: revision.pattern,
+    stuckPoint: revision.stuckPoint,
+    evidence: revision.evidence,
   };
 }
 

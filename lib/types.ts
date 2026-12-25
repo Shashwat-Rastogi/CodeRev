@@ -80,6 +80,9 @@ export interface ExecuteApiResponse {
     failureCount: number;
     failureType: ExecutionVerdict;
     mistakeCategory?: string;
+    confidence?: string;
+    stuckPoint?: string;
+    evidence?: string;
     pattern: string;
   } | null;
   testResults?: TestCaseResult[];
@@ -102,6 +105,9 @@ export interface SubmissionApiResponse {
     failureCount: number;
     failureType: ExecutionVerdict;
     mistakeCategory?: string;
+    confidence?: string;
+    stuckPoint?: string;
+    evidence?: string;
     pattern: string;
   } | null;
   testResults: TestCaseResult[];
@@ -189,6 +195,7 @@ export interface RevisionCardDTO {
   lastFailedInput: string | null;
   lastExpectedOutput: string | null;
   lastActualOutput: string | null;
+  notes?: string | null;
   learnedAt: string | null;
   createdAt: string;
   problem: RevisionProblemData;

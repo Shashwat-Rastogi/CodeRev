@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { NextRequest } from 'next/server';
 import { prisma } from '../lib/prisma';
 import { hashPassword, signToken } from '../lib/auth';
-import { advanceRevisionOnAccepted, classifyMistakeCategory, learnFromFailedAttempt } from '../lib/revisionLearning';
+import { advanceRevisionOnAccepted, classifyDiagnosisConfidence, classifyMistakeCategory, learnFromFailedAttempt } from '../lib/revisionLearning';
 import { nextRevisionInterval } from '../lib/revisionSchedule';
 import { GET as getDashboardStats } from '../app/api/dashboard/stats/route';
 import { POST as hintsHandler } from '../app/api/ai/hints/route';
+import { PATCH as patchRevision, POST as postRevision } from '../app/api/revision/route';
 
 async function run() {
   assert.equal(classifyMistakeCategory('TLE', null, 1), 'Complexity');
@@ -18,6 +19,10 @@ async function run() {
   assert.equal(classifyMistakeCategory('Wrong Answer', { input: '[3,3]', expectedOutput: '[0,1]', actualOutput: '[0,0]' }, 2), 'Edge Case');
   console.log('  ✓ Mistake classification: Complexity, Implementation, Wrong Pattern, Edge Case');
 
+  assert.equal(classifyDiagnosisConfidence('Compilation Error', null, 0), 'CONFIRMED');
+  assert.equal(classifyDiagnosisConfidence('Wrong Answer', { input: '[3,3]', expectedOutput: '[0,1]', actualOutput: '[0,0]' }, 2), 'LIKELY');
+  assert.equal(classifyDiagnosisConfidence('Wrong Answer', null, 0), 'INSUFFICIENT_EVIDENCE');
+  assert.equal(nextRevisionInterval(4, 'AGAIN'), 1);
   assert.equal(nextRevisionInterval(4, 'HARD'), 1);
   assert.equal(nextRevisionInterval(2, 'GOOD'), 4);
   assert.equal(nextRevisionInterval(2, 'EASY'), 7);
@@ -47,6 +52,35 @@ async function run() {
       failedTestCase: { input: '[3,3]\n6', expectedOutput: '[0,1]', actualOutput: '[0,0]' },
     });
     assert.equal(learned?.mistakeCategory, 'Edge Case');
+    assert.equal(learned?.confidence, 'LIKELY');
+
+    const createdCard = await prisma.revisionCard.findUnique({
+      where: { userId_problemId: { userId: user.id, problemId: problem.id } },
+    });
+    assert.ok(createdCard);
+
+    const noteRes = await patchRevision(
+      new NextRequest('http://localhost:3000/api/revision', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Cookie: `codeforge_session=${token}` },
+        body: JSON.stringify({ cardId: createdCard.id, notes: 'Watch out for duplicate indices' }),
+      }),
+    );
+    assert.equal(noteRes.status, 200);
+    const noteJson = await noteRes.json();
+    assert.equal(noteJson.card?.notes, 'Watch out for duplicate indices');
+
+    const againRes = await postRevision(
+      new NextRequest('http://localhost:3000/api/revision', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: `codeforge_session=${token}` },
+        body: JSON.stringify({ cardId: createdCard.id, quality: 'AGAIN' }),
+      }),
+    );
+    assert.equal(againRes.status, 200);
+    const againJson = await againRes.json();
+    assert.equal(againJson.card?.repetitions, 0);
+    assert.equal(againJson.card?.interval, 1);
 
     await advanceRevisionOnAccepted({
       prisma,

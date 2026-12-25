@@ -122,10 +122,10 @@ export async function POST(req: NextRequest) {
     }
 
     if (!isRevisionQuality(quality)) {
-      return NextResponse.json({ error: 'quality must be HARD, GOOD, or EASY' }, { status: 400 });
+      return NextResponse.json({ error: 'quality must be AGAIN, HARD, GOOD, or EASY' }, { status: 400 });
     }
 
-    let nextRepetitions = card.repetitions + 1;
+    const nextRepetitions = quality === 'AGAIN' ? 0 : card.repetitions + 1;
     const nextInterval = nextRevisionInterval(card.interval, quality);
 
     const nextDueDate = new Date(Date.now() + nextInterval * 24 * 60 * 60 * 1000);
@@ -148,5 +148,37 @@ export async function POST(req: NextRequest) {
   } catch (error: unknown) {
     console.error('Error updating revision card:', error);
     return NextResponse.json({ error: 'Failed to update revision flashcard' }, { status: 500 });
+  }
+}
+
+export async function PATCH(req: NextRequest) {
+  try {
+    const auth = await requireUser(req);
+    if (auth.error || !auth.user) {
+      return auth.error || NextResponse.json({ error: 'Sign in to edit revision notes.' }, { status: 401 });
+    }
+    const body = await req.json();
+    const { cardId, notes } = body as { cardId?: unknown; notes?: unknown };
+    if (typeof cardId !== 'string' || !cardId) {
+      return NextResponse.json({ error: 'cardId is required' }, { status: 400 });
+    }
+    if (typeof notes !== 'string' || notes.length > 2000) {
+      return NextResponse.json({ error: 'notes must be text of at most 2000 characters' }, { status: 400 });
+    }
+
+    const card = await prisma.revisionCard.findUnique({ where: { id: cardId } });
+    if (!card || card.userId !== auth.user.id) {
+      return NextResponse.json({ error: 'Flashcard not found' }, { status: 404 });
+    }
+
+    const updatedCard = await prisma.revisionCard.update({
+      where: { id: cardId },
+      data: { notes: notes.trim() || null },
+    });
+
+    return NextResponse.json({ success: true, card: updatedCard });
+  } catch (error: unknown) {
+    console.error('Error saving revision notes:', error);
+    return NextResponse.json({ error: 'Failed to save revision notes' }, { status: 500 });
   }
 }
