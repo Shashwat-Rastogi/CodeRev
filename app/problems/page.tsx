@@ -158,16 +158,16 @@ export default function ProblemsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
+    <div className="min-h-screen theme-page-bg flex flex-col font-sans">
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6 sm:space-y-8">
         <motion.div
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.1 }}
-          className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-xl bg-slate-900/80 border border-slate-800 backdrop-blur-sm shadow-lg"
+          className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 rounded-xl theme-card border theme-border shadow-lg"
         >
-          <div className="relative flex-1 min-w-0 w-full">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+          <div className="relative flex-1 min-w-0 lg:min-w-[320px] w-full">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 theme-muted" />
             <input
               type="text"
               aria-label="Search problems"
@@ -177,26 +177,25 @@ export default function ProblemsPage() {
                 setSearchTerm(e.target.value);
                 setPage(1);
               }}
-              className="w-full pl-10 pr-4 py-2 bg-[#08080a] border border-white/10 rounded-lg text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400 font-medium transition"
+              className="w-full pl-10 pr-4 py-2 theme-page-bg border theme-border rounded-lg text-sm theme-text placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400 font-medium transition"
             />
           </div>
 
-          <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-lg border border-slate-800 flex-wrap">
+          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-1 theme-page-bg p-1 rounded-lg border theme-border flex-wrap">
             {['ALL', 'EASY', 'MEDIUM', 'HARD', 'VISUALIZED'].map((diff) => (
               <button
                 key={diff}
                 onClick={() => handleDifficultyChange(diff)}
                 className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-md transition flex items-center gap-1 ${
                   selectedDifficulty === diff
-                    ? diff === 'VISUALIZED'
-                      ? 'bg-amber-400/10 text-amber-300 border border-amber-400/40 shadow'
-                      : 'bg-[#17171b] text-amber-200 shadow border border-white/10'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'theme-accent-badge'
+                    : 'theme-muted hover:theme-text'
                 }`}
               >
                 {diff === 'VISUALIZED' ? (
                   <>
-                    <Sparkles className="w-3 h-3 text-amber-300" />
+                    <Sparkles className="w-3 h-3 theme-accent-text" />
                     <span>Visualized ({Object.keys(visualizerMap).length || 75})</span>
                   </>
                 ) : diff === 'ALL' ? (
@@ -208,13 +207,13 @@ export default function ProblemsPage() {
             ))}
           </div>
 
-          <div className="flex items-center gap-2 w-full md:w-auto">
-            <Filter className="w-4 h-4 text-slate-400 shrink-0" />
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <Filter className="w-4 h-4 theme-muted shrink-0" />
             <select
               aria-label="Filter problems by topic"
               value={selectedTopic}
               onChange={(e) => handleTopicChange(e.target.value)}
-              className="w-full md:w-auto bg-[#08080a] text-slate-200 border border-white/10 text-xs rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-400 font-medium"
+              className="w-full sm:w-auto theme-page-bg theme-text border theme-border text-xs rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-400 font-medium"
             >
               {TOPIC_OPTIONS.map((t) => (
                 <option key={t} value={t}>
@@ -222,6 +221,7 @@ export default function ProblemsPage() {
                 </option>
               ))}
             </select>
+          </div>
           </div>
         </motion.div>
 
@@ -253,27 +253,28 @@ export default function ProblemsPage() {
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.2 }}
-            className="rounded-xl border border-slate-800 bg-slate-900/60 overflow-hidden shadow-xl"
+            className="rounded-xl border theme-border theme-card overflow-hidden shadow-xl"
           >
-            <div className="sm:hidden divide-y divide-slate-800/60">
+            <div className="sm:hidden divide-y theme-border">
               {problems.length > 0 ? (
                 problems.map((prob) => {
                   const hasVis = !!visualizerMap[prob.id];
+                  const showVisBadge = hasVis && selectedDifficulty !== 'VISUALIZED';
                   return (
                     <div key={prob.id} className="p-4 space-y-3">
                       <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0 space-y-1">
+                        <div className="min-w-0 flex flex-col items-start gap-1.5">
                           <Link
                             href={`/problems/${prob.slug}`}
-                            className="block font-semibold text-sm text-slate-100 hover:text-amber-300 transition break-words"
+                            className="block font-semibold text-sm theme-text hover:underline transition break-words"
                           >
                             {prob.title}
                           </Link>
                           <div className="flex flex-wrap items-center gap-2">
                             {getDifficultyBadge(prob.difficulty)}
-                            {hasVis && (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-400/10 text-amber-300 border border-amber-400/30 inline-flex items-center gap-1">
-                                <Sparkles className="w-3 h-3 text-amber-300" />
+                            {showVisBadge && (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase theme-accent-badge inline-flex items-center gap-1">
+                                <Sparkles className="w-3 h-3 theme-accent-text" />
                                 <span>Visualized</span>
                               </span>
                             )}
@@ -281,22 +282,27 @@ export default function ProblemsPage() {
                         </div>
                         <Link
                           href={`/problems/${prob.slug}`}
-                          className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-400/10 hover:bg-amber-400/20 text-amber-300 border border-amber-400/30 transition"
+                          className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg theme-accent-badge transition"
                         >
                           <span>Solve</span>
                           <ChevronRight className="w-3.5 h-3.5" />
                         </Link>
                       </div>
                       {prob.topicTags.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5">
-                          {prob.topicTags.slice(0, 3).map((tag) => (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {prob.topicTags.slice(0, 2).map((tag) => (
                             <span
                               key={tag}
-                              className="px-2 py-0.5 text-[11px] font-medium rounded-md bg-slate-800/80 text-slate-300 border border-slate-700/50"
+                              className="px-2 py-0.5 text-[11px] font-medium rounded-md theme-page-bg theme-muted border theme-border whitespace-nowrap"
                             >
                               {tag}
                             </span>
                           ))}
+                          {prob.topicTags.length > 2 && (
+                            <span className="px-1.5 py-0.5 text-[10px] theme-muted font-medium whitespace-nowrap">
+                              +{prob.topicTags.length - 2}
+                            </span>
+                          )}
                         </div>
                       )}
                     </div>
@@ -324,11 +330,12 @@ export default function ProblemsPage() {
                     problems.map((prob) => {
                       const isSolved = solvedIds.has(prob.id);
                       const hasVis = !!visualizerMap[prob.id];
+                      const showVisBadge = hasVis && selectedDifficulty !== 'VISUALIZED';
 
                       return (
                         <tr
                           key={prob.id}
-                          className="hover:bg-slate-800/40 transition duration-150 group"
+                          className="hover:bg-white/[0.03] transition duration-150 group"
                         >
                           {/* Status Icon */}
                           <td className="py-4 px-4 text-center">
@@ -340,17 +347,17 @@ export default function ProblemsPage() {
                           </td>
 
                           {/* Title & Slug Link */}
-                          <td className="py-4 px-6 font-medium text-slate-200">
-                            <div className="flex items-center gap-2 flex-wrap">
+                          <td className="py-4 px-6 font-medium theme-text">
+                            <div className="flex flex-col items-start gap-1.5">
                               <Link
                                 href={`/problems/${prob.slug}`}
-                                className="hover:text-amber-300 transition font-semibold group-hover:translate-x-0.5 transform duration-150"
+                                className="hover:underline transition font-semibold"
                               >
                                 {prob.title}
                               </Link>
-                              {hasVis && (
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-400/10 text-amber-300 border border-amber-400/30 flex items-center gap-1">
-                                  <Sparkles className="w-3 h-3 text-amber-300" />
+                              {showVisBadge && (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase theme-accent-badge inline-flex items-center gap-1">
+                                  <Sparkles className="w-3 h-3 theme-accent-text" />
                                   <span>Animated Visualizer</span>
                                 </span>
                               )}
@@ -364,18 +371,18 @@ export default function ProblemsPage() {
 
                           {/* Topic Tags */}
                           <td className="py-4 px-6">
-                            <div className="flex flex-wrap gap-1.5">
-                              {prob.topicTags.slice(0, 3).map((tag) => (
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              {prob.topicTags.slice(0, 2).map((tag) => (
                                 <span
                                   key={tag}
-                                  className="px-2 py-0.5 text-[11px] font-medium rounded-md bg-slate-800/80 text-slate-300 border border-slate-700/50"
+                                  className="px-2 py-0.5 text-[11px] font-medium rounded-md theme-page-bg theme-muted border theme-border whitespace-nowrap"
                                 >
                                   {tag}
                                 </span>
                               ))}
-                              {prob.topicTags.length > 3 && (
-                                <span className="px-1.5 py-0.5 text-[10px] text-slate-500 font-medium">
-                                  +{prob.topicTags.length - 3}
+                              {prob.topicTags.length > 2 && (
+                                <span className="px-1.5 py-0.5 text-[10px] theme-muted font-medium whitespace-nowrap">
+                                  +{prob.topicTags.length - 2}
                                 </span>
                               )}
                             </div>
@@ -385,7 +392,7 @@ export default function ProblemsPage() {
                           <td className="py-4 px-4 text-right">
                             <Link
                               href={`/problems/${prob.slug}`}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-400/10 hover:bg-amber-400/20 text-amber-300 border border-amber-400/30 hover:border-amber-400/60 transition"
+                              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg theme-accent-badge transition"
                             >
                               <span>Solve</span>
                               <ChevronRight className="w-3.5 h-3.5" />
