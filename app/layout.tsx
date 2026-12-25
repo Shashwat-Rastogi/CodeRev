@@ -6,6 +6,7 @@ import { ToastProvider } from '@/components/ui/Toast';
 import { AuthProvider } from '@/context/AuthContext';
 import Navbar from '@/components/navbar/Navbar';
 import Footer from '@/components/footer/Footer';
+import { Analytics } from '@vercel/analytics/next';
 
 const lexend = Lexend({
   subsets: ['latin'],
@@ -78,6 +79,7 @@ export default function RootLayout({
             </ToastProvider>
           </MotionConfig>
         </AuthProvider>
+        <Analytics />
       </body>
     </html>
   );

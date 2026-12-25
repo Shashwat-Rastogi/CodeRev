@@ -66,6 +66,7 @@
     "@monaco-editor/react": "^4.6.0",
     "@prisma/client": "^5.22.0",
     "@sentry/nextjs": "^10.78.2",
+    "@vercel/analytics": "^2.0.1",
     "clsx": "^2.1.1",
     "framer-motion": "^11.11.17",
     "lucide-react": "^0.460.0",
