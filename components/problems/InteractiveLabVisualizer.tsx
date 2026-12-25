@@ -284,7 +284,7 @@ export function InteractiveLabVisualizer() {
             </div>
 
             <div className="min-h-[220px] rounded-xl theme-page-bg border theme-border p-4 flex items-center justify-center">
-              <VisualizerScene frame={currentFrame} />
+              <VisualizerScene frame={currentFrame} step={safeStep} />
             </div>
 
             <div className="flex flex-wrap gap-2">

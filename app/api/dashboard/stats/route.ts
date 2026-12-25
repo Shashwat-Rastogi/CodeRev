@@ -74,6 +74,19 @@ export interface DashboardStatsResponse {
     reason: string;
     pattern: string;
   } | null;
+  revisionSummary: {
+    dueToday: number;
+    overdue: number;
+    upcoming: number;
+    completed: number;
+    mastered: number;
+  };
+  dailyPlan: Array<{
+    id: string;
+    title: string;
+    href: string;
+    reason: string;
+  }>;
 }
 
 import { requireUser } from '@/lib/auth';
@@ -394,6 +407,40 @@ export async function GET(req: NextRequest) {
         }
       : null;
 
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    const overdueCount = dueCards.filter((card) => new Date(card.dueDate).getTime() < startOfToday.getTime()).length;
+    const dueTodayOnlyCount = Math.max(0, dueCards.length - overdueCount);
+    const upcomingCount = revisionCards.filter((card) => new Date(card.dueDate).getTime() > nowTime).length;
+    const masteredCardsCount = revisionCards.filter((card) => card.repetitions >= 3 && card.interval >= 7).length;
+    const completedReviewsCount = revisionCards.filter((card) => Boolean(card.lastReviewedAt)).length;
+
+    const dailyPlan: DashboardStatsResponse['dailyPlan'] = [];
+    if (dueCards.length > 0) {
+      dailyPlan.push({
+        id: 'review-due',
+        title: `Review ${dueCards.length} due revision ${dueCards.length === 1 ? 'card' : 'cards'}`,
+        href: '/revision',
+        reason: overdueCount > 0 ? `${overdueCount} overdue from earlier sessions` : 'Scheduled for today',
+      });
+    }
+    if (weakSpots.length > 0) {
+      dailyPlan.push({
+        id: 'weak-spot-visualizer',
+        title: `Practice ${weakSpots[0].pattern} in the Core Visualizer`,
+        href: '/visualizer',
+        reason: `${weakSpots[0].failureCount} recorded misses in ${weakSpots[0].pattern}`,
+      });
+    }
+    if (recommendedNext) {
+      dailyPlan.push({
+        id: 'solve-next',
+        title: `Solve ${recommendedNext.title}`,
+        href: `/problems/${recommendedNext.slug}`,
+        reason: recommendedNext.reason,
+      });
+    }
+
     const responseData: DashboardStatsResponse = {
       user: {
         name: userName,
@@ -426,6 +473,14 @@ export async function GET(req: NextRequest) {
       weakSpots,
       mistakeBreakdown,
       recommendedNext,
+      revisionSummary: {
+        dueToday: dueTodayOnlyCount,
+        overdue: overdueCount,
+        upcoming: upcomingCount,
+        completed: completedReviewsCount,
+        mastered: masteredCardsCount,
+      },
+      dailyPlan,
     };
 
     return NextResponse.json(responseData);

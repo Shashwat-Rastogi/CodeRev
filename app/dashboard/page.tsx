@@ -200,6 +200,51 @@ export default function DashboardPage() {
         </div>
       </section>
 
+      <section aria-label="Today's plan and revision status" className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="lg:col-span-2 rounded-xl border theme-border theme-card p-5 space-y-3">
+          <h2 className="text-sm font-bold theme-text">Today&apos;s Learning Plan</h2>
+          {data.dailyPlan.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {data.dailyPlan.map((step, index) => (
+                <Link
+                  key={step.id}
+                  href={step.href}
+                  className="rounded-lg border theme-border theme-page-bg p-3.5 hover:border-amber-400/50 transition space-y-1"
+                >
+                  <div className="text-[10px] font-bold uppercase tracking-wider theme-accent-text">Step {index + 1}</div>
+                  <div className="text-xs font-semibold theme-text">{step.title}</div>
+                  <div className="text-[11px] theme-muted">{step.reason}</div>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs theme-muted">Solve any problem to generate your personalized daily plan.</p>
+          )}
+        </div>
+
+        <div className="rounded-xl border theme-border theme-card p-5 space-y-3">
+          <h2 className="text-sm font-bold theme-text">Revision Status</h2>
+          <div className="grid grid-cols-2 gap-2 text-xs">
+            <div className="rounded-lg border theme-border theme-page-bg p-2.5">
+              <div className="theme-muted text-[10px] uppercase">Due Today</div>
+              <div className="text-base font-bold theme-text">{data.revisionSummary.dueToday}</div>
+            </div>
+            <div className="rounded-lg border theme-border theme-page-bg p-2.5">
+              <div className="theme-muted text-[10px] uppercase">Overdue</div>
+              <div className="text-base font-bold theme-error-text">{data.revisionSummary.overdue}</div>
+            </div>
+            <div className="rounded-lg border theme-border theme-page-bg p-2.5">
+              <div className="theme-muted text-[10px] uppercase">Upcoming</div>
+              <div className="text-base font-bold theme-text">{data.revisionSummary.upcoming}</div>
+            </div>
+            <div className="rounded-lg border theme-border theme-page-bg p-2.5">
+              <div className="theme-muted text-[10px] uppercase">Mastered</div>
+              <div className="text-base font-bold theme-success-text">{data.revisionSummary.mastered}</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* 1. Solved Count Summary Cards */}
       <motion.div initial={false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.1 }}>
         <SolvedSummaryCards
