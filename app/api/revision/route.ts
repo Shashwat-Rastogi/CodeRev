@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getRequestToken, requireUser, verifyToken } from '@/lib/auth';
+import { requireUser } from '@/lib/auth';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import type { RevisionCardDTO, RevisionDeckResponse } from '@/lib/types';
 import { isRevisionQuality, nextRevisionInterval } from '@/lib/revisionSchedule';
@@ -9,9 +9,9 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   try {
-    const payload = verifyToken(getRequestToken(req) || '');
+    const auth = await requireUser(req);
 
-    if (!payload?.userId) {
+    if (auth.error || !auth.user) {
       return NextResponse.json({
         cards: [],
         dueCards: [],
@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
       } satisfies RevisionDeckResponse);
     }
 
-    const targetUserId = payload.userId;
+    const targetUserId = auth.user.id;
 
     const cards = await prisma.revisionCard.findMany({
       where: { userId: targetUserId },

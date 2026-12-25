@@ -111,10 +111,10 @@ export async function POST(req: NextRequest) {
       });
 
       if (!existingUser) {
-        return NextResponse.json(
-          { error: 'No account found with this email address. Please sign up first.' },
-          { status: 404 }
-        );
+        return NextResponse.json({
+          success: true,
+          message: 'If an account matches this email, a verification code has been sent.',
+        });
       }
     }
 

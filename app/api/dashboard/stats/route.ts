@@ -76,7 +76,7 @@ export interface DashboardStatsResponse {
   } | null;
 }
 
-import { getSessionFromRequest } from '@/lib/auth';
+import { requireUser } from '@/lib/auth';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 
 export async function GET(req: NextRequest) {
@@ -90,15 +90,9 @@ export async function GET(req: NextRequest) {
     );
     if (limitResponse) return limitResponse;
 
-    const payload = getSessionFromRequest(req);
-
-    const targetUserId = payload?.userId || null;
-    const dbUser = targetUserId
-      ? await prisma.user.findUnique({
-        where: { id: targetUserId },
-        select: { name: true, email: true },
-      })
-      : null;
+    const auth = await requireUser(req);
+    const dbUser = auth.user;
+    const targetUserId = dbUser?.id || null;
 
     const userName = dbUser?.name || 'Guest';
     const userEmail = dbUser?.email || 'guest@coderev.dev';
