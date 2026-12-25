@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ChevronRight, Menu, Search, X } from 'lucide-react';
 import { ProblemVisualizer } from '@/components/problems/ProblemVisualizer';
+import { InteractiveLabVisualizer } from '@/components/problems/InteractiveLabVisualizer';
 import visualizerData from '../../public/data/visualizers.json';
 
 interface VisualizerEntry {
@@ -48,6 +49,7 @@ export default function VisualizerLibraryPage() {
   const [query, setQuery] = useState('');
   const [pattern, setPattern] = useState('all');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<'library' | 'lab'>('library');
 
   useEffect(() => {
     const ids = entries.map((entry) => entry.problemId).join(',');
@@ -188,18 +190,39 @@ export default function VisualizerLibraryPage() {
               <h1 className="truncate font-mono text-xl sm:text-2xl font-medium tracking-normal phosphor-glow">Watch the algorithm think<span className="text-amber-400">_</span></h1>
             </div>
           </div>
-          <div className="hidden shrink-0 items-center gap-3 sm:flex">
-            <div className="text-sm text-slate-400"><span className="text-slate-100 font-bold">{entries.length || 75}</span> verified lessons</div>
-            {selected && (
-              <Link href={`/problems/${problemMeta[selected.problemId]?.slug || titleFromPath(selected.lessonPath).toLowerCase().replaceAll(' ', '-')}`} className="flex items-center gap-1.5 text-sm text-amber-400 hover:text-amber-300 font-semibold">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <div className="inline-flex rounded-lg border theme-border p-0.5 theme-card font-sans">
+              <button
+                type="button"
+                onClick={() => setViewMode('library')}
+                className={`px-2.5 py-1 rounded-md text-xs font-semibold ${viewMode === 'library' ? 'theme-btn-primary' : 'theme-muted'}`}
+              >
+                Library ({entries.length || 75})
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('lab')}
+                className={`px-2.5 py-1 rounded-md text-xs font-semibold ${viewMode === 'lab' ? 'theme-btn-primary' : 'theme-muted'}`}
+              >
+                Core Lab (10)
+              </button>
+            </div>
+            {viewMode === 'library' && selected && (
+              <Link href={`/problems/${problemMeta[selected.problemId]?.slug || titleFromPath(selected.lessonPath).toLowerCase().replaceAll(' ', '-')}`} className="hidden sm:flex items-center gap-1.5 text-sm theme-accent-text hover:underline font-semibold">
                 Open workspace <ChevronRight className="w-3.5 h-3.5" />
               </Link>
             )}
           </div>
         </div>
 
-        <section className="min-h-0 min-w-0 flex-1">
-          {selected ? <ProblemVisualizer key={selected.problemId} problemId={selected.problemId} problemTitle={selectedTitle} topicTags={JSON.stringify([selected.pattern])} verified={selected.hasVisualizer} compact /> : <div className="border border-slate-800 rounded-2xl p-10 text-center text-slate-500">No lessons match this filter.</div>}
+        <section className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+          {viewMode === 'lab' ? (
+            <InteractiveLabVisualizer />
+          ) : selected ? (
+            <ProblemVisualizer key={selected.problemId} problemId={selected.problemId} problemTitle={selectedTitle} topicTags={JSON.stringify([selected.pattern])} verified={selected.hasVisualizer} compact />
+          ) : (
+            <div className="border theme-border rounded-2xl p-10 text-center theme-muted">No lessons match this filter.</div>
+          )}
         </section>
       </div>
 
