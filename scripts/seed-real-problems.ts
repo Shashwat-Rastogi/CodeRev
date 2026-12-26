@@ -2,6 +2,7 @@ import { PrismaClient } from '@prisma/client';
 import fs from 'fs';
 import path from 'path';
 import { EXPLICIT_COMPANY_MAPPINGS } from './company-mappings';
+import { standardizeCppStarterCode } from '../lib/cppTemplate';
 
 export { EXPLICIT_COMPANY_MAPPINGS } from './company-mappings';
 
@@ -53,10 +54,11 @@ const COMPANY_LIST = [
 ];
 
 function repairCppTemplate(code: string): string {
-  return code.replace(
+  const repaired = code.replace(
     /(\b(?:int|bool|void|double|float|long\s+long|std::string|std::vector\s*<[^;{}()]+>)\s+)(\d[A-Za-z0-9_]*)\s*(?=\()/g,
     '$1solve$2',
   );
+  return standardizeCppStarterCode(repaired);
 }
 
 function getTopicTagsForIndex(index: number): string[] {

@@ -65,7 +65,7 @@ export default function MockInterviewPage() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputMessage, setInputMessage] = useState<string>('');
   const [code, setCode] = useState<string>(
-    '// Write your candidate C++ solution here\n#include <iostream>\nusing namespace std;\n\nint main() {\n    return 0;\n}\n'
+    '// Write your candidate C++ solution here\n#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    return 0;\n}\n'
   );
   const [language, setLanguage] = useState<string>('cpp');
 

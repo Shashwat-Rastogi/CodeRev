@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getFallbackProblemByIdOrSlug } from '@/lib/catalogFallback';
+import { standardizeCodeTemplates } from '@/lib/cppTemplate';
 
 export const dynamic = 'force-dynamic';
 
@@ -83,7 +84,7 @@ export async function GET(
         memoryLimit: problem.memoryLimit,
         editorial: includeEditorial ? problem.editorial : null,
         testCases: problem.testCases,
-        codeTemplates: problem.codeTemplates,
+        codeTemplates: standardizeCodeTemplates(problem.codeTemplates),
         createdAt: problem.createdAt,
       };
 

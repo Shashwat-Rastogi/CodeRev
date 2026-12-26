@@ -21,6 +21,7 @@ import { ExecuteApiResponse, SubmissionApiResponse, TestCaseResult } from '@/lib
 import CodeReviewModal from '@/components/guidance/CodeReviewModal';
 import TutorDrawer from '@/components/guidance/TutorDrawer';
 import { useAuth } from '@/context/AuthContext';
+import { DEFAULT_CPP_FALLBACK, standardizeCppStarterCode } from '@/lib/cppTemplate';
 
 interface CodeTemplateItem {
   id?: string;
@@ -48,28 +49,14 @@ interface EditorWorkspaceProps {
 
 const LANGUAGES = [
   { id: 'python', label: 'Python 3', defaultCode: 'import sys\n\ndef main():\n    pass\n\nif __name__ == "__main__":\n    main()' },
-  { id: 'cpp', label: 'C++', defaultCode: '#include <iostream>\nusing namespace std;\n\nint main() {\n    return 0;\n}' },
+  { id: 'cpp', label: 'C++', defaultCode: DEFAULT_CPP_FALLBACK },
   { id: 'javascript', label: 'JavaScript', defaultCode: 'const fs = require("fs");\n\nfunction main() {\n}\n\nmain();' },
   { id: 'java', label: 'Java', defaultCode: 'import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n    }\n}' },
   { id: 'go', label: 'Go', defaultCode: 'package main\n\nimport "fmt"\n\nfunc main() {\n}' },
 ];
 
-function ensureCppStdNamespace(language: string, source: string): string {
-  if (language.toLowerCase() !== 'cpp' || !source || /\busing\s+namespace\s+std\s*;/.test(source)) {
-    return source;
-  }
-  const lines = source.split('\n');
-  let lastIncludeIdx = -1;
-  for (let i = 0; i < lines.length; i++) {
-    if (lines[i].trimStart().startsWith('#include')) {
-      lastIncludeIdx = i;
-    }
-  }
-  if (lastIncludeIdx >= 0) {
-    lines.splice(lastIncludeIdx + 1, 0, 'using namespace std;');
-    return lines.join('\n');
-  }
-  return `using namespace std;\n${source}`;
+function normalizeStarterCode(language: string, source: string): string {
+  return language.toLowerCase() === 'cpp' ? standardizeCppStarterCode(source) : source;
 }
 
 export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
@@ -110,7 +97,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
       (t) => t.language.toLowerCase() === selectedLanguage.toLowerCase()
     );
     const rawNextCode = tmpl?.code || LANGUAGES.find((l) => l.id === selectedLanguage)?.defaultCode || '';
-    const nextCode = ensureCppStdNamespace(selectedLanguage, rawNextCode);
+    const nextCode = normalizeStarterCode(selectedLanguage, rawNextCode);
     const previous = appliedTemplateRef.current;
     const enteredLanguage = previous?.language !== selectedLanguage;
     const templateChanged = previous?.language === selectedLanguage && previous.code !== nextCode;
@@ -148,7 +135,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
       (t) => t.language.toLowerCase() === selectedLanguage.toLowerCase()
     );
     const rawNextCode = tmpl?.code || LANGUAGES.find((l) => l.id === selectedLanguage)?.defaultCode || '';
-    const nextCode = ensureCppStdNamespace(selectedLanguage, rawNextCode);
+    const nextCode = normalizeStarterCode(selectedLanguage, rawNextCode);
     codeRef.current = nextCode;
     setCode(nextCode);
   };

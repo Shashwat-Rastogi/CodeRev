@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/auth';
+import { standardizeCppStarterCode } from '@/lib/cppTemplate';
 
 export interface TestCaseInput {
   input: string;
@@ -138,10 +139,13 @@ export async function POST(request: NextRequest) {
 
     // Format code templates
     const templatesData = Array.isArray(codeTemplates)
-      ? codeTemplates.map((t: CodeTemplateInput) => ({
-          language: t.language.toLowerCase(),
-          code: t.code,
-        }))
+      ? codeTemplates.map((t: CodeTemplateInput) => {
+          const lang = t.language.toLowerCase();
+          return {
+            language: lang,
+            code: lang === 'cpp' ? standardizeCppStarterCode(t.code) : t.code,
+          };
+        })
       : [];
 
     // Create problem in database
