@@ -46,10 +46,12 @@ test('break my code finds a failing input, and reports a wrong brute force', asy
   await setMonacoCode(page, 'class Solution:\n    def maxSubArray(self, nums):\n        best = cur = 0\n        for n in nums:\n            cur = max(0, cur + n)\n            best = max(best, cur)\n        return best');
   await page.getByRole('button', { name: 'Break My Code' }).click();
   await expect(page.locator('.monaco-editor')).toHaveCount(2);
-  const setBrute = (code: string) => page.evaluate((next) => {
+  // The editor shows up a moment before it reports edits, so repeat the edit until the panel has stored it.
+  const setBrute = (code: string) => expect.poll(() => page.evaluate((next) => {
     const w = window as unknown as { monaco: { editor: { getModels: () => Array<{ setValue: (v: string) => void }> } } };
     w.monaco.editor.getModels()[1].setValue(next);
-  }, code);
+    return Object.entries(window.localStorage).some(([key, value]) => key.startsWith('coderev_brute_') && value === next);
+  }, code)).toBe(true);
 
   await setBrute('class Solution:\n    def maxSubArray(self, nums):\n        return 0');
   await page.getByRole('button', { name: 'Find a failing input' }).click();
