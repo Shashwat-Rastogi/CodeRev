@@ -8,6 +8,7 @@ import { getActiveSession } from '@/lib/auth';
 import { dailyQuotaResponse } from '@/lib/quota';
 import { prisma } from '@/lib/prisma';
 import { EvaluationReport, isValidEvaluationReport } from '@/lib/mockInterview';
+import { invalidRequestResponse, readJsonObject } from '@/lib/request';
 
 export type { EvaluationReport };
 export const dynamic = 'force-dynamic';
@@ -82,7 +83,7 @@ export async function POST(request: NextRequest) {
   try {
     const limitResponse = await rateLimitResponseAsync(request, 'ai:mock-interview', 12, 60 * 1000);
     if (limitResponse) return limitResponse;
-    const body = await request.json();
+    const body = await readJsonObject(request);
     const {
       action = 'start',
       sessionId,
@@ -349,6 +350,8 @@ Output MUST be a single raw JSON object matching schema:
 
     return NextResponse.json({ error: 'Invalid action parameter' }, { status: 400 });
   } catch (error: unknown) {
+    const invalid = invalidRequestResponse(error);
+    if (invalid) return invalid;
     console.error('Error in /api/ai/mock-interview:', error);
     return NextResponse.json(
       { error: 'Mock interview processing is temporarily unavailable. Please try again shortly.' },

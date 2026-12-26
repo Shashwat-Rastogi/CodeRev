@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/auth';
 import { standardizeCppStarterCode } from '@/lib/cppTemplate';
+import { invalidRequestResponse, readJsonObject } from '@/lib/request';
 
 export interface TestCaseInput {
   input: string;
@@ -53,7 +54,7 @@ export async function POST(request: NextRequest) {
     const authError = await requireAdmin(request);
     if (authError) return authError;
 
-    const body = await request.json();
+    const body = await readJsonObject(request);
     const {
       title,
       slug: customSlug,
@@ -185,6 +186,8 @@ export async function POST(request: NextRequest) {
       { status: 201 }
     );
   } catch (error: unknown) {
+    const invalid = invalidRequestResponse(error);
+    if (invalid) return invalid;
     console.error('Error creating problem:', error);
     return NextResponse.json(
       { error: 'Failed to create problem' },

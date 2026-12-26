@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
+import { BOT_USER_ID } from '@/lib/battle';
 import { requireUser } from '@/lib/auth';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
+import { invalidRequestResponse, readJsonObject } from '@/lib/request';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,7 +29,7 @@ export async function POST(req: NextRequest) {
     }
     const payload = { userId: auth.user.id, name: auth.user.name };
 
-    const body = await req.json();
+    const body = await readJsonObject(req);
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return NextResponse.json({ error: 'Invalid battle room request' }, { status: 400 });
     }
@@ -55,7 +57,6 @@ export async function POST(req: NextRequest) {
     const availableProblems = await prisma.problem.findMany({
       where: problemWhere,
       select: { id: true },
-      take: 100,
     });
 
     if (availableProblems.length === 0) {
@@ -88,8 +89,8 @@ export async function POST(req: NextRequest) {
     ];
     if (isAiDuel) {
       initialParticipants.push({
-        userId: 'ai_bot_gemini',
-        userName: 'Grandmaster',
+        userId: BOT_USER_ID,
+        userName: 'Practice Bot',
         score: 0,
         solved: 0,
       });
@@ -123,6 +124,8 @@ export async function POST(req: NextRequest) {
       room,
     });
   } catch (error: unknown) {
+    const invalid = invalidRequestResponse(error);
+    if (invalid) return invalid;
     console.error('Error creating custom battle room:', error);
     return NextResponse.json({ error: 'Failed to create battle room' }, { status: 500 });
   }

@@ -3,6 +3,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import dynamic from 'next/dynamic';
+import { ProblemMarkdown } from '@/components/ui/ProblemMarkdown';
 import { ScoreboardParticipant } from '@/app/api/contests/[id]/leaderboard/route';
 import {
   Trophy,
@@ -19,6 +21,19 @@ import {
   UserPlus,
 } from 'lucide-react';
 
+const CodeEditor = dynamic(() => import('@/components/editor/CodeEditor'), {
+  ssr: false,
+  loading: () => <div className="p-8 text-center text-xs text-slate-500">Loading editor...</div>,
+});
+
+const LANGUAGES = [
+  { id: 'python', label: 'Python 3' },
+  { id: 'cpp', label: 'C++' },
+  { id: 'java', label: 'Java' },
+  { id: 'javascript', label: 'JavaScript' },
+  { id: 'go', label: 'Go' },
+];
+
 interface ContestProblem {
   id: string;
   slug: string;
@@ -30,6 +45,8 @@ interface ContestProblem {
   inputFormat?: string;
   outputFormat?: string;
   constraints?: string;
+  codeTemplates: Array<{ language: string; code: string }>;
+  sampleTests: Array<{ input: string; expectedOutput: string }>;
 }
 
 interface ContestDetail {
@@ -42,6 +59,7 @@ interface ContestDetail {
   status: string;
   durationSeconds: number;
   remainingSeconds: number;
+  startsInSeconds: number;
   participantCount: number;
   isRegistered: boolean;
   problems: ContestProblem[];
@@ -61,9 +79,13 @@ export default function ContestArenaPage({ params }: { params: Promise<{ id: str
 
   const [timeLeft, setTimeLeft] = useState<number>(0);
 
-  const [code, setCode] = useState<string>(
-    '# Write your solution here\ndef solve():\n    pass\n'
-  );
+  const [language, setLanguage] = useState('python');
+  /** Code by problem and language, so switching between them loses nothing. */
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const draftKey = `${selectedProblem?.id}:${language}`;
+  const code = drafts[draftKey]
+    ?? selectedProblem?.codeTemplates.find((template) => template.language === language)?.code
+    ?? '';
   const [submitting, setSubmitting] = useState(false);
   const [submissionVerdict, setSubmissionVerdict] = useState<string | null>(null);
   const [scoreAwarded, setScoreAwarded] = useState(0);
@@ -99,7 +121,7 @@ export default function ContestArenaPage({ params }: { params: Promise<{ id: str
 
       const cData = await cRes.json();
       setContest(cData.contest);
-      setTimeLeft(cData.contest.remainingSeconds || 7200);
+      setTimeLeft(cData.contest.status === 'UPCOMING' ? cData.contest.startsInSeconds : cData.contest.remainingSeconds);
       if (cData.contest.problems?.length > 0) {
         setSelectedProblem((prev) => prev || cData.contest.problems[0]);
       } else {
@@ -171,6 +193,14 @@ export default function ContestArenaPage({ params }: { params: Promise<{ id: str
     return () => clearInterval(interval);
   }, [timeLeft]);
 
+  // Load the problems when the contest opens, and the final results when it closes.
+  const contestStatus = contest?.status;
+  useEffect(() => {
+    if (timeLeft > 0 || !contestStatus || contestStatus === 'ENDED') return;
+    const refresh = setTimeout(() => void loadContestData(), 1000);
+    return () => clearTimeout(refresh);
+  }, [timeLeft, contestStatus, loadContestData]);
+
   const formatTimer = (seconds: number) => {
     const hrs = Math.floor(seconds / 3600);
     const mins = Math.floor((seconds % 3600) / 60);
@@ -178,7 +208,7 @@ export default function ContestArenaPage({ params }: { params: Promise<{ id: str
     return `${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const handleSimulateSubmit = async () => {
+  const handleSubmit = async () => {
     if (!selectedProblem) return;
     setSubmitting(true);
     setSubmissionVerdict(null);
@@ -190,7 +220,7 @@ export default function ContestArenaPage({ params }: { params: Promise<{ id: str
         credentials: 'include',
         body: JSON.stringify({
           problemId: selectedProblem.id,
-          language: 'python',
+          language,
           code,
         }),
       });
@@ -302,7 +332,7 @@ export default function ContestArenaPage({ params }: { params: Promise<{ id: str
           <div className="bg-slate-950 border border-slate-800 rounded-lg p-3 text-center shrink-0 min-w-[140px] sm:min-w-[160px]">
             <span className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold flex items-center justify-center gap-1">
               <Clock className="w-3 h-3 text-emerald-400" />
-              Remaining Time
+              {contest.status === 'UPCOMING' ? 'Starts In' : contest.status === 'ENDED' ? 'Contest Over' : 'Remaining Time'}
             </span>
             <div className="text-xl font-mono font-extrabold text-emerald-400 mt-1">
               {formatTimer(timeLeft)}
@@ -352,9 +382,13 @@ export default function ContestArenaPage({ params }: { params: Promise<{ id: str
       {activeTab === 'problems' && (
         contest.problems.length === 0 ? (
           <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-8 text-center space-y-2">
-            <h3 className="text-sm font-bold text-white">No Problems Assigned Yet</h3>
+            <h3 className="text-sm font-bold text-white">
+              {contest.status === 'UPCOMING' ? 'Problems Open When the Contest Starts' : 'No Problems Assigned Yet'}
+            </h3>
             <p className="text-xs text-slate-400">
-              Problems for this contest have not been published yet. Check back shortly.
+              {contest.status === 'UPCOMING'
+                ? `Starts ${new Date(contest.startTime).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}. Register now and this page will open the problems by itself.`
+                : 'Problems for this contest have not been published yet. Check back shortly.'}
             </p>
           </div>
         ) : (
@@ -421,23 +455,22 @@ export default function ContestArenaPage({ params }: { params: Promise<{ id: str
                 <div className="space-y-3 text-xs text-slate-300 leading-relaxed">
                   <div>
                     <h4 className="font-bold text-slate-200 mb-1">Problem Statement</h4>
-                    <p className="whitespace-pre-wrap bg-slate-950 p-3 rounded-lg border border-slate-800/80 font-mono text-[11px]">
-                      {selectedProblem.statement ||
-                        'Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target.'}
-                    </p>
+                    <div className="bg-slate-950 p-3 rounded-lg border border-slate-800/80">
+                      <ProblemMarkdown content={selectedProblem.statement || ''} size="compact" className="text-slate-300" />
+                    </div>
                   </div>
 
                   <div>
                     <h4 className="font-bold text-slate-200 mb-1">Input Format</h4>
                     <p className="bg-slate-950 p-2.5 rounded-lg border border-slate-800/80 text-[11px]">
-                      {selectedProblem.inputFormat || 'First line contains integer N followed by array values.'}
+                      {selectedProblem.inputFormat}
                     </p>
                   </div>
 
                   <div>
                     <h4 className="font-bold text-slate-200 mb-1">Constraints</h4>
                     <p className="bg-slate-950 p-2.5 rounded-lg border border-slate-800/80 text-[11px]">
-                      {selectedProblem.constraints || '2 <= N <= 10^5, -10^9 <= nums[i] <= 10^9'}
+                      {selectedProblem.constraints}
                     </p>
                   </div>
                 </div>
@@ -544,23 +577,54 @@ export default function ContestArenaPage({ params }: { params: Promise<{ id: str
               <Code2 className="w-4 h-4 text-amber-400" />
               Submit Solution to Contest
             </h3>
+            <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Contest problem"
+              value={selectedProblem?.id ?? ''}
+              onChange={(e) => setSelectedProblem(contest.problems.find((problem) => problem.id === e.target.value) ?? null)}
+              className="max-w-[220px] bg-slate-950 border border-slate-800 text-xs font-bold text-slate-200 rounded-lg px-2.5 py-2"
+            >
+              {contest.problems.map((problem, index) => (
+                <option key={problem.id} value={problem.id}>{String.fromCharCode(65 + index)}. {problem.title}</option>
+              ))}
+            </select>
+            <select
+              aria-label="Contest language"
+              value={language}
+              onChange={(e) => setLanguage(e.target.value)}
+              className="bg-slate-950 border border-slate-800 text-xs font-bold text-slate-200 rounded-lg px-2.5 py-2"
+            >
+              {LANGUAGES.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+            </select>
             <button
-              onClick={handleSimulateSubmit}
-              disabled={submitting || !selectedProblem}
+              onClick={handleSubmit}
+              disabled={submitting || !selectedProblem || contest.status !== 'ACTIVE'}
               className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg text-xs transition-colors flex items-center gap-2 disabled:opacity-50"
             >
               {submitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
               <span>Submit Code</span>
             </button>
+            </div>
           </div>
 
-          <textarea
-            aria-label="Contest solution code"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            rows={12}
-            className="w-full bg-slate-950 border border-slate-800 rounded-lg p-4 font-mono text-xs text-slate-200 focus:outline-none focus:border-amber-500"
-          />
+          {selectedProblem ? (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="lg:h-[520px] lg:overflow-y-auto rounded-lg border border-slate-800 bg-slate-950 p-4 text-xs">
+                <h4 className="text-sm font-bold text-white mb-2">{selectedProblem.title}</h4>
+                <ProblemMarkdown content={selectedProblem.statement || ''} size="compact" className="text-slate-300" />
+              </div>
+              <div className="h-[420px] lg:h-[520px]">
+                <CodeEditor
+                  language={language}
+                  value={code}
+                  onChange={(value) => setDrafts((previous) => ({ ...previous, [draftKey]: value }))}
+                  onSubmit={contest.status === 'ACTIVE' ? handleSubmit : undefined}
+                />
+              </div>
+            </div>
+          ) : (
+            <p className="py-8 text-center text-xs text-slate-400">Problems open when the contest starts.</p>
+          )}
 
           {submissionVerdict && (
             <div role={submissionVerdict === 'Accepted' ? 'status' : 'alert'} aria-live={submissionVerdict === 'Accepted' ? 'polite' : 'assertive'} aria-atomic="true" className={`p-3 rounded-lg flex items-center gap-2 text-xs font-bold ${

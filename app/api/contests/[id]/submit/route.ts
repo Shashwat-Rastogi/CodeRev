@@ -8,7 +8,9 @@ import { outputsEquivalent } from '@/lib/output';
 import { syncAcceptedProgress } from '@/lib/progress';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import { logger } from '@/lib/logger';
+import { getContestStandings } from '@/lib/contestStandings';
 import { withIdempotency } from '@/lib/idempotency';
+import { invalidRequestResponse, readJsonObject } from '@/lib/request';
 
 export const dynamic = 'force-dynamic';
 /** Test cases run one after another against a remote judge. */
@@ -35,7 +37,7 @@ export async function POST(
     }
     const session = { userId: auth.user.id, name: auth.user.name };
 
-    const body = await request.json();
+    const body = await readJsonObject(request);
     const { problemId, language, code } = body;
     if (typeof problemId !== 'string' || typeof language !== 'string' || typeof code !== 'string' || !code.trim()) {
       return NextResponse.json({ error: 'problemId, language, and code are required' }, { status: 400 });
@@ -186,12 +188,10 @@ export async function POST(
       }
 
       const scoreAwarded = contestProblem.points;
+      const standing = (await getContestStandings(tx, contest)).find((entry) => entry.participantId === participant.id);
       const updatedParticipant = await tx.contestParticipant.update({
         where: { id: participant.id },
-        data: {
-          score: { increment: scoreAwarded },
-          finishTime: participant.finishTime || new Date(),
-        },
+        data: { score: standing?.score ?? scoreAwarded, finishTime: standing?.finishTime ?? new Date() },
       });
 
       return { alreadySolved: false as const, submission: createdSubmission, scoreAwarded, participant: updatedParticipant };
@@ -249,9 +249,8 @@ export async function POST(
     });
     });
   } catch (error: unknown) {
-    if (error instanceof SyntaxError) {
-      return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
-    }
+    const invalid = invalidRequestResponse(error);
+    if (invalid) return invalid;
     logger.error('contest_submit.failed', { error });
     return NextResponse.json({ error: 'Failed to process contest submission' }, { status: 500 });
   }

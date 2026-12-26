@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { finalizeContestRatings } from '@/lib/contestRatings';
+import { getContestStandings } from '@/lib/contestStandings';
 import { getRatingTier, RatingTier } from '@/lib/rating';
 import { avatarFor } from '@/lib/avatar';
 
@@ -35,25 +36,29 @@ export async function GET(
 
     await finalizeContestRatings(contest);
 
-    const dbParticipants = await prisma.contestParticipant.findMany({
-      where: { contestId },
-      orderBy: [
-        { score: 'desc' },
-        { finishTime: 'asc' },
-      ],
+    const standings = await getContestStandings(prisma, contest);
+    const latestRatings = await prisma.userRating.findMany({
+      where: { userId: { in: standings.map((standing) => standing.userId) } },
+      orderBy: { timestamp: 'desc' },
+      distinct: ['userId'],
+      select: { userId: true, rating: true },
     });
+    const ratings = new Map(latestRatings.map((entry) => [entry.userId, entry.rating]));
 
-    const leaderboard: ScoreboardParticipant[] = dbParticipants.map((p, idx) => ({
-      rank: idx + 1,
-      userId: p.userId || 'guest',
-      name: p.name || 'Guest Coder',
-      avatar: avatarFor(p.name || 'Guest Coder'),
-      rating: p.newRating || 0,
-      ratingTier: getRatingTier(p.newRating || 0),
-      totalScore: p.score,
-      penaltyTime: 0,
-      problemScores: {},
-    }));
+    const leaderboard: ScoreboardParticipant[] = standings.map((standing, index) => {
+      const rating = standing.newRating || ratings.get(standing.userId) || 0;
+      return {
+        rank: index + 1,
+        userId: standing.userId,
+        name: standing.name,
+        avatar: avatarFor(standing.name),
+        rating,
+        ratingTier: getRatingTier(rating),
+        totalScore: standing.score,
+        penaltyTime: standing.penaltyMinutes,
+        problemScores: standing.problemScores,
+      };
+    });
 
     return NextResponse.json({ leaderboard });
   } catch (error: unknown) {

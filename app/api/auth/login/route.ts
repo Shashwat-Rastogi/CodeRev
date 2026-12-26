@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { verifyPassword, setSessionCookie, signToken } from '@/lib/auth';
 import { checkRateLimitAsync, rateLimitByKeyAsync } from '@/lib/rateLimit';
 import { logger } from '@/lib/logger';
+import { invalidRequestResponse, readJsonObject } from '@/lib/request';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,7 +17,7 @@ export async function POST(req: NextRequest) {
         { status: 429, headers: { 'Retry-After': String(requestLimit.retryAfter) } },
       );
     }
-    const body = await req.json();
+    const body = await readJsonObject(req);
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return NextResponse.json({ error: 'A valid sign-in request is required' }, { status: 400 });
     }
@@ -88,9 +89,8 @@ export async function POST(req: NextRequest) {
 
     return setSessionCookie(response, token);
   } catch (error: unknown) {
-    if (error instanceof SyntaxError) {
-      return NextResponse.json({ error: 'A valid sign-in request is required' }, { status: 400 });
-    }
+    const invalid = invalidRequestResponse(error);
+    if (invalid) return invalid;
     logger.error('auth.login.error', { error });
     return NextResponse.json(
       { error: 'Sign-in is temporarily unavailable. Please try again shortly.' },

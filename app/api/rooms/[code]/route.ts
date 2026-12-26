@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getActiveSession, requireUser } from '@/lib/auth';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
+import { advanceBot, BOT_USER_ID, parseProblemIds, scoreBattle } from '@/lib/battle';
+import { invalidRequestResponse, readJsonObject } from '@/lib/request';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +22,7 @@ export async function GET(
     const { code: rawCode } = await params;
     const code = rawCode.trim().toUpperCase();
 
-    const room = await prisma.customRoom.findUnique({
+    const loadRoom = () => prisma.customRoom.findUnique({
       where: { code },
       include: {
         participants: {
@@ -28,6 +30,7 @@ export async function GET(
         },
       },
     });
+    let room = await loadRoom();
 
     if (!room) {
       return NextResponse.json({ error: 'Room not found' }, { status: 404 });
@@ -35,6 +38,10 @@ export async function GET(
 
     if (!room.participants.some((participant) => participant.userId === session.userId)) {
       return NextResponse.json({ error: 'Join this battle room before viewing its contents.' }, { status: 403 });
+    }
+
+    if (room.status === 'IN_PROGRESS' && room.participants.some((participant) => participant.userId === BOT_USER_ID)) {
+      if (await advanceBot(prisma, room)) room = (await loadRoom()) ?? room;
     }
 
     if (room.status === 'IN_PROGRESS' && room.startedAt) {
@@ -49,7 +56,7 @@ export async function GET(
       }
     }
 
-    const problemIds: string[] = JSON.parse(room.problemIds || '[]');
+    const problemIds = parseProblemIds(room);
     const problems = await prisma.problem.findMany({
       where: { id: { in: problemIds } },
       select: {
@@ -70,9 +77,15 @@ export async function GET(
       },
     });
 
+    const { solvedIds } = room.startedAt
+      ? await scoreBattle(prisma, room, session.userId)
+      : { solvedIds: [] };
+    problems.sort((a, b) => problemIds.indexOf(a.id) - problemIds.indexOf(b.id));
+
     return NextResponse.json({
       room,
       problems,
+      solvedProblemIds: solvedIds,
     });
   } catch (error: unknown) {
     console.error('Error fetching custom room:', error);
@@ -90,7 +103,7 @@ export async function POST(
 
     const { code: rawCode } = await params;
     const code = rawCode.trim().toUpperCase();
-    const body = await req.json();
+    const body = await readJsonObject(req);
     const { action, progress = 'CODING', problemId } = body;
     const auth = await requireUser(req);
     if (auth.error || !auth.user) {
@@ -143,7 +156,7 @@ export async function POST(
         });
       }
 
-      const remaining = room.participants.filter((p) => p.userId !== userId);
+      const remaining = room.participants.filter((p) => p.userId !== userId && p.userId !== BOT_USER_ID);
       if (remaining.length === 0) {
         // Delete room if no participants left
         await prisma.customRoom.delete({ where: { id: room.id } });
@@ -205,21 +218,12 @@ export async function POST(
         if (typeof problemId !== 'string') {
           return NextResponse.json({ error: 'problemId is required when recording a battle result.' }, { status: 400 });
         }
-        let roomProblemIds: string[] = [];
-        try {
-          const parsedProblemIds = JSON.parse(room.problemIds || '[]');
-          roomProblemIds = Array.isArray(parsedProblemIds) ? parsedProblemIds.map(String) : [];
-        } catch {
-          return NextResponse.json({ error: 'Battle problem configuration is invalid.' }, { status: 500 });
-        }
+        const roomProblemIds = parseProblemIds(room);
         if (!roomProblemIds.includes(problemId)) {
           return NextResponse.json({ error: 'That problem is not part of this battle room.' }, { status: 400 });
         }
         if (room.status !== 'IN_PROGRESS') {
           return NextResponse.json({ success: false, finished: true, room }, { status: 409 });
-        }
-        if (participant.acceptedAt) {
-          return NextResponse.json({ error: 'This participant has already recorded a battle solve.' }, { status: 409 });
         }
         if (room.startedAt && Date.now() >= room.startedAt.getTime() + room.durationSeconds * 1000) {
           const finishedRoom = await prisma.customRoom.update({
@@ -229,41 +233,32 @@ export async function POST(
           });
           return NextResponse.json({ success: false, finished: true, room: finishedRoom }, { status: 409 });
         }
-        const acceptedSubmission = await prisma.submission.findFirst({
-          where: {
-            userId,
-            problemId,
-            status: 'Accepted',
-            createdAt: { gte: room.startedAt || room.createdAt },
-          },
-          select: { id: true, createdAt: true },
-        });
-        if (!acceptedSubmission) {
+        const result = await scoreBattle(prisma, room, userId);
+        if (!result.solvedIds.includes(problemId)) {
           return NextResponse.json({ error: 'Submit an accepted solution before recording battle points.' }, { status: 403 });
         }
-        const problemMeta = await prisma.problem.findUnique({
-          where: { id: problemId },
-          select: { difficulty: true },
-        });
-        const difficulty = (problemMeta?.difficulty || 'EASY').toUpperCase();
-        const basePoints = difficulty === 'HARD' ? 200 : difficulty === 'MEDIUM' ? 150 : 100;
-        const startAnchor = (room.startedAt || room.createdAt).getTime();
-        const elapsedSeconds = Math.max(0, Math.floor((acceptedSubmission.createdAt.getTime() - startAnchor) / 1000));
-        const speedBonus = elapsedSeconds <= Math.floor(room.durationSeconds / 2) ? 50 : 0;
-        const awardedPoints = basePoints + speedBonus;
+        if (result.solvedIds.length <= participant.solved) {
+          return NextResponse.json({ error: 'This solution has already been counted.' }, { status: 409 });
+        }
         await prisma.$transaction(async (tx) => {
-          const currentRoom = await tx.customRoom.findUnique({ where: { id: room.id }, include: { participants: true } });
-          if (!currentRoom || currentRoom.status !== 'IN_PROGRESS') return;
-          const currentParticipant = currentRoom.participants.find((item) => item.userId === userId);
-          if (!currentParticipant || currentParticipant.acceptedAt) return;
           const acceptedAt = new Date();
-          await tx.roomParticipant.update({
-            where: { id: currentParticipant.id },
-            data: { score: currentParticipant.score + awardedPoints, solved: currentParticipant.solved + 1, progress: 'SOLVED', acceptedAt },
-          });
-          if (currentRoom.mode === 'DUEL') {
-            await tx.customRoom.update({ where: { id: currentRoom.id }, data: { status: 'FINISHED', endedAt: acceptedAt, winnerId: currentParticipant.userId } });
+          if (room.mode === 'DUEL') {
+            // Only one player can end a duel, even when both submit at the same moment.
+            const won = await tx.customRoom.updateMany({
+              where: { id: room.id, status: 'IN_PROGRESS' },
+              data: { status: 'FINISHED', endedAt: acceptedAt, winnerId: userId },
+            });
+            if (won.count === 0) return;
           }
+          await tx.roomParticipant.update({
+            where: { id: participant.id },
+            data: {
+              score: result.score,
+              solved: result.solvedIds.length,
+              progress: result.solvedIds.length === result.total ? 'SOLVED' : 'CODING',
+              acceptedAt,
+            },
+          });
         });
       }
 
@@ -281,6 +276,8 @@ export async function POST(
 
     return NextResponse.json({ error: 'Invalid action' }, { status: 400 });
   } catch (error: unknown) {
+    const invalid = invalidRequestResponse(error);
+    if (invalid) return invalid;
     console.error('Error updating battle room:', error);
     return NextResponse.json({ error: 'Failed to update battle room' }, { status: 500 });
   }

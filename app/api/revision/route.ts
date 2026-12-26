@@ -4,6 +4,7 @@ import { requireUser } from '@/lib/auth';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import type { RevisionCardDTO, RevisionDeckResponse } from '@/lib/types';
 import { computeSm2Update, isRevisionQuality } from '@/lib/revisionSchedule';
+import { invalidRequestResponse, readJsonObject } from '@/lib/request';
 
 export const dynamic = 'force-dynamic';
 
@@ -123,7 +124,7 @@ export async function POST(req: NextRequest) {
       return auth.error || NextResponse.json({ error: 'Sign in to review flashcards.' }, { status: 401 });
     }
     const payload = { userId: auth.user.id };
-    const body = await req.json();
+    const body = await readJsonObject(req);
     const { cardId, quality } = body; // quality: 'HARD' | 'GOOD' | 'EASY'
 
     if (typeof cardId !== 'string' || typeof quality !== 'string' || !cardId || !quality) {
@@ -185,6 +186,8 @@ export async function POST(req: NextRequest) {
       nextDueDate: sm2.nextDueDate,
     });
   } catch (error: unknown) {
+    const invalid = invalidRequestResponse(error);
+    if (invalid) return invalid;
     console.error('Error updating revision card:', error);
     return NextResponse.json({ error: 'Failed to update revision flashcard' }, { status: 500 });
   }
@@ -196,7 +199,7 @@ export async function PATCH(req: NextRequest) {
     if (auth.error || !auth.user) {
       return auth.error || NextResponse.json({ error: 'Sign in to edit revision notes.' }, { status: 401 });
     }
-    const body = await req.json();
+    const body = await readJsonObject(req);
     const { cardId, notes } = body as { cardId?: unknown; notes?: unknown };
     if (typeof cardId !== 'string' || !cardId) {
       return NextResponse.json({ error: 'cardId is required' }, { status: 400 });
@@ -217,6 +220,8 @@ export async function PATCH(req: NextRequest) {
 
     return NextResponse.json({ success: true, card: updatedCard });
   } catch (error: unknown) {
+    const invalid = invalidRequestResponse(error);
+    if (invalid) return invalid;
     console.error('Error saving revision notes:', error);
     return NextResponse.json({ error: 'Failed to save revision notes' }, { status: 500 });
   }

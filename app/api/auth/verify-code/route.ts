@@ -4,6 +4,7 @@ import { hashPassword, setSessionCookie, signToken, verifyVerificationCode } fro
 import { checkRateLimitAsync } from '@/lib/rateLimit';
 import { logger } from '@/lib/logger';
 import { isEmailOtpEnabled } from '@/lib/features';
+import { invalidRequestResponse, readJsonObject } from '@/lib/request';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,7 +24,7 @@ export async function POST(req: NextRequest) {
         { status: 429, headers: { 'Retry-After': String(requestLimit.retryAfter) } },
       );
     }
-    const body = await req.json();
+    const body = await readJsonObject(req);
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return NextResponse.json({ error: 'A valid verification request is required' }, { status: 400 });
     }
@@ -211,6 +212,8 @@ export async function POST(req: NextRequest) {
       return setSessionCookie(response, token);
     }
   } catch (error: unknown) {
+    const invalid = invalidRequestResponse(error);
+    if (invalid) return invalid;
     logger.error('auth.verify_code.error', { error });
     return NextResponse.json(
       { error: 'Verification is temporarily unavailable. Please try again shortly.' },

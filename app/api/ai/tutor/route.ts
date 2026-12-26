@@ -6,6 +6,7 @@ import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import { buildTutorFallbackReply } from '@/lib/tutorFallback';
 import { getActiveSession } from '@/lib/auth';
 import { dailyQuotaResponse } from '@/lib/quota';
+import { invalidRequestResponse, readJsonObject } from '@/lib/request';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,7 +14,7 @@ export async function POST(request: NextRequest) {
   try {
     const limitResponse = await rateLimitResponseAsync(request, 'ai:tutor', 30, 60 * 1000);
     if (limitResponse) return limitResponse;
-    const body = await request.json();
+    const body = await readJsonObject(request);
     const {
       problemTitle = 'DSA Problem',
       problemStatement = '',
@@ -112,6 +113,8 @@ ${userCode || '(Empty)'}
 
     return NextResponse.json({ reply, isFallback });
   } catch (error: unknown) {
+    const invalid = invalidRequestResponse(error);
+    if (invalid) return invalid;
     console.error('Error in /api/ai/tutor:', error);
     return NextResponse.json(
       { error: 'guided Tutor is temporarily unavailable. Please try again shortly.' },

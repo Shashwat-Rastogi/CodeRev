@@ -46,6 +46,7 @@ export default function ProblemsPage() {
   const { user } = useAuth();
   const [focusMode, toggleFocusMode] = useFocusMode();
   const [problems, setProblems] = useState<Problem[]>([]);
+  const [solvedIds, setSolvedIds] = useState<Set<string>>(new Set());
   const [total, setTotal] = useState<number>(0);
   const [page, setPage] = useState<number>(1);
   const [totalPages, setTotalPages] = useState<number>(1);
@@ -80,7 +81,17 @@ export default function ProblemsPage() {
   }, []);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      setSolvedIds(new Set());
+      return;
+    }
+    fetch('/api/submissions?view=solved')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.solvedProblemIds) setSolvedIds(new Set<string>(data.solvedProblemIds));
+      })
+      .catch(() => undefined);
+
     fetch('/api/dashboard/stats')
       .then((res) => (res.ok ? res.json() : null))
       .then((stats) => {
@@ -385,7 +396,7 @@ export default function ProblemsPage() {
                 <tbody className="divide-y divide-slate-800/60">
                   {problems.length > 0 ? (
                     problems.map((prob) => {
-                      const isSolved = Boolean(user && prob.solved);
+                      const isSolved = solvedIds.has(prob.id);
                       const hasVis = !!visualizerMap[prob.id];
                       const showVisBadge = hasVis && selectedDifficulty !== 'VISUALIZED';
 

@@ -34,14 +34,14 @@ export const OnDemandContestModal: React.FC<OnDemandContestModalProps> = ({ isOp
     setLoading(true);
     try {
       const problemCount = format === 'INSTANT_BLITZ' ? 3 : format === 'MASTER_CHALLENGE' ? 4 : 1;
-      const durationSeconds = format === 'INSTANT_BLITZ' ? 900 : format === 'MASTER_CHALLENGE' ? 1800 : 600;
+      const durationSeconds = format === 'INSTANT_BLITZ' ? 900 : format === 'MASTER_CHALLENGE' ? 1800 : 900;
 
       const res = await fetch('/api/rooms/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({
-          name: format === 'AI_BOT_DUEL' ? `1v1 vs Grandmaster` : `On-Demand Blitz`,
+          name: format === 'AI_BOT_DUEL' ? `1v1 vs Practice Bot` : `On-Demand Blitz`,
           difficulty,
           problemCount,
           mode: format === 'AI_BOT_DUEL' ? 'DUEL' : 'SQUAD',
@@ -141,7 +141,7 @@ export const OnDemandContestModal: React.FC<OnDemandContestModalProps> = ({ isOp
                     <Bot className="w-5 h-5 mb-2 text-amber-400" />
                     <div>
                       <div className="text-xs font-black text-white">1v1 Bot Duel</div>
-                      <div className="text-[10px] text-slate-400 mt-0.5">Vs Grandmaster</div>
+                      <div className="text-[10px] text-slate-400 mt-0.5">Beat it to an accepted solution</div>
                     </div>
                   </button>
 

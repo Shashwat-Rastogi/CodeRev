@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSessionFromRequest } from '@/lib/auth';
+import { ensureUpcomingContest } from '@/lib/contestSchedule';
 import { logger } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
@@ -26,55 +27,12 @@ export async function GET(req: NextRequest) {
       },
     } as const;
 
-    let dbContests = await prisma.contest.findMany({
+    await ensureUpcomingContest(now);
+    const dbContests = await prisma.contest.findMany({
       orderBy: { startTime: 'desc' },
+      take: 50,
       select: contestSummarySelect,
     });
-
-    if (dbContests.length === 0) {
-      const activeStart = new Date(now.getTime() - 45 * 60 * 1000);
-      const activeEnd = new Date(now.getTime() + 75 * 60 * 1000);
-
-      const upcomingStart = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-      const upcomingEnd = new Date(upcomingStart.getTime() + 2 * 60 * 60 * 1000);
-
-      const pastStart = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-      const pastEnd = new Date(pastStart.getTime() + 2 * 60 * 60 * 1000);
-
-      await prisma.contest.createMany({
-        data: [
-          {
-            title: 'CodeRev Live Weekly 42',
-            description: 'Compete live with top global algorithms engineers! Solve 4 DSA problems with points 100, 250, 500, 1000.',
-            startTime: activeStart,
-            endTime: activeEnd,
-            isRated: true,
-            status: 'ACTIVE',
-          },
-          {
-            title: 'CodeRev Grand Master Challenge 15',
-            description: 'Rated contest designed for intermediate to advance competitive programmers.',
-            startTime: upcomingStart,
-            endTime: upcomingEnd,
-            isRated: true,
-            status: 'UPCOMING',
-          },
-          {
-            title: 'CodeRev Spring Championship 2026',
-            description: 'Completed rated contest. Review problem set and editorial solutions.',
-            startTime: pastStart,
-            endTime: pastEnd,
-            isRated: true,
-            status: 'ENDED',
-          },
-        ],
-      });
-
-      dbContests = await prisma.contest.findMany({
-        orderBy: { startTime: 'desc' },
-        select: contestSummarySelect,
-      });
-    }
 
     const registeredContestIds = new Set<string>();
     if (session?.userId && dbContests.length > 0) {

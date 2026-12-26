@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { hashPassword, setSessionCookie, signToken, verifyVerificationCode } from '@/lib/auth';
 import { checkRateLimitAsync } from '@/lib/rateLimit';
 import { isEmailOtpEnabled } from '@/lib/features';
+import { invalidRequestResponse, readJsonObject } from '@/lib/request';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,7 +22,7 @@ export async function POST(req: NextRequest) {
         { status: 429, headers: { 'Retry-After': String(requestLimit.retryAfter) } },
       );
     }
-    const body = await req.json();
+    const body = await readJsonObject(req);
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return NextResponse.json({ error: 'A valid password reset request is required' }, { status: 400 });
     }
@@ -125,6 +126,8 @@ export async function POST(req: NextRequest) {
 
     return setSessionCookie(response, token);
   } catch (error: unknown) {
+    const invalid = invalidRequestResponse(error);
+    if (invalid) return invalid;
     console.error('Error in /api/auth/reset-password:', error);
     return NextResponse.json(
       { error: 'Password reset is temporarily unavailable. Please try again shortly.' },
