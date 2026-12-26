@@ -239,7 +239,7 @@ const nQueens = lesson({
     const saved: string[][] = [];
     const attacked = (row: number, col: number) => queens.some((c, r) => c === col || Math.abs(c - col) === row - r);
     const safe = (row: number) => range(0, n).filter((col) => !attacked(row, col));
-    const cells = () => range(0, n).map((r) => range(0, n).map((c) => (queens[r] === c ? '♛' : r >= queens.length && attacked(r, c) ? '×' : '')));
+    const cells = () => range(0, n).map((r) => range(0, n).map((c) => (queens[r] === c ? 'Q' : r >= queens.length && attacked(r, c) ? '×' : '')));
     const flat = () => queens.map((c, r) => r * n + c);
     const view = (active: number[], dim: number[] = []) => grid(cells(), { active, dim, done: flat().filter((i) => !active.includes(i)), rowLabels: range(0, n).map(String), colLabels: range(0, n).map(String), aux: [aux('saved (queen column in each row)', saved.map((b) => b.map((row) => row.indexOf('Q')).join(' ')))] });
     t.step(1, 'empty board', `Place ${n} queens so that none attacks another. × marks a square that is under attack.`, view([]), { row: 0, saved: 0 });
