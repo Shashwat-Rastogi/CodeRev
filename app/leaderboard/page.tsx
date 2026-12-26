@@ -79,34 +79,34 @@ export default function LeaderboardPage() {
       initial={{ opacity: 0, y: 15 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
-      className="min-h-screen bg-[#08080a] text-slate-100 p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto font-sans"
+      className="min-h-screen theme-page-bg theme-text p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto font-sans"
     >
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800/80 pb-5">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b theme-border pb-5">
         <div>
           <div className="flex items-center gap-2">
-            <div className="p-2 rounded-md bg-[#111115] text-amber-400 border border-white/10">
+            <div className="p-2 rounded-md theme-card theme-accent-text border theme-border">
               <Trophy className="w-6 h-6" />
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold theme-text tracking-tight">
               Global Leaderboard
             </h1>
           </div>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1">
+          <p className="text-xs sm:text-sm theme-muted mt-1">
             Top competitive programmers ranked by CodeRev Elo contest rating &amp; problem counts
           </p>
         </div>
 
         {/* Search Filter */}
         <div className="relative w-full md:w-72">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 theme-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             aria-label="Search leaderboard users"
             placeholder="Search handle, name, tier..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-[#111115] border border-white/10 rounded-lg pl-10 pr-4 py-2.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-amber-400 font-medium transition"
+            className="w-full theme-card border theme-border rounded-lg pl-10 pr-4 py-2.5 text-xs theme-text placeholder-slate-500 focus:outline-none font-medium transition"
           />
         </div>
       </div>

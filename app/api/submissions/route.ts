@@ -261,12 +261,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    let learning: {
-      failureCount: number;
-      failureType: ExecutionVerdict;
-      mistakeCategory: MistakeCategory;
-      pattern: string;
-    } | null = null;
+    let learning: Awaited<ReturnType<typeof learnFromFailedAttempt>> = null;
 
     if (overallVerdict !== 'Accepted' && failedTestCaseInfo) {
       try {
@@ -287,6 +282,8 @@ export async function POST(request: NextRequest) {
           verdict: overallVerdict,
           failedTestCase: revisionFailedCase,
           passedCount,
+          totalCount: testCases.length,
+          code,
         });
       } catch (error: unknown) {
         logger.error('submissions.learning_failed', { userId: activeUserId, problemId, error });
@@ -322,6 +319,7 @@ export async function POST(request: NextRequest) {
             })
         : null,
       learning,
+      diagnosis: learning?.diagnosis ?? null,
       testResults: testResults.map((result) => ({
         ...result,
         isSample: testCases.find((testCase) => testCase.id === result.testCaseId)?.isSample ?? false,

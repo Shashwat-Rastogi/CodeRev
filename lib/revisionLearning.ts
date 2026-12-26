@@ -1,5 +1,6 @@
 import { ExecutionVerdict } from '@/lib/types';
 import { PrismaClient } from '@prisma/client';
+import { analyzeSubmissionDiagnosis, EvidenceDiagnosis } from '@/lib/intelligence';
 
 export interface FailureSnapshot {
   input: string;
@@ -31,6 +32,11 @@ export interface RevisionDeckLearningResult {
   pattern: string;
   stuckPoint: string;
   evidence: string;
+  relevantConcept?: string;
+  suspectedLocation?: string | null;
+  suggestedCorrection?: string;
+  explanation?: string;
+  diagnosis?: EvidenceDiagnosis;
 }
 
 function compact(value: string | undefined, max = 500): string | null {
@@ -200,6 +206,8 @@ export async function learnFromFailedAttempt({
   verdict,
   failedTestCase,
   passedCount = 0,
+  totalCount,
+  code,
 }: {
   prisma: PrismaClient;
   userId: string;
@@ -207,10 +215,51 @@ export async function learnFromFailedAttempt({
   verdict: ExecutionVerdict;
   failedTestCase: FailureSnapshot | null;
   passedCount?: number;
+  totalCount?: number;
+  code?: string;
 }): Promise<RevisionDeckLearningResult | null> {
   if (verdict === 'Accepted' || !failedTestCase) return null;
 
   const revision = buildRevisionLearning(verdict, problem.topicTags, failedTestCase, passedCount);
+  let parsedTopics: string[] = [];
+  try {
+    parsedTopics = JSON.parse(problem.topicTags || '[]');
+  } catch {
+    parsedTopics = [];
+  }
+
+  const diagnosis = typeof code === 'string'
+    ? analyzeSubmissionDiagnosis({
+        verdict,
+        code,
+        topicTags: parsedTopics,
+        passedCount,
+        totalCount,
+        failedTestCase,
+      })
+    : undefined;
+
+  const categoryFromDiagnosis: Record<string, MistakeCategory> = {
+    EDGE_CASE: 'Edge Case',
+    COMPLEXITY: 'Complexity',
+    WRONG_PATTERN: 'Wrong Pattern',
+    IMPLEMENTATION: 'Implementation',
+  };
+
+  const finalCategory = (diagnosis && categoryFromDiagnosis[diagnosis.primaryCategory]) || revision.mistakeCategory;
+  const finalConfidence: DiagnosisConfidence = diagnosis
+    ? diagnosis.confidence === 'HIGH'
+      ? 'CONFIRMED'
+      : diagnosis.confidence === 'MEDIUM'
+      ? 'LIKELY'
+      : 'INSUFFICIENT_EVIDENCE'
+    : revision.confidence;
+  const finalStuckPoint = diagnosis?.explanation || revision.stuckPoint;
+  const finalEvidence = diagnosis?.evidence || revision.evidence;
+  const finalTakeaway = diagnosis
+    ? `[${finalCategory}] ${diagnosis.suggestedCorrection} (Concept: ${diagnosis.relevantConcept}).`
+    : revision.keyTakeaway;
+
   const snapshot = snapshotForRevision(failedTestCase);
   const learnedCard = await prisma.revisionCard.upsert({
     where: {
@@ -223,23 +272,23 @@ export async function learnFromFailedAttempt({
       userId,
       problemId: problem.id,
       pattern: revision.pattern,
-      keyTakeaway: revision.keyTakeaway,
+      keyTakeaway: finalTakeaway,
       interval: 1,
       repetitions: 0,
       dueDate: new Date(),
       failureCount: 1,
-      lastFailureType: `${revision.mistakeCategory}: ${revision.failureType}`,
+      lastFailureType: `${finalCategory}: ${revision.failureType}`,
       ...snapshot,
       learnedAt: new Date(),
     },
     update: {
       pattern: revision.pattern,
-      keyTakeaway: revision.keyTakeaway,
+      keyTakeaway: finalTakeaway,
       interval: 1,
       repetitions: 0,
       dueDate: new Date(),
       failureCount: { increment: 1 },
-      lastFailureType: `${revision.mistakeCategory}: ${revision.failureType}`,
+      lastFailureType: `${finalCategory}: ${revision.failureType}`,
       ...snapshot,
       learnedAt: new Date(),
     },
@@ -248,11 +297,16 @@ export async function learnFromFailedAttempt({
   return {
     failureCount: learnedCard.failureCount,
     failureType: revision.failureType,
-    mistakeCategory: revision.mistakeCategory,
-    confidence: revision.confidence,
+    mistakeCategory: finalCategory,
+    confidence: finalConfidence,
     pattern: revision.pattern,
-    stuckPoint: revision.stuckPoint,
-    evidence: revision.evidence,
+    stuckPoint: finalStuckPoint,
+    evidence: finalEvidence,
+    relevantConcept: diagnosis?.relevantConcept,
+    suspectedLocation: diagnosis?.suspectedLocation ?? null,
+    suggestedCorrection: diagnosis?.suggestedCorrection,
+    explanation: diagnosis?.explanation,
+    diagnosis,
   };
 }
 

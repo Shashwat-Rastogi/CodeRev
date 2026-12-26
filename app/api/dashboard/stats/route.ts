@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getRatingTier } from '@/lib/rating';
+import { computeTopicProficiency, TopicProficiencyScore } from '@/lib/intelligence';
 
 export const dynamic = 'force-dynamic';
 
@@ -87,6 +88,17 @@ export interface DashboardStatsResponse {
     href: string;
     reason: string;
   }>;
+  topicProficiency: Array<
+    TopicProficiencyScore & {
+      status: 'Not Started' | 'Learning' | 'Developing' | 'Proficient' | 'Strong' | 'Needs Revision';
+    }
+  >;
+  repeatedMistakes: Array<{
+    pattern: string;
+    category: string;
+    occurrences: number;
+    suggestion: string;
+  }>;
 }
 
 import { requireUser } from '@/lib/auth';
@@ -130,7 +142,7 @@ export async function GET(req: NextRequest) {
       : [];
 
     const activityStart = new Date(Date.now() - 364 * 24 * 60 * 60 * 1000);
-    const [difficultyCounts, topicCatalog, totalSubmissions, acceptedSubmissionCount, acceptedProblemGroups, recentSubmissions, revisionCards] = await prisma.$transaction([
+    const [difficultyCounts, topicCatalog, totalSubmissions, acceptedSubmissionCount, acceptedProblemGroups, recentSubmissions, revisionCards, allUserSubmissions] = await prisma.$transaction([
       prisma.problem.groupBy({
         by: ['difficulty'],
         orderBy: { difficulty: 'asc' },
@@ -172,6 +184,26 @@ export async function GET(req: NextRequest) {
             where: { id: '__none__' },
             include: {
               problem: { select: { id: true, slug: true, title: true, difficulty: true } },
+            },
+          }),
+      targetUserId
+        ? prisma.submission.findMany({
+            where: { userId: targetUserId },
+            select: {
+              problemId: true,
+              status: true,
+              createdAt: true,
+              problem: { select: { difficulty: true, topicTags: true } },
+            },
+            orderBy: { createdAt: 'asc' },
+          })
+        : prisma.submission.findMany({
+            where: { id: '__none__' },
+            select: {
+              problemId: true,
+              status: true,
+              createdAt: true,
+              problem: { select: { difficulty: true, topicTags: true } },
             },
           }),
     ]);
@@ -244,6 +276,92 @@ export async function GET(req: NextRequest) {
         solved: topicSolvedCount,
         total: topicTotalCount,
         percentage,
+      };
+    });
+
+    const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    const nowTs = Date.now();
+    const topicProficiency = TOPICS_LIST.map((topic) => {
+      const topicLower = topic.toLowerCase();
+      const matchesTopic = (topicTags: string) => {
+        try {
+          const tags: string[] = JSON.parse(topicTags || '[]');
+          return tags.some((tag) => topicLower.includes(tag.toLowerCase()) || tag.toLowerCase().includes(topicLower));
+        } catch {
+          return false;
+        }
+      };
+
+      const topicSubs = allUserSubmissions.filter((sub) => matchesTopic(sub.problem.topicTags));
+      const byProblem = new Map<string, typeof topicSubs>();
+      for (const sub of topicSubs) {
+        const list = byProblem.get(sub.problemId) || [];
+        list.push(sub);
+        byProblem.set(sub.problemId, list);
+      }
+
+      let attempted = 0;
+      let accepted = 0;
+      let firstAttemptAccepted = 0;
+      let easyAccepted = 0;
+      let mediumAccepted = 0;
+      let hardAccepted = 0;
+      let retryAccepted = 0;
+
+      for (const subs of byProblem.values()) {
+        attempted += 1;
+        const firstIsAccepted = subs[0]?.status === 'Accepted';
+        const hasAccepted = subs.some((s) => s.status === 'Accepted');
+        if (hasAccepted) {
+          accepted += 1;
+          if (firstIsAccepted) firstAttemptAccepted += 1;
+          else retryAccepted += 1;
+          const diff = subs[0]?.problem.difficulty;
+          if (diff === 'EASY') easyAccepted += 1;
+          else if (diff === 'MEDIUM') mediumAccepted += 1;
+          else if (diff === 'HARD') hardAccepted += 1;
+        }
+      }
+
+      const recentSubs = topicSubs.filter((s) => new Date(s.createdAt).getTime() >= thirtyDaysAgo);
+      const recentAcceptedRatio = recentSubs.length > 0
+        ? recentSubs.filter((s) => s.status === 'Accepted').length / recentSubs.length
+        : attempted > 0
+        ? accepted / attempted
+        : 0;
+
+      const topicCards = revisionCards.filter((c) => topicLower.includes(c.pattern.toLowerCase()) || c.pattern.toLowerCase().includes(topicLower));
+      const revisionSuccessRatio = topicCards.length > 0
+        ? topicCards.filter((c) => c.repetitions >= 1).length / topicCards.length
+        : 0;
+      const overdueRevisionCount = topicCards.filter((c) => new Date(c.dueDate).getTime() <= nowTs).length;
+
+      const proficiency = computeTopicProficiency({
+        topic,
+        attempted,
+        accepted,
+        firstAttemptAccepted,
+        easyAccepted,
+        mediumAccepted,
+        hardAccepted,
+        retryAccepted,
+        recentAcceptedRatio,
+        revisionSuccessRatio,
+        overdueRevisionCount,
+      });
+
+      let status: 'Not Started' | 'Learning' | 'Developing' | 'Proficient' | 'Strong' | 'Needs Revision' = 'Not Started';
+      if (attempted > 0) {
+        if (overdueRevisionCount > 0 && proficiency.score < 70) status = 'Needs Revision';
+        else if (proficiency.score >= 85) status = 'Strong';
+        else if (proficiency.score >= 65) status = 'Proficient';
+        else if (proficiency.score >= 40) status = 'Developing';
+        else status = 'Learning';
+      }
+
+      return {
+        ...proficiency,
+        status,
       };
     });
 
@@ -441,6 +559,17 @@ export async function GET(req: NextRequest) {
       });
     }
 
+    const repeatedMistakes = Array.from(weakSpotMap.entries())
+      .filter(([, info]) => info.failureCount >= 2)
+      .sort((a, b) => b[1].failureCount - a[1].failureCount)
+      .slice(0, 4)
+      .map(([pattern, info]) => ({
+        pattern,
+        category: info.lastFailureType ? info.lastFailureType.split(':')[0] : 'General',
+        occurrences: info.failureCount,
+        suggestion: `You have ${info.failureCount} recorded misses in ${pattern}${info.lastFailureType ? ` (${info.lastFailureType})` : ''}. Review due cards before attempting new problems.`,
+      }));
+
     const responseData: DashboardStatsResponse = {
       user: {
         name: userName,
@@ -481,6 +610,8 @@ export async function GET(req: NextRequest) {
         mastered: masteredCardsCount,
       },
       dailyPlan,
+      topicProficiency,
+      repeatedMistakes,
     };
 
     return NextResponse.json(responseData);

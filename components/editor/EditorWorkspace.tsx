@@ -665,6 +665,17 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
                           <span className="font-semibold">Topic:</span> {submissionResult.learning.pattern}
                           {submissionResult.learning.stuckPoint ? ` — ${submissionResult.learning.stuckPoint}` : ''}
                         </p>
+                        {submissionResult.learning.relevantConcept && (
+                          <p>
+                            <span className="font-semibold">Concept:</span> {submissionResult.learning.relevantConcept}
+                            {submissionResult.learning.suspectedLocation ? ` · ${submissionResult.learning.suspectedLocation}` : ''}
+                          </p>
+                        )}
+                        {submissionResult.learning.suggestedCorrection && (
+                          <p className="theme-accent-text font-medium">
+                            Next step: {submissionResult.learning.suggestedCorrection}
+                          </p>
+                        )}
                         {submissionResult.learning.evidence && (
                           <p className="font-mono text-[10px] theme-muted break-words">
                             Evidence: {submissionResult.learning.evidence}

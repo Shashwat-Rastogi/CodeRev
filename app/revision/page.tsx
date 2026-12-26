@@ -41,6 +41,11 @@ export default function RevisionPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [selectedQuality, setSelectedQuality] = useState<'AGAIN' | 'HARD' | 'GOOD' | 'EASY' | null>(null);
+  const [statusTab, setStatusTab] = useState<'REVIEW' | 'DUE_TODAY' | 'OVERDUE' | 'UPCOMING' | 'MASTERED' | 'ALL'>('REVIEW');
+  const [topicFilter, setTopicFilter] = useState<string>('ALL');
+  const [mistakeFilter, setMistakeFilter] = useState<string>('ALL');
+  const [notesDraft, setNotesDraft] = useState<string>('');
+  const [savingNotes, setSavingNotes] = useState<boolean>(false);
   const { showToast } = useToast();
   const activeDueCardId = dueCards[currentIdx]?.id;
 
@@ -76,7 +81,33 @@ export default function RevisionPage() {
 
   useEffect(() => {
     setIsFlipped(false);
-  }, [activeDueCardId]);
+    const active = dueCards.find((c) => c.id === activeDueCardId);
+    setNotesDraft(active?.notes || '');
+  }, [activeDueCardId, dueCards]);
+
+  const handleSaveNotes = async (cardId: string, notesValue: string) => {
+    if (savingNotes) return;
+    setSavingNotes(true);
+    try {
+      const res = await fetch('/api/revision', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cardId, notes: notesValue }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        showToast(data?.error || 'Failed to save notes', 'error');
+        return;
+      }
+      setCards((prev) => prev.map((c) => (c.id === cardId ? { ...c, notes: notesValue } : c)));
+      setDueCards((prev) => prev.map((c) => (c.id === cardId ? { ...c, notes: notesValue } : c)));
+      showToast('Revision notes saved.', 'success');
+    } catch {
+      showToast('Failed to save notes', 'error');
+    } finally {
+      setSavingNotes(false);
+    }
+  };
 
   const handleRateCard = async (quality: 'AGAIN' | 'HARD' | 'GOOD' | 'EASY') => {
     const card = dueCards[currentIdx];
@@ -119,8 +150,8 @@ export default function RevisionPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#08080a] flex flex-col items-center justify-center text-slate-400 gap-3">
-        <Loader2 className="w-8 h-8 animate-spin text-amber-400" />
+      <div className="min-h-screen theme-page-bg flex flex-col items-center justify-center theme-muted gap-3">
+        <Loader2 className="w-8 h-8 animate-spin theme-accent-text" />
         <span className="text-xs font-semibold">Loading Spaced Repetition Deck...</span>
       </div>
     );
@@ -132,56 +163,132 @@ export default function RevisionPage() {
     ? new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(new Date(stats.nextDueDate))
     : null;
 
+  const nowTs = Date.now();
+  const startOfTodayTs = new Date().setHours(0, 0, 0, 0);
+  const topicOptions = Array.from(new Set(cards.map((c) => c.pattern).filter(Boolean)));
+  const mistakeOptions = Array.from(
+    new Set(cards.map((c) => c.lastFailureType?.split(':')[0]?.trim()).filter((v): v is string => Boolean(v))),
+  );
+
+  const filteredDeckCards = cards.filter((card) => {
+    const dueTs = new Date(card.dueDate).getTime();
+    if (statusTab === 'OVERDUE' && !(dueTs < startOfTodayTs)) return false;
+    if (statusTab === 'DUE_TODAY' && !(dueTs >= startOfTodayTs && dueTs <= nowTs)) return false;
+    if (statusTab === 'UPCOMING' && !(dueTs > nowTs)) return false;
+    if (statusTab === 'MASTERED' && !(card.repetitions >= 3 && card.interval >= 7)) return false;
+    if (topicFilter !== 'ALL' && card.pattern !== topicFilter) return false;
+    if (mistakeFilter !== 'ALL' && !card.lastFailureType?.startsWith(mistakeFilter)) return false;
+    return true;
+  });
+
   return (
-    <div className="min-h-screen bg-[#08080a] text-slate-100 p-4 sm:p-6 lg:p-8 font-sans max-w-6xl mx-auto space-y-8">
+    <div className="min-h-screen theme-page-bg theme-text p-4 sm:p-6 lg:p-8 font-sans max-w-6xl mx-auto space-y-8">
       {/* Header Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800/80 pb-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b theme-border pb-6">
         <div>
           <div className="flex items-center gap-2">
-            <div className="p-2.5 rounded-lg bg-amber-400/10 text-amber-400 border border-amber-400/30 shadow-lg shadow-amber-950/20">
-              <Brain className="w-6 h-6" />
+            <div className="p-2.5 rounded-lg theme-accent-badge">
+              <Brain className="w-6 h-6 theme-accent-text" />
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold theme-text tracking-tight">
               Spaced Repetition & DSA Revision Deck
             </h1>
           </div>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1">
+          <p className="text-xs sm:text-sm theme-muted mt-1">
             Never forget solved problem patterns! Re-visit solved problems at optimal memory retention intervals.
           </p>
         </div>
 
         {/* Stats Pill Strip */}
         <div className="flex flex-wrap items-center gap-3">
-          <div className="px-4 py-2 bg-[#111115] border border-white/10 rounded-lg flex items-center gap-2">
-            <Clock className="w-4 h-4 text-amber-400" />
+          <div className="px-4 py-2 theme-card border theme-border rounded-lg flex items-center gap-2">
+            <Clock className="w-4 h-4 theme-accent-text" />
             <div>
-              <div className="text-[10px] uppercase font-bold text-slate-400">Due Today</div>
-              <div className="text-sm font-black text-amber-400 font-mono">{stats.dueTodayCount}</div>
+              <div className="text-[10px] uppercase font-bold theme-muted">Due Today</div>
+              <div className="text-sm font-black theme-accent-text font-mono">{stats.dueTodayCount}</div>
             </div>
           </div>
-          <div className="px-4 py-2 bg-[#111115] border border-white/10 rounded-lg flex items-center gap-2">
-            <Zap className="w-4 h-4 text-amber-400" />
+          <div className="px-4 py-2 theme-card border theme-border rounded-lg flex items-center gap-2">
+            <Zap className="w-4 h-4 theme-accent-text" />
             <div>
-              <div className="text-[10px] uppercase font-bold text-slate-400">Learned Mistakes</div>
-              <div className="text-sm font-black text-amber-400 font-mono">{stats.learnedMistakeCount}</div>
+              <div className="text-[10px] uppercase font-bold theme-muted">Learned Mistakes</div>
+              <div className="text-sm font-black theme-accent-text font-mono">{stats.learnedMistakeCount}</div>
             </div>
           </div>
-          <div className="px-4 py-2 bg-[#111115] border border-white/10 rounded-lg flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-amber-300" />
+          <div className="px-4 py-2 theme-card border theme-border rounded-lg flex items-center gap-2">
+            <Sparkles className="w-4 h-4 theme-accent-text" />
             <div>
-              <div className="text-[10px] uppercase font-bold text-slate-400">Mastered</div>
-              <div className="text-sm font-black text-amber-300 font-mono">{stats.masteredCount}</div>
+              <div className="text-[10px] uppercase font-bold theme-muted">Mastered</div>
+              <div className="text-sm font-black theme-accent-text font-mono">{stats.masteredCount}</div>
             </div>
           </div>
-          <div className="px-4 py-2 bg-[#111115] border border-white/10 rounded-lg flex items-center gap-2">
-            <Layers className="w-4 h-4 text-slate-300" />
+          <div className="px-4 py-2 theme-card border theme-border rounded-lg flex items-center gap-2">
+            <Layers className="w-4 h-4 theme-muted" />
             <div>
-              <div className="text-[10px] uppercase font-bold text-slate-400">Total Deck</div>
-              <div className="text-sm font-black text-slate-200 font-mono">{stats.totalCards}</div>
+              <div className="text-[10px] uppercase font-bold theme-muted">Total Deck</div>
+              <div className="text-sm font-black theme-text font-mono">{stats.totalCards}</div>
             </div>
           </div>
         </div>
       </div>
+
+      {/* Status Tabs & Topic / Mistake Filters */}
+      {hasAnyCards && (
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Revision deck views">
+            {[
+              { id: 'REVIEW' as const, label: `Due Session (${dueCards.length})` },
+              { id: 'OVERDUE' as const, label: 'Overdue' },
+              { id: 'DUE_TODAY' as const, label: 'Due Today' },
+              { id: 'UPCOMING' as const, label: 'Upcoming' },
+              { id: 'MASTERED' as const, label: 'Mastered' },
+              { id: 'ALL' as const, label: `All (${cards.length})` },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={statusTab === tab.id}
+                onClick={() => setStatusTab(tab.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                  statusTab === tab.id
+                    ? 'theme-btn-primary'
+                    : 'theme-card border theme-border theme-muted hover:theme-text'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {statusTab !== 'REVIEW' && (
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                aria-label="Filter by topic"
+                value={topicFilter}
+                onChange={(e) => setTopicFilter(e.target.value)}
+                className="theme-card border theme-border rounded-lg px-2.5 py-1.5 text-xs theme-text"
+              >
+                <option value="ALL">All Topics</option>
+                {topicOptions.map((topic) => (
+                  <option key={topic} value={topic}>{topic}</option>
+                ))}
+              </select>
+              <select
+                aria-label="Filter by mistake category"
+                value={mistakeFilter}
+                onChange={(e) => setMistakeFilter(e.target.value)}
+                className="theme-card border theme-border rounded-lg px-2.5 py-1.5 text-xs theme-text"
+              >
+                <option value="ALL">All Mistake Types</option>
+                {mistakeOptions.map((m) => (
+                  <option key={m} value={m}>{m}</option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Main Flashcard Interactive Arena */}
       {loadError ? (
@@ -203,6 +310,43 @@ export default function RevisionPage() {
           >
             Retry
           </button>
+        </div>
+      ) : statusTab !== 'REVIEW' ? (
+        <div className="space-y-3">
+          {filteredDeckCards.length === 0 ? (
+            <div className="theme-card border theme-border rounded-xl p-8 text-center space-y-2">
+              <p className="text-sm font-semibold theme-text">No cards match this filter.</p>
+              <p className="text-xs theme-muted">Try switching tabs or clearing your topic/mistake filters.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {filteredDeckCards.map((card) => (
+                <div key={card.id} className="theme-card border theme-border rounded-xl p-4 space-y-3 flex flex-col justify-between">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold theme-accent-badge uppercase">
+                        {card.pattern}
+                      </span>
+                      <DifficultyBadge difficulty={card.problem?.difficulty || 'EASY'} />
+                    </div>
+                    <Link href={`/problems/${card.problem?.slug || card.problemId}`} className="block text-sm font-bold theme-text hover:theme-accent-text transition">
+                      {card.problem?.title}
+                    </Link>
+                    <p className="text-xs theme-muted line-clamp-2">{card.keyTakeaway}</p>
+                    {card.notes && (
+                      <p className="text-[11px] theme-text border-l-2 border-amber-400/50 pl-2">
+                        Note: {card.notes}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex items-center justify-between pt-2 border-t theme-border text-[11px] theme-muted font-mono">
+                    <span>Interval: {card.interval}d · Reps: {card.repetitions}</span>
+                    <span>Due: {new Date(card.dueDate).toLocaleDateString()}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       ) : dueCards.length > 0 && currentCard ? (
         <div className="max-w-2xl mx-auto space-y-6">
@@ -327,13 +471,38 @@ export default function RevisionPage() {
           </motion.div>
 
           {isFlipped && (
-            <Link
-              href={`/problems/${currentCard.problemId}`}
-              className="w-full py-2.5 bg-[#08080a] hover:bg-[#18181d] border border-white/10 text-amber-400 text-xs font-bold rounded-lg text-center flex items-center justify-center gap-1.5 transition"
-            >
-              <span>Re-Solve Problem Code Workspace</span>
-              <ChevronRight className="w-4 h-4" />
-            </Link>
+            <div className="space-y-3">
+              <div className="theme-card border theme-border rounded-xl p-4 space-y-2">
+                <label htmlFor="revision-notes-input" className="block text-[11px] font-bold uppercase tracking-wider theme-muted">
+                  Personal Notes
+                </label>
+                <textarea
+                  id="revision-notes-input"
+                  rows={2}
+                  value={notesDraft}
+                  onChange={(e) => setNotesDraft(e.target.value)}
+                  placeholder="Write what to watch out for next time (e.g. handle empty input, check invariant)..."
+                  className="w-full theme-page-bg border theme-border rounded-lg px-3 py-2 text-xs theme-text focus:outline-none"
+                />
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    disabled={savingNotes}
+                    onClick={() => handleSaveNotes(currentCard.id, notesDraft)}
+                    className="px-3 py-1.5 rounded-lg theme-btn-secondary text-xs font-semibold transition"
+                  >
+                    {savingNotes ? 'Saving...' : 'Save Note'}
+                  </button>
+                </div>
+              </div>
+              <Link
+                href={`/problems/${currentCard.problem?.slug || currentCard.problemId}`}
+                className="w-full py-2.5 theme-card hover:opacity-90 border theme-border theme-accent-text text-xs font-bold rounded-lg text-center flex items-center justify-center gap-1.5 transition"
+              >
+                <span>Re-Solve Problem Code Workspace</span>
+                <ChevronRight className="w-4 h-4" />
+              </Link>
+            </div>
           )}
 
           {/* Self Rating Buttons (SM-2 Spaced Repetition) */}

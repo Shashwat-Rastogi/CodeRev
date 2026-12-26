@@ -28,6 +28,7 @@ const STATIC_MOBILE_ROUTES = [
 test('mobile viewport (375x812) has zero horizontal overflow across main, legal, and contest routes', async ({
   page,
 }) => {
+  test.setTimeout(120_000);
   const contestSetup = await ensureActiveTestContest();
 
   try {
@@ -38,18 +39,49 @@ test('mobile viewport (375x812) has zero horizontal overflow across main, legal,
     ];
 
     for (const route of routesToCheck) {
+      const routeStart = Date.now();
       await page.goto(route, { waitUntil: 'domcontentloaded' });
-      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => undefined);
-      await page.waitForTimeout(300);
+      await page.waitForFunction(() => document.readyState === 'complete', { timeout: 10_000 });
+      await page.locator('body').waitFor({ state: 'visible', timeout: 10_000 });
 
-      const layout = await page.evaluate(() => ({
-        scrollWidth: document.documentElement.scrollWidth,
-        innerWidth: window.innerWidth,
-      }));
+      const measureLayout = async () =>
+        page.evaluate(async () => {
+          if (document.fonts?.ready) {
+            await document.fonts.ready.catch(() => undefined);
+          }
+          await new Promise<void>((resolve) => {
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => resolve());
+            });
+          });
+          return {
+            scrollWidth: document.documentElement.scrollWidth,
+            innerWidth: window.innerWidth,
+          };
+        });
+
+      let layout: { scrollWidth: number; innerWidth: number };
+      try {
+        layout = await measureLayout();
+      } catch (err) {
+        if (err instanceof Error && err.message.includes('Execution context was destroyed')) {
+          await page.waitForLoadState('domcontentloaded');
+          await page.waitForFunction(() => document.readyState === 'complete', { timeout: 10_000 });
+          await page.locator('body').waitFor({ state: 'visible', timeout: 10_000 });
+          layout = await measureLayout();
+        } else {
+          throw err;
+        }
+      }
+
+      const elapsedMs = Date.now() - routeStart;
+      if (elapsedMs > 3_000) {
+        console.warn(`[mobile-overflow] slow route ${route} took ${elapsedMs}ms`);
+      }
 
       expect(
         layout.scrollWidth,
-        `Expected no horizontal overflow on ${route} (scrollWidth=${layout.scrollWidth}, innerWidth=${layout.innerWidth})`,
+        `Expected no horizontal overflow on ${route} after ${elapsedMs}ms (scrollWidth=${layout.scrollWidth}, innerWidth=${layout.innerWidth})`,
       ).toBeLessThanOrEqual(layout.innerWidth);
     }
   } finally {
