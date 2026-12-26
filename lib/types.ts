@@ -8,7 +8,25 @@ export type ExecutionVerdict =
   | 'MLE'
   | 'Memory Limit Exceeded'
   | 'Runtime Error'
-  | 'Compilation Error';
+  | 'Compilation Error'
+  | 'Judge Unavailable'
+  | 'Internal Error';
+
+export type ExecutionErrorCode =
+  | 'PROVIDER_TIMEOUT'
+  | 'PROVIDER_CONNECTION_ERROR'
+  | 'INVALID_PROVIDER_RESPONSE'
+  | 'PROVIDER_HTTP_ERROR'
+  | 'INTERNAL_ERROR';
+
+export function isInfrastructureFailureVerdict(verdict: string | null | undefined): boolean {
+  return (
+    verdict === 'Judge Unavailable' ||
+    verdict === 'Internal Error' ||
+    verdict === 'JUDGE_UNAVAILABLE' ||
+    verdict === 'INTERNAL_ERROR'
+  );
+}
 
 export type StandardExecutionStatus =
   | 'QUEUED'
@@ -43,6 +61,11 @@ export function toStandardExecutionStatus(verdict: ExecutionVerdict | string): S
     case 'Runtime Error':
     case 'RUNTIME_ERROR':
       return 'RUNTIME_ERROR';
+    case 'Judge Unavailable':
+    case 'JUDGE_UNAVAILABLE':
+    case 'Internal Error':
+    case 'INTERNAL_ERROR':
+      return 'INTERNAL_ERROR';
     default:
       return 'INTERNAL_ERROR';
   }
@@ -55,6 +78,8 @@ export interface PistonResult {
   executionTime: number; // in seconds or ms
   memory: number; // in KB or MB
   verdict: ExecutionVerdict;
+  infrastructureError?: boolean;
+  errorCode?: ExecutionErrorCode;
 }
 
 export interface TestCaseResult {
@@ -206,6 +231,18 @@ export interface RevisionProblemData {
   editorial: string;
 }
 
+export interface RevisionReviewHistoryItem {
+  id: string;
+  quality: string;
+  previousInterval: number;
+  nextInterval: number;
+  previousEaseFactor: number;
+  nextEaseFactor: number;
+  previousDueDate: string;
+  nextDueDate: string;
+  reviewedAt: string;
+}
+
 export interface RevisionCardDTO {
   id: string;
   problemId: string;
@@ -214,6 +251,7 @@ export interface RevisionCardDTO {
   timeComplexity: string;
   spaceComplexity: string;
   interval: number;
+  easeFactor?: number;
   repetitions: number;
   dueDate: string;
   lastReviewedAt: string | null;
@@ -227,6 +265,7 @@ export interface RevisionCardDTO {
   learnedAt: string | null;
   createdAt: string;
   problem: RevisionProblemData;
+  reviewHistory?: RevisionReviewHistoryItem[];
 }
 
 export interface RevisionDeckStats {

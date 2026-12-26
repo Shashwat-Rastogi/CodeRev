@@ -139,7 +139,7 @@ export default function CompanyDirectoryPage() {
                       <Image src={comp.logo || '/companies/google.svg'} alt={`${comp.name} logo`} width={28} height={28} unoptimized className="w-7 h-7 object-contain" />
                     </span>
                     <span className="px-2 py-1 rounded-md text-[10px] font-mono text-amber-300 border border-amber-400/20">
-                      {comp.problemCount} Problems
+                      {comp.problemCount !== null ? `${comp.problemCount} Problems` : 'Count unavailable'}
                     </span>
                   </div>
 

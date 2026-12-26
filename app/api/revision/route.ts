@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { requireUser } from '@/lib/auth';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import type { RevisionCardDTO, RevisionDeckResponse } from '@/lib/types';
-import { isRevisionQuality, nextRevisionInterval } from '@/lib/revisionSchedule';
+import { computeSm2Update, isRevisionQuality } from '@/lib/revisionSchedule';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,6 +41,10 @@ export async function GET(req: NextRequest) {
             statement: true,
           },
         },
+        reviewHistory: {
+          orderBy: { reviewedAt: 'desc' },
+          take: 10,
+        },
       },
       orderBy: { dueDate: 'asc' },
     });
@@ -57,6 +61,7 @@ export async function GET(req: NextRequest) {
       timeComplexity: card.timeComplexity,
       spaceComplexity: card.spaceComplexity,
       interval: card.interval,
+      easeFactor: card.easeFactor,
       repetitions: card.repetitions,
       dueDate: card.dueDate.toISOString(),
       lastReviewedAt: card.lastReviewedAt?.toISOString() || null,
@@ -66,9 +71,21 @@ export async function GET(req: NextRequest) {
       lastFailedInput: card.lastFailedInput,
       lastExpectedOutput: card.lastExpectedOutput,
       lastActualOutput: card.lastActualOutput,
+      notes: card.notes,
       learnedAt: card.learnedAt?.toISOString() || null,
       createdAt: card.createdAt.toISOString(),
       problem: card.problem,
+      reviewHistory: (card.reviewHistory || []).map((h) => ({
+        id: h.id,
+        quality: h.quality,
+        previousInterval: h.previousInterval,
+        nextInterval: h.nextInterval,
+        previousEaseFactor: h.previousEaseFactor,
+        nextEaseFactor: h.nextEaseFactor,
+        previousDueDate: h.previousDueDate.toISOString(),
+        nextDueDate: h.nextDueDate.toISOString(),
+        reviewedAt: h.reviewedAt.toISOString(),
+      })),
     });
 
     const response: RevisionDeckResponse = {
@@ -125,25 +142,47 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'quality must be AGAIN, HARD, GOOD, or EASY' }, { status: 400 });
     }
 
-    const nextRepetitions = quality === 'AGAIN' ? 0 : card.repetitions + 1;
-    const nextInterval = nextRevisionInterval(card.interval, quality);
-
-    const nextDueDate = new Date(Date.now() + nextInterval * 24 * 60 * 60 * 1000);
-
-    const updatedCard = await prisma.revisionCard.update({
-      where: { id: cardId },
-      data: {
-        interval: nextInterval,
-        repetitions: nextRepetitions,
-        dueDate: nextDueDate,
-        lastReviewedAt: new Date(),
-      },
+    const now = new Date();
+    const sm2 = computeSm2Update({
+      interval: card.interval,
+      easeFactor: card.easeFactor,
+      repetitions: card.repetitions,
+      quality,
+      now,
     });
+
+    const [updatedCard, historyEntry] = await prisma.$transaction([
+      prisma.revisionCard.update({
+        where: { id: cardId },
+        data: {
+          interval: sm2.nextInterval,
+          easeFactor: sm2.nextEaseFactor,
+          repetitions: sm2.nextRepetitions,
+          dueDate: sm2.nextDueDate,
+          lastReviewedAt: now,
+        },
+      }),
+      prisma.revisionReviewHistory.create({
+        data: {
+          cardId: card.id,
+          userId: payload.userId,
+          quality,
+          previousInterval: card.interval,
+          nextInterval: sm2.nextInterval,
+          previousEaseFactor: card.easeFactor,
+          nextEaseFactor: sm2.nextEaseFactor,
+          previousDueDate: card.dueDate,
+          nextDueDate: sm2.nextDueDate,
+          reviewedAt: now,
+        },
+      }),
+    ]);
 
     return NextResponse.json({
       success: true,
       card: updatedCard,
-      nextDueDate,
+      historyEntry,
+      nextDueDate: sm2.nextDueDate,
     });
   } catch (error: unknown) {
     console.error('Error updating revision card:', error);

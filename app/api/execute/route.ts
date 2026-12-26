@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { executeCode, isSupportedLanguage } from '@/lib/piston';
-import { ExecutionVerdict, TestCaseResult } from '@/lib/types';
+import { ExecutionVerdict, isInfrastructureFailureVerdict, TestCaseResult } from '@/lib/types';
 import { outputsEquivalent } from '@/lib/output';
 import { checkRateLimitAsync } from '@/lib/rateLimit';
 import { getSessionFromRequest } from '@/lib/auth';
@@ -69,6 +69,22 @@ export async function POST(request: NextRequest) {
     // Scenario 1: Custom input execution
     if (customInput !== undefined && customInput !== null) {
       const result = await executeCode(language, code, customInput, problem?.slug);
+      if (result.infrastructureError || isInfrastructureFailureVerdict(result.verdict)) {
+        logger.warn('execute.judge_unavailable', {
+          language,
+          problemSlug: problem?.slug ?? null,
+          errorCode: result.errorCode ?? 'PROVIDER_CONNECTION_ERROR',
+        });
+        return NextResponse.json(
+          {
+            error: result.stderr || 'Code execution service is temporarily unavailable. Please retry.',
+            verdict: 'Judge Unavailable',
+            errorCode: result.errorCode ?? 'PROVIDER_CONNECTION_ERROR',
+            retryable: true,
+          },
+          { status: 503 },
+        );
+      }
       const failedAttempt = result.verdict !== 'Accepted'
         ? {
             input: customInput,
@@ -130,6 +146,17 @@ export async function POST(request: NextRequest) {
       if (!sampleTestCases || sampleTestCases.length === 0) {
         // Fallback if no sample test cases exist
         const result = await executeCode(language, code, '', selectedProblem.slug);
+        if (result.infrastructureError || isInfrastructureFailureVerdict(result.verdict)) {
+          return NextResponse.json(
+            {
+              error: result.stderr || 'Code execution service is temporarily unavailable. Please retry.',
+              verdict: 'Judge Unavailable',
+              errorCode: result.errorCode ?? 'PROVIDER_CONNECTION_ERROR',
+              retryable: true,
+            },
+            { status: 503 },
+          );
+        }
         return NextResponse.json({
           verdict: result.verdict,
           stdout: result.stdout,
@@ -155,6 +182,22 @@ export async function POST(request: NextRequest) {
 
       for (const tc of sampleTestCases) {
         const execResult = await executeCode(language, code, tc.input, selectedProblem.slug);
+        if (execResult.infrastructureError || isInfrastructureFailureVerdict(execResult.verdict)) {
+          logger.warn('execute.judge_unavailable', {
+            language,
+            problemSlug: selectedProblem.slug,
+            errorCode: execResult.errorCode ?? 'PROVIDER_CONNECTION_ERROR',
+          });
+          return NextResponse.json(
+            {
+              error: execResult.stderr || 'Code execution service is temporarily unavailable. Please retry.',
+              verdict: 'Judge Unavailable',
+              errorCode: execResult.errorCode ?? 'PROVIDER_CONNECTION_ERROR',
+              retryable: true,
+            },
+            { status: 503 },
+          );
+        }
         totalExecutionTime += execResult.executionTime;
         maxMemory = Math.max(maxMemory, execResult.memory);
 

@@ -149,7 +149,14 @@ export async function GET(req: NextRequest) {
         _count: { _all: true },
       }),
       prisma.problem.findMany({ select: { id: true, slug: true, title: true, difficulty: true, topicTags: true } }),
-      targetUserId ? prisma.submission.count({ where: { userId: targetUserId } }) : prisma.submission.count({ where: { id: '__none__' } }),
+      targetUserId
+        ? prisma.submission.count({
+            where: {
+              userId: targetUserId,
+              status: { notIn: ['Judge Unavailable', 'Internal Error', 'JUDGE_UNAVAILABLE', 'INTERNAL_ERROR'] },
+            },
+          })
+        : prisma.submission.count({ where: { id: '__none__' } }),
       targetUserId ? prisma.submission.count({ where: { userId: targetUserId, status: 'Accepted' } }) : prisma.submission.count({ where: { id: '__none__' } }),
       targetUserId
         ? prisma.submission.groupBy({
@@ -188,7 +195,10 @@ export async function GET(req: NextRequest) {
           }),
       targetUserId
         ? prisma.submission.findMany({
-            where: { userId: targetUserId },
+            where: {
+              userId: targetUserId,
+              status: { notIn: ['Judge Unavailable', 'Internal Error', 'JUDGE_UNAVAILABLE', 'INTERNAL_ERROR'] },
+            },
             select: {
               problemId: true,
               status: true,

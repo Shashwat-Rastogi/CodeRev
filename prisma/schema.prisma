@@ -224,6 +224,7 @@ model RevisionCard {
   notes              String?
   learnedAt          DateTime?
   createdAt          DateTime  @default(now())
+  reviewHistory      RevisionReviewHistory[]
 
   @@unique([userId, problemId])
   @@index([userId, dueDate])
@@ -242,4 +243,43 @@ model EmailVerification {
   @@index([email, purpose, createdAt])
   @@index([email, purpose, expiresAt])
   @@index([expiresAt])
+}
+
+model RevisionReviewHistory {
+  id                 String       @id @default(uuid())
+  cardId             String
+  card               RevisionCard @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  userId             String
+  quality            String
+  previousInterval   Int
+  nextInterval       Int
+  previousEaseFactor Float
+  nextEaseFactor     Float
+  previousDueDate    DateTime
+  nextDueDate        DateTime
+  reviewedAt         DateTime     @default(now())
+
+  @@index([cardId, reviewedAt])
+  @@index([userId, reviewedAt])
+}
+
+model MockInterviewSession {
+  id             String    @id @default(uuid())
+  userId         String
+  company        String
+  topic          String
+  difficulty     String    @default("MEDIUM")
+  problemId      String?
+  problemTitle   String
+  language       String    @default("cpp")
+  code           String    @default("")
+  messagesJson   String    @default("[]")
+  status         String    @default("IN_PROGRESS")
+  evaluationJson String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  completedAt    DateTime?
+
+  @@index([userId, createdAt])
+  @@index([userId, status])
 }
