@@ -50,6 +50,17 @@ export default function MockInterviewPage() {
   const [sessionStatus, setSessionStatus] = useState<
     'NOT_STARTED' | 'IN_PROGRESS' | 'EVALUATION_PENDING' | 'COMPLETED' | 'EVALUATION_UNAVAILABLE'
   >('NOT_STARTED');
+  const [pastSessions, setPastSessions] = useState<
+    Array<{
+      id: string;
+      company: string;
+      topic: string;
+      problemTitle: string;
+      status: string;
+      updatedAt: string;
+      evaluation?: { score?: number; verdict?: string } | null;
+    }>
+  >([]);
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputMessage, setInputMessage] = useState<string>('');
@@ -74,29 +85,43 @@ export default function MockInterviewPage() {
   const requestControllersRef = useRef<Set<AbortController>>(new Set());
   const evaluationDialogRef = useDialogAccessibility(showEvalModal, () => setShowEvalModal(false));
 
+  const restoreSessionById = async (id: string) => {
+    const res = await fetch(`/api/ai/mock-interview?sessionId=${encodeURIComponent(id)}`);
+    if (!res.ok) return;
+    const data = await res.json();
+    const s = data?.session;
+    if (!s) return;
+    setSessionId(s.id);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem('coderev_active_interview_session', s.id);
+    }
+    setSelectedCompany(s.company || 'Google');
+    setSelectedTopic(s.topic || 'Arrays & Hashing');
+    setProblemId(s.problemId || '');
+    setProblemTitle(s.problemTitle || 'DSA Coding Interview');
+    setLanguage(s.language || 'cpp');
+    setCode(s.code || '');
+    setMessages(Array.isArray(s.messages) ? s.messages : []);
+    setSessionStatus(s.status || 'IN_PROGRESS');
+    if (s.evaluation) {
+      setEvalReport(s.evaluation);
+    }
+    setStage('interview');
+  };
+
   useEffect(() => {
-    const savedId = typeof window !== 'undefined' ? window.localStorage.getItem('coderev_active_interview_session') : null;
-    if (!savedId) return;
-    fetch(`/api/ai/mock-interview?sessionId=${encodeURIComponent(savedId)}`)
+    fetch('/api/ai/mock-interview?limit=5')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        const s = data?.session;
-        if (!s) return;
-        setSessionId(s.id);
-        setSelectedCompany(s.company || 'Google');
-        setSelectedTopic(s.topic || 'Arrays & Hashing');
-        setProblemId(s.problemId || '');
-        setProblemTitle(s.problemTitle || 'DSA Coding Interview');
-        setLanguage(s.language || 'cpp');
-        setCode(s.code || '');
-        setMessages(Array.isArray(s.messages) ? s.messages : []);
-        setSessionStatus(s.status || 'IN_PROGRESS');
-        if (s.evaluation) {
-          setEvalReport(s.evaluation);
+        if (Array.isArray(data?.sessions)) {
+          setPastSessions(data.sessions);
         }
-        setStage('interview');
       })
       .catch(() => undefined);
+
+    const savedId = typeof window !== 'undefined' ? window.localStorage.getItem('coderev_active_interview_session') : null;
+    if (!savedId) return;
+    void restoreSessionById(savedId);
   }, []);
 
   useEffect(() => () => {
@@ -385,6 +410,39 @@ export default function MockInterviewPage() {
               )}
             </button>
           </div>
+
+          {pastSessions.length > 0 && (
+            <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3">
+              <div className="text-xs font-bold text-slate-300 uppercase tracking-wider">
+                Recent Interview Sessions
+              </div>
+              <div className="space-y-2">
+                {pastSessions.map((ps) => (
+                  <div
+                    key={ps.id}
+                    className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-950/80 border border-slate-800 text-xs"
+                  >
+                    <div className="space-y-0.5">
+                      <div className="font-bold text-white">
+                        {ps.company} · {ps.problemTitle}
+                      </div>
+                      <div className="text-slate-400">
+                        {ps.topic} · Status: <span className="text-amber-300 font-semibold">{ps.status.replace(/_/g, ' ')}</span>
+                        {ps.evaluation?.score ? ` · Score ${ps.evaluation.score}/100 (${ps.evaluation.verdict})` : ''}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void restoreSessionById(ps.id)}
+                      className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 font-semibold transition"
+                    >
+                      {ps.status === 'COMPLETED' ? 'View' : 'Resume'}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 

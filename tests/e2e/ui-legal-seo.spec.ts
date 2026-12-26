@@ -40,7 +40,16 @@ test('mobile viewport (375x812) has zero horizontal overflow across main, legal,
 
     for (const route of routesToCheck) {
       const routeStart = Date.now();
-      await page.goto(route, { waitUntil: 'domcontentloaded' });
+      try {
+        await page.goto(route, { waitUntil: 'domcontentloaded' });
+      } catch (err) {
+        if (err instanceof Error && err.message.includes('ERR_ABORTED')) {
+          await page.waitForLoadState('domcontentloaded').catch(() => undefined);
+          await page.goto(route, { waitUntil: 'domcontentloaded' });
+        } else {
+          throw err;
+        }
+      }
       await page.waitForFunction(() => document.readyState === 'complete', { timeout: 10_000 });
       await page.locator('body').waitFor({ state: 'visible', timeout: 10_000 });
 

@@ -289,7 +289,7 @@ export default function DashboardPage() {
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold theme-text">{item.pattern}</span>
                       <span className="text-[10px] font-bold theme-error-text">
-                        {item.occurrences} misses · {item.category}
+                        {item.occurrences} misses · {item.affectedProblems} {item.affectedProblems === 1 ? 'problem' : 'problems'} · {item.category}
                       </span>
                     </div>
                     <p className="text-[11px] theme-muted leading-relaxed">{item.suggestion}</p>
@@ -297,6 +297,63 @@ export default function DashboardPage() {
                 ))}
               </div>
             )}
+          </div>
+        </section>
+      )}
+
+      {data.learningOutcomes && (
+        <section className="rounded-xl border theme-border theme-card p-5 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+            <h2 className="text-sm font-bold theme-text">Learning Outcomes &amp; Effectiveness</h2>
+            <span className="text-[11px] theme-muted">Computed from persisted submissions and revision reviews</span>
+          </div>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <div className="rounded-lg border theme-border theme-page-bg p-3">
+              <div className="text-[10px] uppercase theme-muted">First-Attempt Solve</div>
+              <div className="text-base font-bold theme-text mt-0.5">
+                {data.learningOutcomes.firstAttemptSuccessRate !== null
+                  ? `${data.learningOutcomes.firstAttemptSuccessRate}%`
+                  : 'No attempts'}
+              </div>
+              <div className="text-[10px] theme-muted">{data.learningOutcomes.attemptedProblems} problems</div>
+            </div>
+            <div className="rounded-lg border theme-border theme-page-bg p-3">
+              <div className="text-[10px] uppercase theme-muted">Retry Recovery</div>
+              <div className="text-base font-bold theme-success-text mt-0.5">
+                {data.learningOutcomes.independentRetrySuccessRate !== null
+                  ? `${data.learningOutcomes.independentRetrySuccessRate}%`
+                  : 'No retries'}
+              </div>
+              <div className="text-[10px] theme-muted">{data.learningOutcomes.retriedProblems} retried</div>
+            </div>
+            <div className="rounded-lg border theme-border theme-page-bg p-3">
+              <div className="text-[10px] uppercase theme-muted">Repeat Mistake Rate</div>
+              <div className="text-base font-bold theme-accent-text mt-0.5">
+                {data.learningOutcomes.repeatMistakeRate !== null
+                  ? `${data.learningOutcomes.repeatMistakeRate}%`
+                  : 'No cards'}
+              </div>
+              <div className="text-[10px] theme-muted">Cards with 2+ misses</div>
+            </div>
+            <div className="rounded-lg border theme-border theme-page-bg p-3">
+              <div className="text-[10px] uppercase theme-muted">Post-Revision Trend</div>
+              {data.learningOutcomes.postRevisionImprovement.sufficientData ? (
+                <>
+                  <div className="text-base font-bold theme-text mt-0.5">
+                    {data.learningOutcomes.postRevisionImprovement.beforeRate}% &rarr;{' '}
+                    {data.learningOutcomes.postRevisionImprovement.afterRate}%
+                  </div>
+                  <div className="text-[10px] theme-muted">
+                    {data.learningOutcomes.postRevisionImprovement.sampleSize} reviewed cards
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="text-xs font-semibold theme-muted mt-1">Insufficient data</div>
+                  <div className="text-[10px] theme-muted">Needs 3+ reviewed cards with retries</div>
+                </>
+              )}
+            </div>
           </div>
         </section>
       )}

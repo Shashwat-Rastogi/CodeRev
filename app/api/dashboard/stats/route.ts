@@ -97,8 +97,23 @@ export interface DashboardStatsResponse {
     pattern: string;
     category: string;
     occurrences: number;
+    affectedProblems: number;
+    improving: boolean;
     suggestion: string;
   }>;
+  learningOutcomes: {
+    attemptedProblems: number;
+    firstAttemptSuccessRate: number | null;
+    retriedProblems: number;
+    independentRetrySuccessRate: number | null;
+    repeatMistakeRate: number | null;
+    postRevisionImprovement: {
+      beforeRate: number | null;
+      afterRate: number | null;
+      sampleSize: number;
+      sufficientData: boolean;
+    };
+  };
 }
 
 import { requireUser } from '@/lib/auth';
@@ -569,16 +584,90 @@ export async function GET(req: NextRequest) {
       });
     }
 
+    const patternDetailMap = new Map<string, { problemIds: Set<string>; improvingCount: number; cardCount: number }>();
+    for (const card of revisionCards) {
+      const detail = patternDetailMap.get(card.pattern) || { problemIds: new Set<string>(), improvingCount: 0, cardCount: 0 };
+      detail.problemIds.add(card.problemId);
+      detail.cardCount += 1;
+      if (card.repetitions >= 1 && card.lastReviewedAt) detail.improvingCount += 1;
+      patternDetailMap.set(card.pattern, detail);
+    }
+
     const repeatedMistakes = Array.from(weakSpotMap.entries())
       .filter(([, info]) => info.failureCount >= 2)
       .sort((a, b) => b[1].failureCount - a[1].failureCount)
       .slice(0, 4)
-      .map(([pattern, info]) => ({
-        pattern,
-        category: info.lastFailureType ? info.lastFailureType.split(':')[0] : 'General',
-        occurrences: info.failureCount,
-        suggestion: `You have ${info.failureCount} recorded misses in ${pattern}${info.lastFailureType ? ` (${info.lastFailureType})` : ''}. Review due cards before attempting new problems.`,
-      }));
+      .map(([pattern, info]) => {
+        const detail = patternDetailMap.get(pattern);
+        return {
+          pattern,
+          category: info.lastFailureType ? info.lastFailureType.split(':')[0] : 'General',
+          occurrences: info.failureCount,
+          affectedProblems: detail?.problemIds.size ?? 1,
+          improving: Boolean(detail && detail.improvingCount > 0),
+          suggestion: `You have ${info.failureCount} recorded misses in ${pattern}${info.lastFailureType ? ` (${info.lastFailureType})` : ''}. Review due cards before attempting new problems.`,
+        };
+      });
+
+    // Learning outcomes computed strictly from real Submission & RevisionCard records
+    const subsByProblem = new Map<string, typeof allUserSubmissions>();
+    for (const sub of allUserSubmissions) {
+      const list = subsByProblem.get(sub.problemId) || [];
+      list.push(sub);
+      subsByProblem.set(sub.problemId, list);
+    }
+    const attemptedProblems = subsByProblem.size;
+    let firstAttemptSolved = 0;
+    let retriedProblems = 0;
+    let retryRecovered = 0;
+    for (const subs of subsByProblem.values()) {
+      const firstAccepted = subs[0]?.status === 'Accepted';
+      const anyAccepted = subs.some((s) => s.status === 'Accepted');
+      if (firstAccepted) {
+        firstAttemptSolved += 1;
+      } else {
+        retriedProblems += 1;
+        if (anyAccepted) retryRecovered += 1;
+      }
+    }
+
+    const reviewedCards = revisionCards.filter((c) => Boolean(c.lastReviewedAt));
+    let beforeTotal = 0;
+    let beforeAccepted = 0;
+    let afterTotal = 0;
+    let afterAccepted = 0;
+    for (const card of reviewedCards) {
+      if (!card.lastReviewedAt) continue;
+      const pivotTs = new Date(card.lastReviewedAt).getTime();
+      const problemSubs = subsByProblem.get(card.problemId) || [];
+      for (const s of problemSubs) {
+        const ts = new Date(s.createdAt).getTime();
+        if (ts <= pivotTs) {
+          beforeTotal += 1;
+          if (s.status === 'Accepted') beforeAccepted += 1;
+        } else {
+          afterTotal += 1;
+          if (s.status === 'Accepted') afterAccepted += 1;
+        }
+      }
+    }
+
+    const learningOutcomes: DashboardStatsResponse['learningOutcomes'] = {
+      attemptedProblems,
+      firstAttemptSuccessRate: attemptedProblems > 0 ? Math.round((firstAttemptSolved / attemptedProblems) * 100) : null,
+      retriedProblems,
+      independentRetrySuccessRate: retriedProblems > 0 ? Math.round((retryRecovered / retriedProblems) * 100) : null,
+      repeatMistakeRate:
+        revisionCards.length > 0
+          ? Math.round((revisionCards.filter((c) => c.failureCount >= 2).length / revisionCards.length) * 100)
+          : null,
+      postRevisionImprovement: {
+        beforeRate: beforeTotal > 0 ? Math.round((beforeAccepted / beforeTotal) * 100) : null,
+        afterRate: afterTotal > 0 ? Math.round((afterAccepted / afterTotal) * 100) : null,
+        sampleSize: reviewedCards.length,
+        sufficientData: reviewedCards.length >= 3 && beforeTotal > 0 && afterTotal > 0,
+      },
+    };
 
     const responseData: DashboardStatsResponse = {
       user: {
@@ -622,6 +711,7 @@ export async function GET(req: NextRequest) {
       dailyPlan,
       topicProficiency,
       repeatedMistakes,
+      learningOutcomes,
     };
 
     return NextResponse.json(responseData);
