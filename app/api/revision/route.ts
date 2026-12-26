@@ -52,7 +52,7 @@ export async function GET(req: NextRequest) {
 
     const now = new Date();
     const dueCards = cards.filter((c) => c.dueDate <= now);
-    const masteredCount = cards.filter((c) => c.repetitions >= 3).length;
+    const masteredCount = cards.filter((c) => c.repetitions >= 3 && c.interval >= 7).length;
     const nextDueCard = cards.find((c) => c.dueDate > now) || null;
     const serializeCard = (card: (typeof cards)[number]): RevisionCardDTO => ({
       id: card.id,

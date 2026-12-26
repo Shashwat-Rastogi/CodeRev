@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { CompanyProblemItem } from '@/app/api/company/[slug]/route';
-import { ChevronLeft, Search, ExternalLink, Loader2, Zap, RefreshCw } from 'lucide-react';
+import { ChevronLeft, Search, ExternalLink, Loader2, RefreshCw } from 'lucide-react';
 
 interface CompanyDetailData {
   company: {
@@ -25,7 +25,7 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ slug: 
   const [error, setError] = useState<string | null>(null);
   const [isNotFound, setIsNotFound] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [filterFreq, setFilterFreq] = useState<'ALL' | 'High' | 'Medium' | 'Low'>('ALL');
+  const [difficulty, setDifficulty] = useState<'ALL' | CompanyProblemItem['difficulty']>('ALL');
 
   useEffect(() => {
     let cancelled = false;
@@ -75,33 +75,8 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ slug: 
       p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       p.difficulty.toLowerCase().includes(searchQuery.toLowerCase()) ||
       p.topicTags.some((t) => t.toLowerCase().includes(searchQuery.toLowerCase()));
-    const matchesFreq = filterFreq === 'ALL' || p.frequencyTag === filterFreq;
-    return matchesSearch && matchesFreq;
+    return matchesSearch && (difficulty === 'ALL' || p.difficulty === difficulty);
   }) || [];
-
-  const getFreqBadge = (freqTag: 'High' | 'Medium' | 'Low') => {
-    switch (freqTag) {
-      case 'High':
-        return (
-          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30 flex items-center gap-1">
-            <Zap className="w-3 h-3 text-rose-400" />
-            High Frequency
-          </span>
-        );
-      case 'Medium':
-        return (
-          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-            Medium Frequency
-          </span>
-        );
-      case 'Low':
-        return (
-          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-500/20 text-slate-300 border border-slate-500/30">
-            Low Frequency
-          </span>
-        );
-    }
-  };
 
   const getDiffBadge = (diff: string) => {
     switch (diff.toUpperCase()) {
@@ -204,18 +179,20 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ slug: 
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="text-slate-400 text-[11px]">Interview Frequency:</span>
-          {(['ALL', 'High', 'Medium', 'Low'] as const).map((freq) => (
+          <span className="text-slate-400 text-[11px]">Difficulty:</span>
+          {(['ALL', 'EASY', 'MEDIUM', 'HARD'] as const).map((level) => (
             <button
-              key={freq}
-              onClick={() => setFilterFreq(freq)}
+              key={level}
+              type="button"
+              aria-pressed={difficulty === level}
+              onClick={() => setDifficulty(level)}
               className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
-                filterFreq === freq
+                difficulty === level
                   ? 'bg-amber-400 text-[#08080a]'
                   : 'bg-[#111115] border border-white/10 text-slate-400 hover:text-slate-200'
               }`}
             >
-              {freq}
+              {level.charAt(0) + level.slice(1).toLowerCase()}
             </button>
           ))}
         </div>
@@ -228,7 +205,6 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ slug: 
             <thead className="bg-[#08080a] text-slate-400 uppercase tracking-wider text-[11px] border-b border-white/10">
               <tr>
                 <th className="py-3.5 px-4 font-semibold">Title & Topics</th>
-                <th className="py-3.5 px-4 font-semibold">Interview Frequency</th>
                 <th className="py-3.5 px-4 font-semibold text-center">Difficulty</th>
                 <th className="py-3.5 px-4 font-semibold text-center">Acceptance</th>
                 <th className="py-3.5 px-4 font-semibold text-right">Action</th>
@@ -237,8 +213,8 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ slug: 
             <tbody className="divide-y divide-slate-800/60">
               {filteredProblems.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-12 px-4 text-center text-slate-400 text-xs">
-                    No questions match your current search or frequency filter.
+                  <td colSpan={4} className="py-12 px-4 text-center text-slate-400 text-xs">
+                    No questions match your current search or difficulty filter.
                   </td>
                 </tr>
               ) : (
@@ -260,12 +236,10 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ slug: 
                     </div>
                   </td>
 
-                  <td className="py-3.5 px-4">{getFreqBadge(prob.frequencyTag)}</td>
-
                   <td className="py-3.5 px-4 text-center">{getDiffBadge(prob.difficulty)}</td>
 
                   <td className="py-3.5 px-4 text-center text-slate-400 font-mono">
-                    {prob.acceptanceRate}%
+                    {prob.acceptanceRate === null ? 'No attempts' : `${prob.acceptanceRate}%`}
                   </td>
 
                   <td className="py-3.5 px-4 text-right">

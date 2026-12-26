@@ -159,12 +159,12 @@ export default function MobileRevisionPage() {
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-[#08090d] px-5 py-8 text-slate-100">
+      <div className="min-h-screen bg-[#08090d] px-5 py-8 text-slate-100">
         <div className="mx-auto flex min-h-[80vh] max-w-md flex-col items-center justify-center gap-4 text-center">
           <Loader2 className="h-9 w-9 animate-spin text-amber-300" />
           <p className="text-sm font-semibold text-slate-300">Loading your revision deck...</p>
         </div>
-      </main>
+      </div>
     );
   }
 
@@ -173,7 +173,7 @@ export default function MobileRevisionPage() {
   const progress = totalToday > 0 ? Math.round((completedToday / totalToday) * 100) : 100;
 
   return (
-    <main className="min-h-screen bg-[#08090d] text-slate-100">
+    <div className="min-h-screen bg-[#08090d] text-slate-100">
       <div className="mx-auto flex min-h-screen w-full max-w-md flex-col px-4 pb-5 pt-[max(1rem,env(safe-area-inset-top))]">
         <header className="flex items-center justify-between gap-3 py-2">
           <Link
@@ -357,6 +357,6 @@ export default function MobileRevisionPage() {
           </section>
         )}
       </div>
-    </main>
+    </div>
   );
 }

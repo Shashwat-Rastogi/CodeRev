@@ -113,7 +113,7 @@ async function runTests() {
   const companyResponse = await companyDetailHandler(new NextRequest('http://localhost:3000/api/company/google'), { params: Promise.resolve({ slug: 'google' }) });
   const companyData = await companyResponse.json();
   assert(companyResponse.status === 200 && companyData.problems?.length > 0, 'Company detail API returns mapped Google problems');
-  assert(companyData.problems.every((problem: { acceptanceRate: number }) => Number.isFinite(problem.acceptanceRate)), 'Company acceptance rates are deterministic numeric values');
+  assert(companyData.problems.every((problem: { acceptanceRate: number | null }) => problem.acceptanceRate === null || Number.isFinite(problem.acceptanceRate)), 'Company acceptance rates are numeric, or empty when nobody has tried the problem');
   const missingCompanyResponse = await companyDetailHandler(new NextRequest('http://localhost:3000/api/company/does-not-exist'), { params: Promise.resolve({ slug: 'does-not-exist' }) });
   assert(missingCompanyResponse.status === 404, 'Unknown company does not fall back to unrelated problems');
 

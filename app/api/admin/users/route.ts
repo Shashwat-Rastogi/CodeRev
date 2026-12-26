@@ -24,6 +24,12 @@ export async function GET(request: NextRequest) {
       by: ['userId'],
       _count: { _all: true },
     });
+    const latestRatings = await prisma.userRating.findMany({
+      distinct: ['userId'],
+      orderBy: { timestamp: 'desc' },
+      select: { userId: true, rating: true },
+    });
+    const ratingByUser = new Map(latestRatings.map((entry) => [entry.userId, entry.rating]));
     const submissionCountByUser = new Map(
       submissionCounts.map((entry) => [entry.userId || 'guest', entry._count._all]),
     );
@@ -31,7 +37,7 @@ export async function GET(request: NextRequest) {
     const formattedUsers = users.map((user) => ({
       ...user,
       role: user.role === 'USER' ? 'REGISTERED' : user.role,
-      rating: 0,
+      rating: ratingByUser.get(user.id) ?? null,
       avatar: null,
       _count: { submissions: submissionCountByUser.get(user.id) || 0 },
     }));

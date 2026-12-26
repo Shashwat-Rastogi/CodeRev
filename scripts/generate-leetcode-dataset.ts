@@ -207,7 +207,7 @@ async function main() {
           outputFormat: 'Expected output according to problem specifications.',
           constraints: parsedContent.constraints,
           difficulty,
-          topicTags: Array.from(new Set([category, 'LeetCode', 'DSA'])),
+          topicTags: [category],
           companyTags,
           editorial: parsedContent.editorial,
           timeLimit: 1.0,

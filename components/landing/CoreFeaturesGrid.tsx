@@ -59,7 +59,7 @@ export const CoreFeaturesGrid: React.FC = () => {
     },
     {
       title: '8 Company Prep Tracks',
-      desc: 'Curated problem collections tagged by Google, Meta, Amazon, Apple, Microsoft, Netflix, Uber, and Adobe.',
+      desc: 'Curated problem collections tagged by Google, Meta, Amazon, Apple, Microsoft, Netflix, Uber, and Flipkart.',
       icon: <Building2 className="w-6 h-6 text-rose-300" />,
       badge: '8 Companies',
       link: '/company',

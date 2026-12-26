@@ -18,9 +18,9 @@ export async function PATCH(
     const { role } = body;
 
     const requestedRole = typeof role === 'string' ? role.toUpperCase() : '';
-    if (!['GUEST', 'REGISTERED', 'USER', 'ADMIN'].includes(requestedRole)) {
+    if (!['REGISTERED', 'USER', 'ADMIN'].includes(requestedRole)) {
       return NextResponse.json(
-        { error: 'Valid role (GUEST, REGISTERED, ADMIN) is required' },
+        { error: 'Valid role (REGISTERED, ADMIN) is required' },
         { status: 400 }
       );
     }
@@ -46,7 +46,6 @@ export async function PATCH(
       user: {
         ...updatedUser,
         role: updatedUser.role === 'USER' ? 'REGISTERED' : updatedUser.role,
-        rating: 0,
       },
       message: `User role updated to ${requestedRole}`,
     });

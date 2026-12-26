@@ -73,14 +73,9 @@ async function runTest() {
           new NextRequest(`http://localhost:3000/api/leaderboard/${activityOnlyUserId}`),
           { params: Promise.resolve({ id: activityOnlyUserId }) },
         );
-        const activityProfile = await activityProfileResponse.json();
         assert(
-          activityProfileResponse.status === 200 && activityProfile.profile?.id === activityOnlyUserId,
-          'Public profile loads for activity-only leaderboard identities',
-        );
-        assert(
-          activityProfile.profile?.name === `Coder (${activityOnlyUserId.slice(0, 6)})`,
-          'Activity-only public profiles use generated display names',
+          activityProfileResponse.status === 404,
+          'Submissions without a registered account have no public profile',
         );
       } finally {
         if (activitySubmissionId) {

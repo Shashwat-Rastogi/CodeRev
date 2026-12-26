@@ -10,7 +10,6 @@ interface Badge {
   icon: string;
   tier: 'Bronze' | 'Silver' | 'Gold' | 'Platinum' | 'Diamond' | 'Master';
   unlocked: boolean;
-  unlockedAt?: string;
   progress?: number;
 }
 

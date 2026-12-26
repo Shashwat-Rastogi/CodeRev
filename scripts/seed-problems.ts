@@ -7,7 +7,7 @@ import { ProblemSeedData } from './dataset-helpers';
 const prisma = new PrismaClient();
 
 export async function seedDatabase() {
-  console.log('🌱 Starting CodeForge Database Seeding (400+ Problems)...');
+  console.log('🌱 Starting CodeRev Database Seeding (400+ Problems)...');
   const startTime = Date.now();
 
   const datasetPath = path.join(__dirname, '..', 'prisma', 'seedData', 'leetcode400.json');
@@ -189,7 +189,7 @@ export async function seedDatabase() {
 
   const contest = await prisma.contest.create({
     data: {
-      title: 'CodeForge Weekly Contest 1',
+      title: 'CodeRev Weekly Contest 1',
       description: 'Test your speed and problem-solving skills in our inaugural rated contest! Solve 4 DSA challenges.',
       startTime: contestStartTime,
       endTime: contestEndTime,
