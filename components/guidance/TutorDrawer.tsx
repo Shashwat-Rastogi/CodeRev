@@ -113,6 +113,7 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
     try {
       const res = await fetch('/api/ai/tutor', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           problemId,
@@ -129,11 +130,17 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
         const data = await res.json();
         setMessages((prev) => [...prev, { role: 'assistant', content: data.reply || data.message }]);
       } else {
+        const errData = await res.json().catch(() => null);
+        const errorText =
+          errData?.error ||
+          (res.status === 401
+            ? 'Sign in to use the AI tutor.'
+            : 'Sorry, I had trouble reaching the tutor service. Please try asking again!');
         setMessages((prev) => [
           ...prev,
           {
             role: 'assistant',
-            content: "Sorry, I had trouble reaching the tutor service. Please try asking again!",
+            content: errorText,
           },
         ]);
       }
