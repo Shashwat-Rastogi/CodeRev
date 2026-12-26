@@ -50,7 +50,7 @@ interface AdminUser {
   email: string;
   name: string;
   role: string;
-  rating: number;
+  rating: number | null;
   createdAt: string;
   _count?: {
     submissions: number;
@@ -93,13 +93,16 @@ export default function AdminDashboardPage() {
       if (res.ok) {
         const data = await res.json();
         setStats(data);
+      } else {
+        showToast('Could not load stats. Please refresh.', 'error');
       }
     } catch (err) {
       console.error('Error loading admin stats:', err);
+      showToast('Could not load stats. Please refresh.', 'error');
     } finally {
       setIsLoadingStats(false);
     }
-  }, []);
+  }, [showToast]);
 
   // Fetch problem list
   const fetchProblems = useCallback(async () => {
@@ -109,13 +112,16 @@ export default function AdminDashboardPage() {
       if (res.ok) {
         const data = await res.json();
         setProblems(data);
+      } else {
+        showToast('Could not load problems. Please refresh.', 'error');
       }
     } catch (err) {
       console.error('Error loading admin problems:', err);
+      showToast('Could not load problems. Please refresh.', 'error');
     } finally {
       setIsLoadingProblems(false);
     }
-  }, []);
+  }, [showToast]);
 
   // Fetch users list
   const fetchUsers = useCallback(async () => {
@@ -125,13 +131,16 @@ export default function AdminDashboardPage() {
       if (res.ok) {
         const data = await res.json();
         setUsers(data);
+      } else {
+        showToast('Could not load users. Please refresh.', 'error');
       }
     } catch (err) {
       console.error('Error loading admin users:', err);
+      showToast('Could not load users. Please refresh.', 'error');
     } finally {
       setIsLoadingUsers(false);
     }
-  }, []);
+  }, [showToast]);
 
   useEffect(() => {
     if (!authLoading && user?.role !== 'ADMIN') {
@@ -561,7 +570,7 @@ export default function AdminDashboardPage() {
                             {u.role}
                           </span>
                         </td>
-                        <td className="py-3.5 px-4 font-bold text-amber-400">{u.rating}</td>
+                        <td className="py-3.5 px-4 font-bold text-amber-400">{u.rating ?? 'Unrated'}</td>
                         <td className="py-3.5 px-4 text-slate-400 text-[11px]">
                           {new Date(u.createdAt).toLocaleDateString()}
                         </td>
@@ -573,7 +582,6 @@ export default function AdminDashboardPage() {
                             onChange={(e) => handleRoleChange(u.id, e.target.value)}
                             className="bg-slate-950 text-slate-200 border border-slate-700 text-[11px] rounded-lg px-2.5 py-1 focus:outline-none focus:ring-1 focus:ring-amber-500 font-semibold"
                           >
-                            <option value="GUEST">GUEST</option>
                             <option value="REGISTERED">REGISTERED</option>
                             <option value="ADMIN">ADMIN</option>
                           </select>

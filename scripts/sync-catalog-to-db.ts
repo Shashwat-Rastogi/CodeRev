@@ -1,6 +1,6 @@
 /**
  * Updates problems that already exist in a database to match prisma/seedData/leetcode400.json.
- * Only starter templates, test cases and (with --statements) statements change. Accounts,
+ * Only starter templates, test cases, topic tags and (with --statements) statements change. Accounts,
  * submissions, progress and contests are never touched, and problem ids stay the same.
  *
  *   npm run catalog:sync                          report what would change
@@ -31,7 +31,7 @@ async function main() {
   ) as ProblemSeedData[];
   const stored = await prisma.problem.findMany({
     select: {
-      id: true, slug: true, statement: true,
+      id: true, slug: true, statement: true, topicTags: true,
       testCases: { select: { input: true, expectedOutput: true, isSample: true, explanation: true } },
       codeTemplates: { select: { id: true, language: true, code: true } },
     },
@@ -49,7 +49,9 @@ async function main() {
     });
     const tests = fingerprint(problem.testCases) !== fingerprint(source.testCases);
     const statement = problem.statement !== source.statement;
-    return templates.length || tests || (STATEMENTS && statement) ? [{ source, problem, templates, tests, statement }] : [];
+    const topicTags = JSON.stringify(source.topicTags);
+    const tags = problem.topicTags !== topicTags;
+    return templates.length || tests || tags || (STATEMENTS && statement) ? [{ source, problem, templates, tests, statement, tags, topicTags }] : [];
   });
 
   const known = new Set(catalog.map((problem) => problem.slug));
@@ -58,6 +60,7 @@ async function main() {
   const replaced = changes.filter((change) => change.tests);
   console.log(`Problems to update:            ${changes.length} of ${stored.length}`);
   console.log(`  starter templates changed:   ${changes.reduce((sum, change) => sum + change.templates.length, 0)}`);
+  console.log(`  topic tags changed:          ${changes.filter((change) => change.tags).length}`);
   console.log(`  problems with new tests:     ${replaced.length}`);
   console.log(`  left without automatic judging: ${replaced.filter((change) => change.source.testCases.length === 0).length}`);
   console.log(`  hidden tests being replaced: ${replaced.reduce((sum, change) => sum + change.problem.testCases.filter((test) => !test.isSample).length, 0)}`);
@@ -76,7 +79,7 @@ async function main() {
   fs.writeFileSync(backup, JSON.stringify(changes.map((change) => change.problem), null, 2));
   console.log(`Current rows saved to ${backup}`);
 
-  for (const { source, problem, templates, tests, statement } of changes) {
+  for (const { source, problem, templates, tests, statement, tags, topicTags } of changes) {
     await prisma.$transaction([
       ...templates.map(({ id, language, code }) => (id
         ? prisma.codeTemplate.update({ where: { id }, data: { code } })
@@ -89,6 +92,7 @@ async function main() {
           })),
         }),
       ] : []),
+      ...(tags ? [prisma.problem.update({ where: { id: problem.id }, data: { topicTags } })] : []),
       ...(STATEMENTS && statement
         ? [prisma.problem.update({ where: { id: problem.id }, data: { statement: source.statement } })]
         : []),

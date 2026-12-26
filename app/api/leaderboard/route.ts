@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { activeStreak } from '@/lib/progress';
+import { activeStreak, UNJUDGED_STATUSES } from '@/lib/progress';
 import { getRatingTier, RatingTier } from '@/lib/rating';
 import { getTtlCached } from '@/lib/ttlCache';
 import { avatarFor } from '@/lib/avatar';
@@ -22,7 +22,6 @@ export interface LeaderboardUser {
   };
   accuracy: number;
   consistency: number;
-  country: string;
   joinedAt: string;
   streak: number;
 }
@@ -30,7 +29,7 @@ export interface LeaderboardUser {
 export async function GET(req: NextRequest) {
   try {
     const [allProgress, submissionCounts, acceptedProblemGroups, allUserRatings, dbUsers] = await getTtlCached(
-      'public:leaderboard:base:v2',
+      'public:leaderboard:base:v3',
       30_000,
       () => prisma.$transaction([
         prisma.userProgress.findMany({
@@ -38,6 +37,7 @@ export async function GET(req: NextRequest) {
         }),
         prisma.submission.groupBy({
           by: ['userId', 'status'],
+          where: { status: { notIn: UNJUDGED_STATUSES } },
           orderBy: [{ userId: 'asc' }, { status: 'asc' }],
           _count: { _all: true },
         }),
@@ -95,12 +95,8 @@ export async function GET(req: NextRequest) {
       }
     });
 
-    const userIds = new Set<string>([
-      ...allProgress.map((p) => p.userId || 'guest'),
-      ...Array.from(countsByUser.keys()),
-      ...allUserRatings.map((rating) => rating.userId || 'guest'),
-      ...dbUsers.map((user) => user.id),
-    ]);
+    // Only registered accounts are ranked. Signed-out submissions belong to nobody.
+    const userIds = dbUsers.map((user) => user.id);
 
     // Fetch DB Users for public display names only. Account emails are private
     // and must not be included in the public leaderboard response.
@@ -132,7 +128,7 @@ export async function GET(req: NextRequest) {
         leaderboard.push({
           rank: 0,
           id: userId,
-          name: dbUser?.name || (userId === 'guest' ? 'Guest Coder' : `Coder (${userId.slice(0, 6)})`),
+          name: dbUser?.name || 'Coder',
           avatar: avatarFor(dbUser?.name || userId),
           rating,
           ratingTier: getRatingTier(rating),
@@ -144,7 +140,6 @@ export async function GET(req: NextRequest) {
           },
           accuracy,
           consistency: Math.min(100, Math.round(streak * 10 + Math.min(totalCount, 40))),
-          country: 'Global',
           joinedAt: dbUser?.createdAt
             ? new Date(dbUser.createdAt).toISOString().split('T')[0]
             : progressRec?.lastActiveDate

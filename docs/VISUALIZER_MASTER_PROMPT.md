@@ -1,5 +1,7 @@
 # Visualizer Expansion Master Prompt
 
+> Historical: this prompt describes the old hand-written scenarios. Lessons now live in `lib/visualizers/lessons/` and run the real algorithm.
+
 Use this prompt when asking an AI coding agent to rebuild the algorithm visualizer lessons into richer, verified, step-by-step experiences.
 
 ```text

@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ChevronRight, Menu, Search, X } from 'lucide-react';
-import { ProblemVisualizer } from '@/components/problems/ProblemVisualizer';
+import { patternNames as patternLabels, ProblemVisualizer } from '@/components/problems/ProblemVisualizer';
 import { InteractiveLabVisualizer } from '@/components/problems/InteractiveLabVisualizer';
 import visualizerData from '../../public/data/visualizers.json';
 
@@ -14,26 +14,6 @@ interface VisualizerEntry {
   hasVisualizer: boolean;
   slug?: string;
 }
-
-const patternLabels: Record<string, string> = {
-  'two-pointers': 'Two Pointers',
-  'arrays-hashing': 'Arrays & Hashing',
-  'sliding-window': 'Sliding Window',
-  stack: 'Stack',
-  'linked-list': 'Linked List',
-  heap: 'Heap',
-  'binary-search': 'Binary Search',
-  dfs: 'Depth-First Search',
-  bfs: 'Breadth-First Search',
-  graphs: 'Graphs',
-  dp: 'Dynamic Programming',
-  backtracking: 'Backtracking',
-  greedy: 'Greedy',
-  intervals: 'Intervals',
-  'prefix-sum': 'Prefix Sum',
-  matrices: 'Matrix Traversal',
-  'bit-manipulation': 'Bit Manipulation',
-};
 
 function titleFromPath(path: string) {
   const slug = path.split('/').pop() || 'algorithm';
@@ -172,7 +152,7 @@ export default function VisualizerLibraryPage() {
   return (
     <main className="min-h-[calc(100svh-56px)] lg:h-[calc(100svh-56px)] lg:overflow-hidden bg-[#08080a] text-slate-200 px-3 sm:px-5 lg:px-6 py-3 font-mono">
       <div className="mx-auto flex h-full max-w-[1800px] flex-col">
-        <div className="mb-2 flex items-center justify-between gap-4">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <div className="flex min-w-0 items-start gap-3">
             <button
               type="button"
@@ -208,7 +188,7 @@ export default function VisualizerLibraryPage() {
               </button>
             </div>
             {viewMode === 'library' && selected && (
-              <Link href={`/problems/${problemMeta[selected.problemId]?.slug || titleFromPath(selected.lessonPath).toLowerCase().replaceAll(' ', '-')}`} className="hidden sm:flex items-center gap-1.5 text-sm theme-accent-text hover:underline font-semibold">
+              <Link href={`/problems/${problemMeta[selected.problemId]?.slug || selected.lessonPath.split('/').pop()}`} className="hidden sm:flex items-center gap-1.5 text-sm theme-accent-text hover:underline font-semibold">
                 Open workspace <ChevronRight className="w-3.5 h-3.5" />
               </Link>
             )}
@@ -219,7 +199,7 @@ export default function VisualizerLibraryPage() {
           {viewMode === 'lab' ? (
             <InteractiveLabVisualizer />
           ) : selected ? (
-            <ProblemVisualizer key={selected.problemId} problemId={selected.problemId} problemTitle={selectedTitle} topicTags={JSON.stringify([selected.pattern])} verified={selected.hasVisualizer} compact />
+            <ProblemVisualizer key={selected.problemId} problemTitle={selectedTitle} lessonPath={selected.lessonPath} />
           ) : (
             <div className="border theme-border rounded-2xl p-10 text-center theme-muted">No lessons match this filter.</div>
           )}

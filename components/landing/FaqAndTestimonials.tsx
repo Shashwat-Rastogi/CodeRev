@@ -43,7 +43,7 @@ const FAQS: FaqItem[] = [
   {
     question: 'Can I practice company-specific questions?',
     answer:
-      'Yes. Company Prep includes curated problem lists for 8 tech companies — Google, Amazon, Microsoft, Meta, Apple, Netflix, Uber, and Adobe — tagged by frequency and difficulty.',
+      'Yes. Company Prep includes curated problem lists for 8 tech companies — Google, Amazon, Microsoft, Meta, Apple, Netflix, Uber, and Flipkart. Filter each list by topic and difficulty.',
   },
   {
     question: 'Can I try a problem before signing up?',

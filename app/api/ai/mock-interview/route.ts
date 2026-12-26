@@ -13,6 +13,10 @@ import { invalidRequestResponse, readJsonObject } from '@/lib/request';
 export type { EvaluationReport };
 export const dynamic = 'force-dynamic';
 
+const MAX_TRANSCRIPT_MESSAGES = 200;
+/** Older turns are kept in the transcript but not sent to the model on every reply. */
+const MODEL_CONTEXT_MESSAGES = 40;
+
 export async function GET(request: NextRequest) {
   try {
     const session = await getActiveSession(request);
@@ -105,8 +109,8 @@ export async function POST(request: NextRequest) {
     if (typeof company !== 'string' || typeof topic !== 'string' || company.length > 80 || topic.length > 120) {
       return NextResponse.json({ error: 'company and topic must be valid short strings' }, { status: 400 });
     }
-    if (!Array.isArray(messages) || messages.length > 60) {
-      return NextResponse.json({ error: 'messages must be an array with at most 60 entries' }, { status: 400 });
+    if (!Array.isArray(messages) || messages.length > MAX_TRANSCRIPT_MESSAGES) {
+      return NextResponse.json({ error: `This interview has reached its ${MAX_TRANSCRIPT_MESSAGES}-message limit. End it to get your scorecard.` }, { status: 400 });
     }
     if (typeof code !== 'string' || code.length > 100_000) {
       return NextResponse.json({ error: 'code exceeds the 100KB limit' }, { status: 413 });
@@ -184,14 +188,17 @@ ${knowledge.context}`;
     }
 
     if (action === 'message') {
-      let existingSession: { id: string; userId: string } | null = null;
+      let existingSession: { id: string; userId: string; status: string } | null = null;
       if (typeof sessionId === 'string' && sessionId) {
         existingSession = await prisma.mockInterviewSession.findUnique({
           where: { id: sessionId },
-          select: { id: true, userId: true },
+          select: { id: true, userId: true, status: true },
         });
         if (!existingSession || existingSession.userId !== session.userId) {
           return NextResponse.json({ error: 'Interview session not found' }, { status: 404 });
+        }
+        if (existingSession.status === 'COMPLETED') {
+          return NextResponse.json({ error: 'This interview is already finished.' }, { status: 409 });
         }
       }
 
@@ -200,7 +207,7 @@ ${knowledge.context}`;
       ];
 
       if (Array.isArray(messages)) {
-        for (const m of messages) {
+        for (const m of messages.slice(-MODEL_CONTEXT_MESSAGES)) {
           if (m.role && m.content) {
             formattedMessages.push({
               role: m.role === 'assistant' ? 'assistant' : 'user',

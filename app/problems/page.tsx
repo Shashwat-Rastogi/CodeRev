@@ -23,23 +23,27 @@ import { useFocusMode } from '@/hooks/useFocusMode';
 
 const TOPIC_OPTIONS = [
   'All Topics',
-  'Arrays',
-  'Hash Table',
-  'Linked List',
-  'Math',
+  'Arrays & Hashing',
   'Two Pointers',
-  'Binary Search',
   'Sliding Window',
-  'Dynamic Programming',
+  'Binary Search',
+  'Prefix Sum',
   'Stack',
-  'Queue',
-  'Tree',
-  'Graph',
+  'Linked List',
+  'Trees',
+  'Tries',
   'Heap',
-  'Trie',
+  'Graphs',
+  'BFS',
+  'DFS',
+  'Union Find',
+  'Dynamic Programming',
   'Backtracking',
   'Greedy',
+  'Intervals',
   'Bit Manipulation',
+  'Math',
+  'Database',
 ];
 
 export default function ProblemsPage() {
@@ -181,7 +185,7 @@ export default function ProblemsPage() {
 
   return (
     <div className="min-h-screen theme-page-bg flex flex-col font-sans">
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6 sm:space-y-8">
+      <div className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6 sm:space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
             <h1 className="text-2xl sm:text-3xl font-extrabold theme-text tracking-tight">
@@ -513,7 +517,7 @@ export default function ProblemsPage() {
             </div>
           </div>
         )}
-      </main>
+      </div>
     </div>
   );
 }

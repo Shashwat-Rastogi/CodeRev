@@ -1,6 +1,6 @@
 # CodeRev — Algorithm Visualizer Validation Report
 
-**Test Suite:** `npx tsx scripts/test-v3-visualizers.ts`, `npm run verify:visualizers`, `npx tsx scripts/verify-frame-rendering.ts`  
+**Test Suite:** `npx tsx scripts/test-v3-visualizers.ts`, `npm run verify:visualizers`, `npm run test:visualizer-layout`  
 **Status:** `VERIFIED`
 
 | # | Algorithm | Deterministic Engine | Edge Cases Tested | Result |
@@ -17,4 +17,4 @@
 | 10 | Maximal Square (DP) | `runMaximalSquare` | Empty matrix, all-zero, all-one, rectangular mixed matrix, invalid cell rejection | `VERIFIED` |
 
 - **Controls Verified:** Play, Pause, Previous, Next, Reset, Speed (`0.5x–2x`), Custom Input validation, Learn Mode, and Practice Mode prediction checkpoints (`components/problems/InteractiveLabVisualizer.tsx`).
-- **Existing 75-Problem Catalog:** `verify:visualizers` (75/75) and `verify-frame-rendering.ts` (600/600 frames) passed with `0` exceptions.
+- **Existing 75-Problem Catalog:** each lesson runs its real algorithm. `verify:visualizers` compares all 75 (and the 10 above) with independent solvers on seeded random inputs, and `test:visualizer-layout` draws all 806 sample steps.

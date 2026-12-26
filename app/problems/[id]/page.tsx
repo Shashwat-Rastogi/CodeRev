@@ -464,9 +464,8 @@ export default function ProblemDetailPage() {
                   </div>
                 )}
                 <ProblemVisualizer
-                  problemId={problem.id}
                   problemTitle={problem.title}
-                  topicTags={problem.topicTags}
+                  lessonPath={problem.slug}
                   embedded
                 />
               </div>

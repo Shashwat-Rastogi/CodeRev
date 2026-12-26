@@ -1,6 +1,9 @@
 import { prisma } from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
 
+/** Results caused by the platform rather than by the submitted code. They never count against a user. */
+export const UNJUDGED_STATUSES = ['Judge Unavailable', 'Internal Error', 'JUDGE_UNAVAILABLE', 'INTERNAL_ERROR'];
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 const utcDay = (date: Date) => Math.floor(date.getTime() / DAY_MS);
 

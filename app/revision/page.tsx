@@ -22,6 +22,7 @@ import { DifficultyBadge } from '@/components/ui/DifficultyBadge';
 import { ProblemMarkdown } from '@/components/ui/ProblemMarkdown';
 import type { RevisionCardDTO, RevisionDeckResponse, RevisionDeckStats } from '@/lib/types';
 import { computeSm2Update } from '@/lib/revisionSchedule';
+import { editorialComplexity } from '@/lib/editorialComplexity';
 
 const EMPTY_STATS: RevisionDeckStats = {
   totalCards: 0,
@@ -79,11 +80,13 @@ export default function RevisionPage() {
     if (currentIdx >= dueCards.length) setCurrentIdx(0);
   }, [currentIdx, dueCards.length]);
 
-  useEffect(() => {
+  // Only a different card resets the view. Refreshing the deck or saving a note must not.
+  const [shownCardId, setShownCardId] = useState<string | undefined>(undefined);
+  if (activeDueCardId !== shownCardId) {
+    setShownCardId(activeDueCardId);
     setIsFlipped(false);
-    const active = dueCards.find((c) => c.id === activeDueCardId);
-    setNotesDraft(active?.notes || '');
-  }, [activeDueCardId, dueCards]);
+    setNotesDraft(dueCards[currentIdx]?.notes || '');
+  }
 
   const handleSaveNotes = async (cardId: string, notesValue: string) => {
     if (savingNotes) return;
@@ -126,7 +129,7 @@ export default function RevisionPage() {
       });
 
       if (res.ok) {
-        showToast(`Card rated ${quality}! Next review scheduled.`, 'success');
+        showToast('Next review scheduled.', 'success');
         setIsFlipped(false);
         const remainingDueCards = dueCards.filter((dueCard) => dueCard.id !== card.id);
         setDueCards(remainingDueCards);
@@ -158,6 +161,13 @@ export default function RevisionPage() {
   }
 
   const currentCard = dueCards[currentIdx];
+  const complexity = editorialComplexity(currentCard?.problem?.editorial);
+  const reviewLabel = (quality: 'HARD' | 'GOOD' | 'EASY') => {
+    if (!currentCard) return '';
+    const { interval, easeFactor, repetitions } = currentCard;
+    const days = computeSm2Update({ interval, easeFactor: easeFactor ?? 2.5, repetitions, quality }).nextInterval;
+    return `Review in ${days} ${days === 1 ? 'day' : 'days'}`;
+  };
   const hasAnyCards = cards.length > 0;
   const nextDueLabel = stats.nextDueDate
     ? new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(new Date(stats.nextDueDate))
@@ -353,7 +363,7 @@ export default function RevisionPage() {
           {/* Progress Bar */}
           <div className="flex items-center justify-between text-xs text-slate-400 font-medium">
             <span>Card {currentIdx + 1} of {dueCards.length}</span>
-            <span className="font-mono text-amber-400 font-bold">{Math.round(((currentIdx + 1) / dueCards.length) * 100)}% Completed Today</span>
+            <span className="font-mono text-amber-400 font-bold">{Math.round(((currentIdx + 1) / dueCards.length) * 100)}% of due cards</span>
           </div>
           <div className="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
             <div
@@ -455,16 +465,18 @@ export default function RevisionPage() {
                     </div>
                   )}
 
-                  <div className="grid grid-cols-2 gap-3 font-mono text-xs">
-                    <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
-                      <span className="text-[10px] text-slate-400 uppercase block">Time Complexity</span>
-                      <span className="text-amber-300 font-bold">{currentCard.timeComplexity || 'O(N)'}</span>
+                  {complexity && (
+                    <div className="grid grid-cols-2 gap-3 font-mono text-xs">
+                      <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                        <span className="text-[10px] text-slate-400 uppercase block">Time Complexity</span>
+                        <span className="text-amber-300 font-bold">{complexity.time}</span>
+                      </div>
+                      <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                        <span className="text-[10px] text-slate-400 uppercase block">Space Complexity</span>
+                        <span className="text-slate-200 font-bold">{complexity.space}</span>
+                      </div>
                     </div>
-                    <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
-                      <span className="text-[10px] text-slate-400 uppercase block">Space Complexity</span>
-                      <span className="text-slate-200 font-bold">{currentCard.spaceComplexity || 'O(1)'}</span>
-                    </div>
-                  </div>
+                  )}
 
                   {currentCard.reviewHistory && currentCard.reviewHistory.length > 0 && (
                     <div className="p-3 rounded-xl theme-page-bg border theme-border space-y-2">
@@ -551,7 +563,7 @@ export default function RevisionPage() {
                   {selectedQuality === 'HARD' ? <Loader2 className="w-3 h-3 animate-spin" /> : <span className="w-2 h-2 rounded-full bg-rose-400" aria-hidden="true" />}
                   Hard
                 </span>
-                <span className="text-[10px] text-rose-500 font-normal">Review in 1 Day</span>
+                <span className="text-[10px] text-rose-500 font-normal">{reviewLabel('HARD')}</span>
               </button>
               <button
                 onClick={() => handleRateCard('GOOD')}
@@ -563,7 +575,7 @@ export default function RevisionPage() {
                   Good
                 </span>
                 <span className="text-[10px] text-amber-500 font-normal">
-                  Review in {computeSm2Update({ interval: currentCard.interval, easeFactor: currentCard.easeFactor ?? 2.5, repetitions: currentCard.repetitions, quality: 'GOOD' }).nextInterval} Days
+                  {reviewLabel('GOOD')}
                 </span>
               </button>
               <button
@@ -576,7 +588,7 @@ export default function RevisionPage() {
                   Easy
                 </span>
                 <span className="text-[10px] text-slate-400 font-normal">
-                  Review in {computeSm2Update({ interval: currentCard.interval, easeFactor: currentCard.easeFactor ?? 2.5, repetitions: currentCard.repetitions, quality: 'EASY' }).nextInterval} Days
+                  {reviewLabel('EASY')}
                 </span>
               </button>
             </div>

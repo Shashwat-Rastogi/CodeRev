@@ -16,6 +16,6 @@
 | `npx tsx scripts/test-public-boundaries.ts` | 16/16 Passed | Public leaderboard PII exclusion, pagination, anonymous room rejection. |
 | `npx tsx scripts/test-contest-submission.ts` | 8/8 Passed | Contest judge, server score, duplicate solve rejection, hidden test redaction. |
 | `npx tsx scripts/test-code-execution-complete.ts` | 7/7 Passed | Python, C++, JavaScript, Java, Go execution + Runtime Error + Compilation Error. |
-| `npm run verify:visualizers` & `verify-frame-rendering.ts` | Passed | 75 visualizers, 600 generated frames, 0 runtime exceptions. |
+| `npm run verify:visualizers` & `npm run test:visualizer-layout` | Passed | 75 lessons and 10 lab algorithms match independent solvers; 806 steps draw cleanly. |
 | `npm run test:shared-surface` & `test:ui-content` | Passed | 34 shared UI surface files, zero forbidden gradients/jargon/emoji. |
 | `npm run test:e2e` | 6/6 Passed | Playwright E2E: `battle-room`, `contest`, `signup`, `solve-submit`, `ui-legal-seo` (mobile `375x812`). |

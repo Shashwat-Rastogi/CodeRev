@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { activeStreak } from '@/lib/progress';
+import { activeStreak, UNJUDGED_STATUSES } from '@/lib/progress';
 import { getRatingTier } from '@/lib/rating';
 import { computeTopicProficiency, TopicProficiencyScore } from '@/lib/intelligence';
 import { avatarFor } from '@/lib/avatar';
@@ -26,11 +26,6 @@ export interface DashboardStatsResponse {
     totalHard: number;
   };
   accuracy: number;
-  avgTime: {
-    easy: string;
-    medium: string;
-    hard: string;
-  };
   topicMastery: Array<{
     topic: string;
     solved: number;
@@ -55,7 +50,6 @@ export interface DashboardStatsResponse {
     icon: string;
     tier: 'Bronze' | 'Silver' | 'Gold' | 'Platinum' | 'Diamond' | 'Master';
     unlocked: boolean;
-    unlockedAt?: string;
     progress?: number;
   }>;
   dueRevisionCount: number;
@@ -165,12 +159,15 @@ export async function GET(req: NextRequest) {
         orderBy: { difficulty: 'asc' },
         _count: { _all: true },
       }),
-      prisma.problem.findMany({ select: { id: true, slug: true, title: true, difficulty: true, topicTags: true } }),
+      prisma.problem.findMany({
+        select: { id: true, slug: true, title: true, difficulty: true, topicTags: true, _count: { select: { testCases: true } } },
+        orderBy: [{ createdAt: 'asc' }, { slug: 'asc' }],
+      }),
       targetUserId
         ? prisma.submission.count({
             where: {
               userId: targetUserId,
-              status: { notIn: ['Judge Unavailable', 'Internal Error', 'JUDGE_UNAVAILABLE', 'INTERNAL_ERROR'] },
+              status: { notIn: UNJUDGED_STATUSES },
             },
           })
         : prisma.submission.count({ where: { id: '__none__' } }),
@@ -214,7 +211,7 @@ export async function GET(req: NextRequest) {
         ? prisma.submission.findMany({
             where: {
               userId: targetUserId,
-              status: { notIn: ['Judge Unavailable', 'Internal Error', 'JUDGE_UNAVAILABLE', 'INTERNAL_ERROR'] },
+              status: { notIn: UNJUDGED_STATUSES },
             },
             select: {
               problemId: true,
@@ -433,9 +430,8 @@ export async function GET(req: NextRequest) {
         description: 'Solve 10 Easy Problems',
         icon: '',
         tier: 'Bronze' as const,
-        unlocked: totalSolved >= 10,
-        unlockedAt: totalSolved >= 10 ? new Date().toISOString().split('T')[0] : undefined,
-        progress: Math.min(100, Math.round((totalSolved / 10) * 100)),
+        unlocked: solvedEasy >= 10,
+        progress: Math.min(100, Math.round((solvedEasy / 10) * 100)),
       },
       {
         id: 'silver-master',
@@ -444,7 +440,6 @@ export async function GET(req: NextRequest) {
         icon: '',
         tier: 'Silver' as const,
         unlocked: currentRating >= 1200,
-        unlockedAt: currentRating >= 1200 ? new Date().toISOString().split('T')[0] : undefined,
         progress: Math.min(100, Math.round((currentRating / 1200) * 100)),
       },
       {
@@ -454,8 +449,7 @@ export async function GET(req: NextRequest) {
         icon: '',
         tier: 'Gold' as const,
         unlocked: totalSolved >= 25 && streak >= 7,
-        unlockedAt: totalSolved >= 25 && streak >= 7 ? new Date().toISOString().split('T')[0] : undefined,
-        progress: Math.min(100, Math.round((totalSolved / 25) * 100)),
+        progress: Math.min(100, Math.round((totalSolved / 25) * 100), Math.round((streak / 7) * 100)),
       },
       {
         id: 'platinum-wizard',
@@ -464,8 +458,7 @@ export async function GET(req: NextRequest) {
         icon: '',
         tier: 'Platinum' as const,
         unlocked: currentRating >= 1600 && solvedMedium >= 10,
-        unlockedAt: undefined,
-        progress: Math.min(100, Math.round((currentRating / 1600) * 100)),
+        progress: Math.min(100, Math.round((currentRating / 1600) * 100), Math.round((solvedMedium / 10) * 100)),
       },
       {
         id: 'diamond-titan',
@@ -474,7 +467,6 @@ export async function GET(req: NextRequest) {
         icon: '',
         tier: 'Diamond' as const,
         unlocked: currentRating >= 1900,
-        unlockedAt: undefined,
         progress: Math.min(100, Math.round((currentRating / 1900) * 100)),
       },
       {
@@ -484,7 +476,6 @@ export async function GET(req: NextRequest) {
         icon: '',
         tier: 'Master' as const,
         unlocked: currentRating >= 2400,
-        unlockedAt: undefined,
         progress: Math.min(100, Math.round((currentRating / 2400) * 100)),
       },
     ];
@@ -528,7 +519,9 @@ export async function GET(req: NextRequest) {
 
     const priorityCard = dueCards.find((c) => c.failureCount > 0) || dueCards[0] || revisionCards.find((c) => c.failureCount > 0);
     const solvedSet = new Set(acceptedProblemGroups.map((g) => g.problemId));
-    const fallbackStarter = topicCatalog.find((p) => !solvedSet.has(p.id) && p.difficulty === 'EASY') || topicCatalog[0];
+    const fallbackStarter = ['EASY', 'MEDIUM', 'HARD']
+      .map((difficulty) => topicCatalog.find((p) => !solvedSet.has(p.id) && p.difficulty === difficulty && p._count.testCases > 0))
+      .find(Boolean);
 
     const recommendedNext = priorityCard?.problem
       ? {
@@ -690,11 +683,6 @@ export async function GET(req: NextRequest) {
         totalHard: sysTotalHard,
       },
       accuracy,
-      avgTime: {
-        easy: '-',
-        medium: '-',
-        hard: '-',
-      },
       topicMastery: topicMasteryList,
       ratingHistory,
       activityMatrix,

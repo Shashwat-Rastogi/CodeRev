@@ -147,7 +147,7 @@ export default function LeaderboardPage() {
                   <th className="py-3.5 px-4 font-semibold text-center">Accuracy</th>
                   <th className="py-3.5 px-4 font-semibold text-center">Streak</th>
                   <th className="py-3.5 px-4 font-semibold text-center">Consistency</th>
-                  <th className="py-3.5 px-4 font-semibold">Country / Joined</th>
+                  <th className="py-3.5 px-4 font-semibold">Joined</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
@@ -163,7 +163,7 @@ export default function LeaderboardPage() {
                       key={u.id}
                       initial={{ opacity: 0, y: 5 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.2, delay: idx * 0.02 }}
+                      transition={{ duration: 0.2, delay: Math.min(idx, 20) * 0.02 }}
                       className="hover:bg-slate-800/40 transition-colors group"
                     >
                       <td className="py-3.5 px-4 text-center">
@@ -228,8 +228,7 @@ export default function LeaderboardPage() {
                       </td>
 
                       <td className="py-3.5 px-4">
-                        <div className="font-medium text-slate-300">{u.country}</div>
-                        <div className="text-[10px] text-slate-500">Joined {u.joinedAt}</div>
+                        <div className="text-[11px] text-slate-400">{u.joinedAt}</div>
                       </td>
                     </motion.tr>
                   ))

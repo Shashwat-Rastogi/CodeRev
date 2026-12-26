@@ -7,6 +7,7 @@ import {
   Sparkles,
   Play,
   CheckCircle2,
+  AlertCircle,
   Cpu,
   Clock,
   Zap,
@@ -68,7 +69,7 @@ export const MonacoPreviewDemo: React.FC = () => {
   const [lang, setLang] = useState<'python' | 'cpp' | 'javascript'>('python');
   const [activeTab, setActiveTab] = useState<'code' | 'review'>('code');
   const [isExecuting, setIsExecuting] = useState(false);
-  const [verdict, setVerdict] = useState<string | null>(null);
+  const [verdict, setVerdict] = useState<{ text: string; ok: boolean } | null>(null);
 
   const handleRun = async () => {
     setIsExecuting(true);
@@ -85,13 +86,13 @@ export const MonacoPreviewDemo: React.FC = () => {
       });
       const data = await response.json();
       if (!response.ok) {
-        setVerdict(data?.error || 'Execution service temporarily busy.');
+        setVerdict({ text: data?.error || 'Execution service temporarily busy.', ok: false });
         return;
       }
       const output = data.stdout ? ` • Output: ${String(data.stdout).trim()}` : '';
-      setVerdict(`${data.verdict} — ${data.executionTime}s • ${data.memory} MB${output}`);
+      setVerdict({ text: `${data.verdict} • ${data.executionTime ?? 0}s • ${data.memory ?? 0} MB${output}`, ok: data.verdict === 'Accepted' });
     } catch {
-      setVerdict('Unable to reach execution service right now.');
+      setVerdict({ text: 'Unable to reach execution service right now.', ok: false });
     } finally {
       setIsExecuting(false);
     }
@@ -207,13 +208,14 @@ export const MonacoPreviewDemo: React.FC = () => {
                   <motion.div
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="p-3.5 rounded-xl bg-emerald-950/50 border border-emerald-800/60 text-emerald-300 text-xs font-semibold flex flex-wrap items-center justify-between gap-2"
+                    role="status"
+                    className={`p-3.5 rounded-xl border text-xs font-semibold flex flex-wrap items-center justify-between gap-2 ${verdict.ok ? 'bg-emerald-950/50 border-emerald-800/60 text-emerald-300' : 'bg-rose-950/50 border-rose-800/60 text-rose-300'}`}
                   >
                     <div className="flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                      <span>{verdict}</span>
+                      {verdict.ok ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+                      <span>{verdict.text}</span>
                     </div>
-                    <span className="text-[10px] text-emerald-400/80 font-mono">Live Sandbox</span>
+                    <span className="text-[10px] opacity-80 font-mono">Live Sandbox</span>
                   </motion.div>
                 )}
               </motion.div>
