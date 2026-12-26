@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useRef } from 'react';
-import Editor, { BeforeMount, OnMount } from '@monaco-editor/react';
+import Editor, { BeforeMount, loader, OnMount } from '@monaco-editor/react';
 import { useTheme } from '@/context/ThemeContext';
+
+loader.config({ paths: { vs: process.env.NEXT_PUBLIC_MONACO_PATH } });
 
 interface CodeEditorProps {
   language: string;

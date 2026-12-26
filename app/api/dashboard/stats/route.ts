@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { activeStreak } from '@/lib/progress';
 import { getRatingTier } from '@/lib/rating';
 import { computeTopicProficiency, TopicProficiencyScore } from '@/lib/intelligence';
+import { avatarFor } from '@/lib/avatar';
 
 export const dynamic = 'force-dynamic';
 
@@ -674,7 +675,7 @@ export async function GET(req: NextRequest) {
       user: {
         name: userName,
         email: userEmail,
-        avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(userName)}`,
+        avatar: avatarFor(userName),
         rating: currentRating,
         ratingTier: getRatingTier(currentRating),
         streak,

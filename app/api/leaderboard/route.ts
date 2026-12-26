@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { activeStreak } from '@/lib/progress';
 import { getRatingTier, RatingTier } from '@/lib/rating';
 import { getTtlCached } from '@/lib/ttlCache';
+import { avatarFor } from '@/lib/avatar';
 
 export const dynamic = 'force-dynamic';
 
@@ -132,7 +133,7 @@ export async function GET(req: NextRequest) {
           rank: 0,
           id: userId,
           name: dbUser?.name || (userId === 'guest' ? 'Guest Coder' : `Coder (${userId.slice(0, 6)})`),
-          avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(dbUser?.name || userId)}`,
+          avatar: avatarFor(dbUser?.name || userId),
           rating,
           ratingTier: getRatingTier(rating),
           solved: {
