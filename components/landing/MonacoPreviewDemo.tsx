@@ -29,12 +29,11 @@ const SAMPLE_CODES: Record<string, string> = {
 # Test live sandboxed execution
 print(two_sum([2, 7, 11, 15], 9))`,
 
-  cpp: `#include <iostream>
-#include <vector>
-#include <unordered_map>
+  cpp: `#include <bits/stdc++.h>
+using namespace std;
 
-std::vector<int> twoSum(std::vector<int>& nums, int target) {
-    std::unordered_map<int, int> seen;
+vector<int> twoSum(vector<int>& nums, int target) {
+    unordered_map<int, int> seen;
     for (int i = 0; i < static_cast<int>(nums.size()); i++) {
         int diff = target - nums[i];
         if (seen.count(diff)) return {seen[diff], i};
@@ -44,9 +43,9 @@ std::vector<int> twoSum(std::vector<int>& nums, int target) {
 }
 
 int main() {
-    std::vector<int> nums = {2, 7, 11, 15};
+    vector<int> nums = {2, 7, 11, 15};
     auto res = twoSum(nums, 9);
-    std::cout << "[" << res[0] << ", " << res[1] << "]" << std::endl;
+    cout << "[" << res[0] << ", " << res[1] << "]" << endl;
     return 0;
 }`,
 

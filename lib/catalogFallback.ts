@@ -1,3 +1,4 @@
+import { standardizeCppStarterCode } from '@/lib/cppTemplate';
 import fs from 'fs';
 import path from 'path';
 import visualizerData from '@/public/data/visualizers.json';
@@ -189,7 +190,7 @@ export function getFallbackProblemByIdOrSlug(
     ([language, code], idx) => ({
       id: `template-${idx + 1}`,
       language,
-      code,
+      code: language.toLowerCase() === 'cpp' ? standardizeCppStarterCode(code) : code,
     })
   );
 

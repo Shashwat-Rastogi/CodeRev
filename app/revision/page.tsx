@@ -422,8 +422,8 @@ export default function RevisionPage() {
                     <span className="text-xs font-bold text-amber-300 uppercase tracking-wider">
                       Solution Key & Takeaway
                     </span>
-                    <span className="text-xs text-slate-400 font-mono">
-                      Interval: {currentCard.interval} days
+                    <span className="text-xs theme-muted font-mono">
+                      Interval: {currentCard.interval}d · Ease: {(currentCard.easeFactor ?? 2.5).toFixed(2)}
                     </span>
                   </div>
 
@@ -465,6 +465,26 @@ export default function RevisionPage() {
                       <span className="text-slate-200 font-bold">{currentCard.spaceComplexity || 'O(1)'}</span>
                     </div>
                   </div>
+
+                  {currentCard.reviewHistory && currentCard.reviewHistory.length > 0 && (
+                    <div className="p-3 rounded-xl theme-page-bg border theme-border space-y-2">
+                      <div className="text-[10px] uppercase tracking-wider font-bold theme-muted">
+                        Recent Review History ({currentCard.reviewHistory.length})
+                      </div>
+                      <div className="space-y-1 max-h-24 overflow-y-auto text-[11px] font-mono">
+                        {currentCard.reviewHistory.slice(0, 5).map((entry) => (
+                          <div key={entry.id} className="flex items-center justify-between gap-2 theme-muted">
+                            <span>
+                              <strong className="theme-text">{entry.quality}</strong> · {entry.previousInterval}d &rarr; {entry.nextInterval}d (EF {entry.nextEaseFactor.toFixed(2)})
+                            </span>
+                            <span>
+                              {new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(entry.reviewedAt))}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             )}

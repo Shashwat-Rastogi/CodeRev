@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { standardizeCppStarterCode } from '../lib/cppTemplate';
 import fs from 'fs';
 import path from 'path';
 import { ProblemSeedData } from './dataset-helpers';
@@ -123,7 +124,7 @@ export async function seedDatabase() {
     // Seed 5 language templates
     const templates = [
       { language: 'python', code: prob.codeTemplates.python },
-      { language: 'cpp', code: prob.codeTemplates.cpp },
+      { language: 'cpp', code: standardizeCppStarterCode(prob.codeTemplates.cpp) },
       { language: 'javascript', code: prob.codeTemplates.javascript },
       { language: 'java', code: prob.codeTemplates.java },
       { language: 'go', code: prob.codeTemplates.go },

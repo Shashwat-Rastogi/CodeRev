@@ -64,6 +64,9 @@ export default function ProblemsPage() {
     reason: string;
     dueCount: number;
   } | null>(null);
+  const [dismissedRecSlug, setDismissedRecSlug] = useState<string | null>(() =>
+    typeof window !== 'undefined' ? window.localStorage.getItem('coderev_dismissed_rec_slug') : null,
+  );
 
   useEffect(() => {
     fetch('/data/visualizers.json')
@@ -192,7 +195,7 @@ export default function ProblemsPage() {
             </p>
           </div>
         </div>
-        {user && recommendedNext && (
+        {user && recommendedNext && dismissedRecSlug !== recommendedNext.slug && (
           <div className="rounded-xl border theme-border theme-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-0.5 min-w-0">
               <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider theme-accent-text">
@@ -211,6 +214,19 @@ export default function ProblemsPage() {
               <Link href={`/problems/${recommendedNext.slug}`} className="px-3.5 py-1.5 rounded-lg theme-btn-primary text-xs font-bold transition">
                 Solve Next
               </Link>
+              <button
+                type="button"
+                aria-label="Dismiss recommendation"
+                onClick={() => {
+                  setDismissedRecSlug(recommendedNext.slug);
+                  if (typeof window !== 'undefined') {
+                    window.localStorage.setItem('coderev_dismissed_rec_slug', recommendedNext.slug);
+                  }
+                }}
+                className="px-2.5 py-1.5 rounded-lg theme-muted hover:theme-text text-xs font-medium transition"
+              >
+                Dismiss
+              </button>
             </div>
           </div>
         )}

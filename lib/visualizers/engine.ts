@@ -21,6 +21,7 @@ export interface PracticePrompt {
 
 export interface EngineFrame extends LessonFrame {
   practice?: PracticePrompt;
+  sourceMatrix?: number[][];
 }
 
 export interface AlgorithmRunResult<T = unknown> {
@@ -31,6 +32,8 @@ export interface AlgorithmRunResult<T = unknown> {
   timeComplexity: string;
   spaceComplexity: string;
   conceptNotes: string[];
+  commonMistakes?: string[];
+  boundaryCases?: string[];
   frames: EngineFrame[];
   result: T;
   error?: string;
@@ -696,18 +699,41 @@ export function runMaximalSquare(matrix: number[][]): AlgorithmRunResult<number>
   ];
   const conceptNotes = [
     'dp[i][j] stores the side length of the largest all-1s square whose bottom-right corner is (i, j). Final area is maxSide * maxSide.',
+    'Out-of-bounds neighbors (i == 0 or j == 0) are treated as 0, so boundary 1s have dp[i][j] = 1.',
+  ];
+  const commonMistakes = [
+    'Returning maxSide instead of maxSide * maxSide (side length vs area).',
+    'Checking only top and left neighbors while forgetting the top-left diagonal dp[i-1][j-1].',
+  ];
+  const boundaryCases = [
+    'Empty matrix -> area 0.',
+    'All-zero matrix -> dp stays 0, area 0.',
+    'Rectangular (m != n) or single-row/single-col matrix -> maxSide <= 1.',
   ];
   const frames: EngineFrame[] = [];
   if (rows === 0 || cols === 0) {
     frames.push({
       visualType: 'matrix',
       matrix: [[0]],
+      sourceMatrix: [[]],
       active: [],
       codeLine: 5,
       commentary: 'Empty matrix. Maximal square area is 0.',
-      state: [{ label: 'Max Area', value: '0' }],
+      state: [{ label: 'Max Side', value: '0' }, { label: 'Max Area', value: '0' }],
     });
-    return { id: 'maximal-square', title, pattern, pseudocode, timeComplexity: 'O(m * n)', spaceComplexity: 'O(m * n)', conceptNotes, frames, result: 0 };
+    return {
+      id: 'maximal-square',
+      title,
+      pattern,
+      pseudocode,
+      timeComplexity: 'O(m * n)',
+      spaceComplexity: 'O(m * n)',
+      conceptNotes,
+      commonMistakes,
+      boundaryCases,
+      frames,
+      result: 0,
+    };
   }
 
   const dp: number[][] = Array.from({ length: rows }, () => Array(cols).fill(0));
@@ -715,21 +741,60 @@ export function runMaximalSquare(matrix: number[][]): AlgorithmRunResult<number>
 
   for (let i = 0; i < rows; i++) {
     for (let j = 0; j < cols; j++) {
-      if (matrix[i][j] === 0) {
+      const cellVal = matrix[i][j];
+      const top = i > 0 ? dp[i - 1][j] : 0;
+      const left = j > 0 ? dp[i][j - 1] : 0;
+      const diagonal = i > 0 && j > 0 ? dp[i - 1][j - 1] : 0;
+      const minNeighbor = Math.min(top, left, diagonal);
+
+      if (cellVal === 0) {
         dp[i][j] = 0;
       } else if (i === 0 || j === 0) {
         dp[i][j] = 1;
       } else {
-        dp[i][j] = 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+        dp[i][j] = 1 + minNeighbor;
       }
       maxSide = Math.max(maxSide, dp[i][j]);
+
+      const practicePrompt: PracticePrompt | undefined =
+        i > 0 && j > 0 && cellVal === 1 && frames.length % 4 === 1
+          ? {
+              question: `At (${i}, ${j}) with matrix=1, top=${top}, left=${left}, diag=${diagonal}, what is dp[${i}][${j}]?`,
+              options: [
+                String(1 + minNeighbor),
+                String(1 + Math.max(top, left, diagonal)),
+                '1',
+                '0',
+              ],
+              correctIndex: 0,
+              explanation: `dp[${i}][${j}] = 1 + min(${top}, ${left}, ${diagonal}) = 1 + ${minNeighbor} = ${1 + minNeighbor}.`,
+            }
+          : undefined;
+
       frames.push({
         visualType: 'matrix',
         matrix: dp.map((r) => [...r]),
+        sourceMatrix: matrix.map((r) => [...r]),
         active: [i * cols + j],
-        codeLine: matrix[i][j] === 0 ? 1 : i === 0 || j === 0 ? 2 : 3,
-        commentary: `Cell (${i}, ${j}): matrix=${matrix[i][j]} -> dp[${i}][${j}] = ${dp[i][j]} (maxSide=${maxSide}, area=${maxSide * maxSide}).`,
-        state: [{ label: 'Max Side', value: String(maxSide) }, { label: 'Max Area', value: String(maxSide * maxSide) }],
+        codeLine: cellVal === 0 ? 1 : i === 0 || j === 0 ? 2 : 3,
+        commentary:
+          cellVal === 0
+            ? `Cell (${i}, ${j}): matrix[${i}][${j}] = 0, so dp[${i}][${j}] = 0. Max area remains ${maxSide * maxSide}.`
+            : i === 0 || j === 0
+            ? `Boundary cell (${i}, ${j}): matrix[${i}][${j}] = 1 -> dp[${i}][${j}] = 1 (out-of-bounds neighbors = 0). Max side = ${maxSide}, area = ${maxSide * maxSide}.`
+            : `Cell (${i}, ${j}): matrix=1, min(top=${top}, left=${left}, diag=${diagonal})=${minNeighbor} -> dp[${i}][${j}] = ${dp[i][j]}. Max side = ${maxSide}, area = ${maxSide * maxSide}.`,
+        state: [
+          { label: 'Cell', value: `(${i}, ${j})` },
+          { label: 'matrix[i][j]', value: String(cellVal) },
+          { label: 'Top', value: String(top) },
+          { label: 'Left', value: String(left) },
+          { label: 'Diag', value: String(diagonal) },
+          { label: 'Min', value: String(minNeighbor) },
+          { label: 'dp[i][j]', value: String(dp[i][j]) },
+          { label: 'Max Side', value: String(maxSide) },
+          { label: 'Max Area', value: String(maxSide * maxSide) },
+        ],
+        practice: practicePrompt,
       });
     }
   }
@@ -742,6 +807,8 @@ export function runMaximalSquare(matrix: number[][]): AlgorithmRunResult<number>
     timeComplexity: 'O(m * n)',
     spaceComplexity: 'O(m * n)',
     conceptNotes,
+    commonMistakes,
+    boundaryCases,
     frames,
     result: maxSide * maxSide,
   };

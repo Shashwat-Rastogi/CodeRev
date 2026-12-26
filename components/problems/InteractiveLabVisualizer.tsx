@@ -283,8 +283,46 @@ export function InteractiveLabVisualizer() {
               </div>
             </div>
 
-            <div className="min-h-[220px] rounded-xl theme-page-bg border theme-border p-4 flex items-center justify-center">
-              <VisualizerScene frame={currentFrame} step={safeStep} />
+            <div className="min-h-[220px] rounded-xl theme-page-bg border theme-border p-4 flex flex-col items-center justify-center gap-4">
+              {currentFrame.sourceMatrix && currentFrame.sourceMatrix.length > 0 && currentFrame.sourceMatrix[0]?.length > 0 && (
+                <div className="w-full space-y-2">
+                  <div className="text-[11px] font-mono text-center theme-accent-text font-semibold">
+                    Recurrence: dp[i][j] = matrix[i][j] == 0 ? 0 : 1 + min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1])
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+                    <div className="space-y-1.5">
+                      <div className="text-[10px] uppercase tracking-wider font-bold theme-muted text-center">Original Matrix</div>
+                      <div className="flex flex-col items-center gap-1">
+                        {currentFrame.sourceMatrix.map((row, rIdx) => (
+                          <div key={rIdx} className="flex gap-1">
+                            {row.map((val, cIdx) => {
+                              const flat = rIdx * row.length + cIdx;
+                              const isActive = currentFrame.active?.includes(flat);
+                              return (
+                                <div
+                                  key={cIdx}
+                                  className={`w-7 h-7 rounded flex items-center justify-center font-mono text-xs font-bold border ${
+                                    isActive ? 'theme-btn-primary border-transparent' : 'theme-card theme-border theme-text'
+                                  }`}
+                                >
+                                  {val}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <div className="text-[10px] uppercase tracking-wider font-bold theme-muted text-center">DP Table (Side Length)</div>
+                      <VisualizerScene frame={currentFrame} step={safeStep} />
+                    </div>
+                  </div>
+                </div>
+              )}
+              {(!currentFrame.sourceMatrix || currentFrame.sourceMatrix.length === 0 || currentFrame.sourceMatrix[0]?.length === 0) && (
+                <VisualizerScene frame={currentFrame} step={safeStep} />
+              )}
             </div>
 
             <div className="flex flex-wrap gap-2">
@@ -356,6 +394,28 @@ export function InteractiveLabVisualizer() {
                 ))}
               </ul>
             </div>
+
+            {runResult.commonMistakes && runResult.commonMistakes.length > 0 && (
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider theme-error-text mb-2">Common Mistakes</h3>
+                <ul className="space-y-1.5 text-xs theme-muted list-disc pl-4">
+                  {runResult.commonMistakes.map((m) => (
+                    <li key={m}>{m}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {runResult.boundaryCases && runResult.boundaryCases.length > 0 && (
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider theme-muted mb-2">Boundary Cases</h3>
+                <ul className="space-y-1.5 text-xs theme-muted list-disc pl-4">
+                  {runResult.boundaryCases.map((b) => (
+                    <li key={b}>{b}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         </div>
       )}

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
 import { requireAdmin } from '@/lib/auth';
+import { standardizeCodeTemplates, standardizeCppStarterCode } from '@/lib/cppTemplate';
 
 export interface TestCaseInput {
   input: string;
@@ -40,6 +41,7 @@ export async function GET(
 
     return NextResponse.json({
       ...problem,
+      codeTemplates: standardizeCodeTemplates(problem.codeTemplates),
       topicTags: safeParseJsonArray(problem.topicTags),
       companyTags: safeParseJsonArray(problem.companyTags),
     });
@@ -210,11 +212,14 @@ export async function PUT(
     if (codeTemplates !== undefined) {
       await prisma.codeTemplate.deleteMany({ where: { problemId: id } });
 
-      const templatesData = (codeTemplates || []).map((t: CodeTemplateInput) => ({
-        problemId: id,
-        language: t.language.toLowerCase(),
-        code: t.code,
-      }));
+      const templatesData = (codeTemplates || []).map((t: CodeTemplateInput) => {
+        const lang = t.language.toLowerCase();
+        return {
+          problemId: id,
+          language: lang,
+          code: lang === 'cpp' ? standardizeCppStarterCode(t.code) : t.code,
+        };
+      });
 
       if (templatesData.length > 0) {
         await prisma.codeTemplate.createMany({
