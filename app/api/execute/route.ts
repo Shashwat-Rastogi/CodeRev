@@ -24,7 +24,8 @@ export async function POST(request: NextRequest) {
       );
     }
     const body = await request.json();
-    const { problemId, language, code, customInput } = body;
+    // `recordLearning: false` keeps generated tests out of the user's revision deck.
+    const { problemId, language, code, customInput, recordLearning } = body;
     const session = await getActiveSession(request);
     const quotaResponse = await dailyQuotaResponse(
       request,
@@ -97,7 +98,7 @@ export async function POST(request: NextRequest) {
             error: result.stderr,
           }
         : null;
-      const learning = session?.userId && problem
+      const learning = session?.userId && problem && recordLearning !== false
         ? await learnFromFailedAttempt({
             prisma,
             userId: session.userId,

@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useCallback, useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import CodeEditor from './CodeEditor';
+import StressTestPanel from './StressTestPanel';
 import {
   Play,
   Send,
@@ -16,11 +17,14 @@ import {
   Code2,
   Sparkles,
   Brain,
+  Bug,
+  Undo2,
 } from 'lucide-react';
 import { ExecuteApiResponse, SubmissionApiResponse, TestCaseResult } from '@/lib/types';
 import CodeReviewModal from '@/components/guidance/CodeReviewModal';
 import TutorDrawer from '@/components/guidance/TutorDrawer';
 import { useAuth } from '@/context/AuthContext';
+import { clearDraft, readDraft, readEditorLanguage, saveDraft, saveEditorLanguage } from '@/lib/drafts';
 import { DEFAULT_CPP_FALLBACK, standardizeCppStarterCode } from '@/lib/cppTemplate';
 
 interface CodeTemplateItem {
@@ -36,12 +40,22 @@ interface SampleTestCaseItem {
   explanation?: string | null;
 }
 
+/** Asks the editor to load code from a past submission. A new `id` triggers it. */
+export interface RestoreRequest {
+  id: number;
+  code: string;
+  language: string;
+}
+
 interface EditorWorkspaceProps {
   problemId?: string;
+  problemSlug?: string;
   problemTitle?: string;
   problemStatement?: string;
+  problemConstraints?: string;
   codeTemplates?: CodeTemplateItem[];
   sampleTestCases?: SampleTestCaseItem[];
+  restoreRequest?: RestoreRequest | null;
   onSubmissionSuccess?: () => void;
   onCodeStateChange?: (code: string, language: string) => void;
   onMistakeDetected?: (mistake: { verdict: string; pattern: string; mistakeCategory?: string } | null) => void;
@@ -61,18 +75,24 @@ function normalizeStarterCode(language: string, source: string): string {
 
 export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
   problemId,
+  problemSlug = '',
   problemTitle = 'DSA Problem',
   problemStatement = '',
+  problemConstraints = '',
   codeTemplates = [],
   sampleTestCases = [],
+  restoreRequest = null,
   onSubmissionSuccess,
   onCodeStateChange,
   onMistakeDetected,
 }) => {
   const { user } = useAuth();
-  const [selectedLanguage, setSelectedLanguage] = useState<string>('cpp');
+  const [selectedLanguage, setSelectedLanguage] = useState<string>(() => {
+    const saved = typeof window === 'undefined' ? null : readEditorLanguage();
+    return LANGUAGES.some((language) => language.id === saved) ? saved! : 'cpp';
+  });
   const [code, setCode] = useState<string>('');
-  const [activeTab, setActiveTab] = useState<'testcases' | 'results' | 'custom'>('testcases');
+  const [activeTab, setActiveTab] = useState<'testcases' | 'results' | 'custom' | 'stress'>('testcases');
   const [selectedTestCaseIndex, setSelectedTestCaseIndex] = useState<number>(0);
   const [customInput, setCustomInput] = useState<string>('');
   const [useCustomInput, setUseCustomInput] = useState<boolean>(false);
@@ -86,34 +106,37 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
   const [isReviewModalOpen, setIsReviewModalOpen] = useState<boolean>(false);
   const [isTutorOpen, setIsTutorOpen] = useState<boolean>(false);
   const [bottomPanelHeight, setBottomPanelHeight] = useState<number>(256);
+  const [draftStatus, setDraftStatus] = useState<'idle' | 'saved' | 'failed'>('idle');
+  const [undoSnapshot, setUndoSnapshot] = useState<{ code: string; language: string } | null>(null);
+  const pendingDraftRef = useRef<{ code: string; language: string } | null>(null);
+  const draftTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const handledRestoreRef = useRef<number | null>(null);
   const codeRef = useRef<string>('');
   const appliedTemplateRef = useRef<{ language: string; code: string } | null>(null);
   const workspaceRef = useRef<HTMLDivElement | null>(null);
 
+  const templateFor = useCallback((language: string) => {
+    const template = codeTemplates.find((item) => item.language.toLowerCase() === language);
+    return normalizeStarterCode(language, template?.code || LANGUAGES.find((item) => item.id === language)?.defaultCode || '');
+  }, [codeTemplates]);
+
   // Load a template when entering a language, but never overwrite edits when
   // the parent refreshes problem data and creates a new templates array.
   useEffect(() => {
-    const tmpl = codeTemplates.find(
-      (t) => t.language.toLowerCase() === selectedLanguage.toLowerCase()
-    );
-    const rawNextCode = tmpl?.code || LANGUAGES.find((l) => l.id === selectedLanguage)?.defaultCode || '';
-    const nextCode = normalizeStarterCode(selectedLanguage, rawNextCode);
+    const nextCode = templateFor(selectedLanguage);
     const previous = appliedTemplateRef.current;
     const enteredLanguage = previous?.language !== selectedLanguage;
     const templateChanged = previous?.language === selectedLanguage && previous.code !== nextCode;
     const editorIsUntouched = codeRef.current === '' || codeRef.current === previous?.code;
 
     if (enteredLanguage || (templateChanged && editorIsUntouched)) {
-      const draft =
-        typeof window !== 'undefined' && problemId
-          ? localStorage.getItem(`coderev_draft_${problemId}_${selectedLanguage}`)
-          : null;
+      const draft = problemId ? readDraft(problemId, selectedLanguage) : null;
       const initialCode = draft || nextCode;
       codeRef.current = initialCode;
       setCode(initialCode);
     }
     appliedTemplateRef.current = { language: selectedLanguage, code: nextCode };
-  }, [selectedLanguage, codeTemplates, problemId]);
+  }, [selectedLanguage, templateFor, problemId]);
 
   useEffect(() => {
     onCodeStateChange?.(code, selectedLanguage);
@@ -126,18 +149,84 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
     }
   }, [sampleTestCases, customInput]);
 
+  const flushDraft = useCallback(() => {
+    if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
+    draftTimerRef.current = null;
+    const pending = pendingDraftRef.current;
+    pendingDraftRef.current = null;
+    if (pending && problemId) {
+      setDraftStatus(saveDraft(problemId, pending.language, pending.code) ? 'saved' : 'failed');
+    }
+  }, [problemId]);
+
+  // Save the last keystrokes when the tab closes, goes to the background, or the page changes.
+  useEffect(() => {
+    const flushWhenHidden = () => {
+      if (document.visibilityState === 'hidden') flushDraft();
+    };
+    window.addEventListener('pagehide', flushDraft);
+    document.addEventListener('visibilitychange', flushWhenHidden);
+    return () => {
+      window.removeEventListener('pagehide', flushDraft);
+      document.removeEventListener('visibilitychange', flushWhenHidden);
+      flushDraft();
+    };
+  }, [flushDraft]);
+
+  const handleCodeEdit = (nextCode: string) => {
+    codeRef.current = nextCode;
+    setCode(nextCode);
+    pendingDraftRef.current = { code: nextCode, language: selectedLanguage };
+    if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
+    draftTimerRef.current = setTimeout(flushDraft, 600);
+  };
+
   const handleLanguageChange = (newLang: string) => {
+    flushDraft();
+    setDraftStatus('idle');
+    saveEditorLanguage(newLang);
     setSelectedLanguage(newLang);
   };
 
-  const handleResetCode = () => {
-    const tmpl = codeTemplates.find(
-      (t) => t.language.toLowerCase() === selectedLanguage.toLowerCase()
-    );
-    const rawNextCode = tmpl?.code || LANGUAGES.find((l) => l.id === selectedLanguage)?.defaultCode || '';
-    const nextCode = normalizeStarterCode(selectedLanguage, rawNextCode);
+  /** Puts code in the editor and its draft, keeping what it replaces for Undo. */
+  const replaceCode = (nextCode: string, language: string) => {
+    flushDraft();
+    if (problemId) setDraftStatus(saveDraft(problemId, language, nextCode) ? 'saved' : 'failed');
     codeRef.current = nextCode;
     setCode(nextCode);
+    if (language !== selectedLanguage) {
+      // Mark the language as entered, so the template effect does not replace this code.
+      appliedTemplateRef.current = { language, code: templateFor(language) };
+      saveEditorLanguage(language);
+      setSelectedLanguage(language);
+    }
+  };
+
+  useEffect(() => {
+    if (!restoreRequest || handledRestoreRef.current === restoreRequest.id) return;
+    handledRestoreRef.current = restoreRequest.id;
+    const language = restoreRequest.language.toLowerCase();
+    if (!LANGUAGES.some((item) => item.id === language)) return;
+    const replaced = language === selectedLanguage ? codeRef.current : (problemId && readDraft(problemId, language)) || templateFor(language);
+    replaceCode(restoreRequest.code, language);
+    setUndoSnapshot({ code: replaced, language });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per request id
+  }, [restoreRequest]);
+
+  const handleUndoReplace = () => {
+    if (!undoSnapshot) return;
+    replaceCode(undoSnapshot.code, undoSnapshot.language);
+    setUndoSnapshot(null);
+  };
+
+  const handleResetCode = () => {
+    const starter = templateFor(selectedLanguage);
+    if (codeRef.current === starter) return;
+    setUndoSnapshot({ code: codeRef.current, language: selectedLanguage });
+    replaceCode(starter, selectedLanguage);
+    // No draft means the starter, including any later improvement to it.
+    if (problemId) clearDraft(problemId, selectedLanguage);
+    setDraftStatus('idle');
   };
 
   const handleRunCode = async () => {
@@ -188,9 +277,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
     }
 
     if (!user) {
-      if (typeof window !== 'undefined' && problemId) {
-        localStorage.setItem(`coderev_draft_${problemId}_${selectedLanguage}`, code);
-      }
+      saveDraft(problemId, selectedLanguage, code);
       setAuthPromptRequired(true);
       setExecuteResult(null);
       setSubmissionResult(null);
@@ -270,6 +357,12 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
 
   const currentVerdict = submissionResult?.verdict || executeResult?.verdict;
 
+  const openStressTest = () => {
+    setActiveTab('stress');
+    const available = (workspaceRef.current?.getBoundingClientRect().height ?? 0) - 260;
+    setBottomPanelHeight((current) => Math.max(current, Math.min(420, available)));
+  };
+
   const handleBottomResizeStart = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!workspaceRef.current) return;
 
@@ -327,6 +420,21 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
               </option>
             ))}
           </select>
+          {problemId && draftStatus !== 'idle' && (
+            <span role="status" className={`text-[11px] ${draftStatus === 'failed' ? 'text-rose-400' : 'theme-muted'}`}>
+              {draftStatus === 'saved' ? 'Draft saved' : 'Draft not saved: browser storage is unavailable'}
+            </span>
+          )}
+          {undoSnapshot && (
+            <button
+              type="button"
+              onClick={handleUndoReplace}
+              className="flex items-center gap-1 text-[11px] font-semibold theme-accent-text hover:underline"
+            >
+              <Undo2 className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Undo replace</span>
+            </button>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -382,10 +490,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
           <CodeEditor
             language={selectedLanguage}
             value={code}
-            onChange={(val) => {
-              codeRef.current = val;
-              setCode(val);
-            }}
+            onChange={handleCodeEdit}
             onRun={handleRunCode}
             onSubmit={handleSubmitCode}
           />
@@ -445,6 +550,18 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
               )}
             </button>
 
+            {problemId && (
+              <button
+                onClick={openStressTest}
+                className={`px-3 py-1 text-xs font-medium rounded-md transition flex items-center gap-1.5 ${
+                  activeTab === 'stress' ? 'theme-accent-badge' : 'theme-muted hover:theme-text'
+                }`}
+              >
+                <Bug className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Break My Code</span>
+              </button>
+            )}
+
             <button
               onClick={() => setActiveTab('results')}
               className={`px-3 py-1 text-xs font-medium rounded-md transition flex items-center gap-1.5 ${
@@ -469,7 +586,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
           </div>
 
           {/* Quick Info / Shortcut Hint */}
-          <div className="text-[11px] text-slate-500 hidden sm:block">
+          <div className="text-[11px] text-slate-500 hidden 2xl:block whitespace-nowrap">
             <kbd className="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded text-slate-400">
               Cmd/Ctrl + Enter
             </kbd>{' '}
@@ -550,6 +667,29 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
                 placeholder="Enter custom input standard input (stdin)..."
                 rows={4}
                 className="w-full flex-1 p-2.5 bg-[#111115] border border-white/10 rounded-md text-slate-200 focus:outline-none focus:ring-1 focus:ring-amber-400 resize-none font-mono text-xs"
+              />
+            </div>
+          )}
+
+          {/* Kept mounted while hidden, so a running search and its result survive tab changes. */}
+          {problemId && (
+            <div className={activeTab === 'stress' ? '' : 'hidden'}>
+              <StressTestPanel
+                key={`${problemId}:${selectedLanguage}`}
+                problemId={problemId}
+                problemSlug={problemSlug}
+                problemStatement={problemStatement}
+                problemConstraints={problemConstraints}
+                samples={sampleTestCases}
+                language={selectedLanguage}
+                starterCode={templateFor(selectedLanguage)}
+                code={code}
+                isVisible={activeTab === 'stress'}
+                onUseInput={(input) => {
+                  setCustomInput(input);
+                  setUseCustomInput(true);
+                  setActiveTab('custom');
+                }}
               />
             </div>
           )}

@@ -13,6 +13,10 @@ private battle rooms in one focused developer workspace.
 - Sample execution, custom input runs, persisted submissions, and verdict history.
 - Guided code review, progressive hints, problem tutoring, recommendations, and weekly progress reports.
 - Animated visualizers with synchronized commentary for 75 algorithm scenarios.
+- Pattern drill that hides the title, tags, and difficulty and asks which technique fits.
+- "Break My Code" random testing that finds an input where a solution and a brute force disagree.
+- Autosaved drafts, reusable past submissions, and a full export of submitted code.
+- Focus mode that hides difficulty and topic tags while practicing.
 - Company preparation banks and system-design interview practice.
 - Rated contests, private battle rooms, on-demand formats, and leaderboards.
 - Spaced-repetition revision cards created from solved problems and failed attempts.
