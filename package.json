@@ -6,8 +6,8 @@
     "node": ">=20.19"
   },
   "scripts": {
-    "dev": "next dev",
-    "build": "prisma generate && next build",
+    "dev": "node scripts/copy-monaco.js && next dev",
+    "build": "prisma generate && node scripts/copy-monaco.js && next build",
     "start": "next start",
     "verify:email": "tsx scripts/verify-email-config.ts",
     "android:add": "cap add android",
@@ -78,6 +78,7 @@
     "clsx": "^2.1.1",
     "framer-motion": "^11.11.17",
     "lucide-react": "^0.460.0",
+    "monaco-editor": "0.55.1",
     "next": "^16.2.12",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

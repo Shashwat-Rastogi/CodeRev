@@ -1,13 +1,19 @@
 const { withSentryConfig } = require('@sentry/nextjs/config');
 
+const monacoPath = `/monaco/${require('monaco-editor/package.json').version}`;
+// React's development build needs eval; production does not.
+const scriptEval = process.env.NODE_ENV === 'production' ? '' : " 'unsafe-eval'";
+
 const nextConfig = {
   reactStrictMode: true,
   allowedDevOrigins: ['127.0.0.1'],
-  images: {
-    remotePatterns: [{ protocol: 'https', hostname: 'api.dicebear.com' }],
-  },
+  env: { NEXT_PUBLIC_MONACO_PATH: `${monacoPath}/vs` },
   async headers() {
     return [
+      {
+        source: `${monacoPath}/:path*`,
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
       {
         source: '/(.*)',
         headers: [
@@ -19,7 +25,7 @@ const nextConfig = {
           {
             key: 'Content-Security-Policy',
             value:
-              "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: https://api.dicebear.com https://lh3.googleusercontent.com https://avatars.githubusercontent.com; font-src 'self' data: https://cdn.jsdelivr.net; connect-src 'self' https://*.ingest.us.sentry.io https://api.dicebear.com https://cdn.jsdelivr.net; frame-ancestors 'self'; object-src 'none'; base-uri 'self';",
+              `default-src 'self'; script-src 'self' 'unsafe-inline'${scriptEval}; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://lh3.googleusercontent.com https://avatars.githubusercontent.com; font-src 'self' data:; connect-src 'self' https://*.ingest.us.sentry.io; frame-ancestors 'self'; object-src 'none'; base-uri 'self';`,
           },
         ],
       },

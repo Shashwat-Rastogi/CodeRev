@@ -4,6 +4,7 @@ import { activeStreak } from '@/lib/progress';
 import { getRatingTier } from '@/lib/rating';
 import { callFreeModelJSON } from '@/lib/freemodel';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
+import { avatarFor } from '@/lib/avatar';
 
 export const dynamic = 'force-dynamic';
 
@@ -112,7 +113,7 @@ async function loadProfile(id: string) {
   return {
     id: displayUser.id,
     name: displayUser.name,
-    avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(displayUser.name)}`,
+    avatar: avatarFor(displayUser.name),
     joinedAt: (user?.createdAt || progress?.lastActiveDate || new Date()).toISOString().split('T')[0],
     rating,
     ratingTier: getRatingTier(rating),

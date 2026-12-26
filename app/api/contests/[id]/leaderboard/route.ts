@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { finalizeContestRatings } from '@/lib/contestRatings';
 import { getRatingTier, RatingTier } from '@/lib/rating';
+import { avatarFor } from '@/lib/avatar';
 
 export const dynamic = 'force-dynamic';
 
@@ -46,7 +47,7 @@ export async function GET(
       rank: idx + 1,
       userId: p.userId || 'guest',
       name: p.name || 'Guest Coder',
-      avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(p.userId || 'Guest')}`,
+      avatar: avatarFor(p.name || 'Guest Coder'),
       rating: p.newRating || 0,
       ratingTier: getRatingTier(p.newRating || 0),
       totalScore: p.score,

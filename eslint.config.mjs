@@ -13,6 +13,7 @@ const config = [
   {
     ignores: [
       '.agents/**',
+      'public/monaco/**',
       'android/**/build/**',
       'android/.gradle/**',
       'android/app/src/main/assets/**',
