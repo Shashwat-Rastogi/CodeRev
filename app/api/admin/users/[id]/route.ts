@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSessionFromRequest, requireAdmin } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { invalidRequestResponse, readJsonObject } from '@/lib/request';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,7 +14,7 @@ export async function PATCH(
     if (authError) return authError;
 
     const { id } = await params;
-    const body = await request.json();
+    const body = await readJsonObject(request);
     const { role } = body;
 
     const requestedRole = typeof role === 'string' ? role.toUpperCase() : '';
@@ -50,6 +51,8 @@ export async function PATCH(
       message: `User role updated to ${requestedRole}`,
     });
   } catch (error: unknown) {
+    const invalid = invalidRequestResponse(error);
+    if (invalid) return invalid;
     console.error('Error updating user role:', error);
     return NextResponse.json(
       { error: 'Failed to update user role' },

@@ -4,6 +4,7 @@ import { buildTeachingStylePrefix } from '@/lib/teachingStyles';
 import { getActiveSession } from '@/lib/auth';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import { dailyQuotaResponse } from '@/lib/quota';
+import { invalidRequestResponse, readJsonObject } from '@/lib/request';
 
 export async function POST(req: NextRequest) {
   try {
@@ -16,7 +17,7 @@ export async function POST(req: NextRequest) {
     const quotaResponse = await dailyQuotaResponse(req, 'ai', 100);
     if (quotaResponse) return quotaResponse;
 
-    const { problemTitle, currentFrame, frameKey, step, totalSteps, messages, personality } = await req.json();
+    const { problemTitle, currentFrame, frameKey, step, totalSteps, messages, personality } = await readJsonObject(req);
 
     if (typeof problemTitle !== 'string' || problemTitle.length > 300) {
       return NextResponse.json({ error: 'A valid problem title is required' }, { status: 400 });
@@ -78,6 +79,8 @@ ${userMessage}`;
 
     return NextResponse.json({ reply: aiResponse, isFallback });
   } catch (error: unknown) {
+    const invalid = invalidRequestResponse(error);
+    if (invalid) return invalid;
     console.error('Visualizer guided Error:', error);
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }

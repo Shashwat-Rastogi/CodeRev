@@ -3,6 +3,7 @@ import { callFreeModel, hasFreeModelProvider, MODELS } from '@/lib/freemodel';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import { getActiveSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { readJsonObject } from '@/lib/request';
 
 export const dynamic = 'force-dynamic';
 
@@ -172,7 +173,7 @@ async function verifyPrivateRoomAccess(req: NextRequest, roomCode: string, priva
 
 async function readCommentatorBody(req: NextRequest): Promise<CommentatorRequestBody> {
   try {
-    const parsed = await req.json();
+    const parsed = await readJsonObject(req);
     return parsed && typeof parsed === 'object' ? parsed as CommentatorRequestBody : {};
   } catch {
     return {};

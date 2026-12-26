@@ -82,16 +82,10 @@ export default function ProblemsPage() {
       setSolvedIds(new Set());
       return;
     }
-    fetch('/api/submissions?limit=200')
+    fetch('/api/submissions?view=solved')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (!data?.submissions) return;
-        const accepted = new Set<string>(
-          (data.submissions as Array<{ problemId: string; status: string }>)
-            .filter((s) => s.status === 'Accepted')
-            .map((s) => s.problemId),
-        );
-        setSolvedIds(accepted);
+        if (data?.solvedProblemIds) setSolvedIds(new Set<string>(data.solvedProblemIds));
       })
       .catch(() => undefined);
 

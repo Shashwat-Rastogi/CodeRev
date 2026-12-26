@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { getContestStandings } from '@/lib/contestStandings';
 import { calculateRatingUpdate } from '@/lib/rating';
 
 interface FinishedContest {
@@ -24,35 +25,21 @@ export async function finalizeContestRatings(contest: FinishedContest, now = new
     });
     if (claimed.count === 0 || !contest.isRated) return;
 
-    const [problems, participants] = await Promise.all([
-      tx.contestProblem.findMany({ where: { contestId: contest.id }, select: { problemId: true, points: true } }),
-      tx.contestParticipant.findMany({
-        where: { contestId: contest.id, userId: { not: null } },
-        orderBy: [{ score: 'desc' }, { finishTime: 'asc' }],
-      }),
-    ]);
-    const attempts = await tx.submission.groupBy({
-      by: ['userId'],
-      where: {
-        userId: { in: participants.map((participant) => participant.userId as string) },
-        problemId: { in: problems.map((problem) => problem.problemId) },
-        createdAt: { gte: contest.startTime, lte: contest.endTime },
-      },
-    });
+    const standings = await getContestStandings(tx, contest);
+    const problems = await tx.contestProblem.findMany({ where: { contestId: contest.id }, select: { points: true } });
     // Registering without submitting anything does not cost rating.
-    const active = new Set(attempts.map((attempt) => attempt.userId));
-    const ranked = participants.filter((participant) => active.has(participant.userId));
+    const ranked = standings.filter((standing) => standing.attempted);
     // A rating measures results against other people, so a solo contest leaves it unchanged.
     if (ranked.length < 2) return;
 
     const history = await tx.userRating.findMany({
-      where: { userId: { in: ranked.map((participant) => participant.userId as string) } },
+      where: { userId: { in: ranked.map((participant) => participant.userId) } },
       orderBy: { timestamp: 'desc' },
       distinct: ['userId'],
       select: { userId: true, rating: true },
     });
     const ratings = new Map(history.map((entry) => [entry.userId, entry.rating]));
-    const ratingOf = (userId: string | null) => ratings.get(userId) ?? 1200;
+    const ratingOf = (userId: string) => ratings.get(userId) ?? 1200;
     const maxScore = problems.reduce((sum, problem) => sum + problem.points, 0);
 
     for (const [index, participant] of ranked.entries()) {
@@ -62,10 +49,10 @@ export async function finalizeContestRatings(contest: FinishedContest, now = new
         totalParticipants: ranked.length,
         score: participant.score,
         maxScore,
-        opponentRatings: ranked.filter((other) => other !== participant).map((other) => ratingOf(other.userId)),
+        opponentRatings: ranked.filter((other) => other.userId !== participant.userId).map((other) => ratingOf(other.userId)),
       });
       await tx.contestParticipant.update({
-        where: { id: participant.id },
+        where: { id: participant.participantId },
         data: { oldRating: ratings.get(participant.userId) ?? 0, newRating: update.newRating },
       });
       await tx.userRating.create({

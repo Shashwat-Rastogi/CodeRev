@@ -10,6 +10,7 @@ import { syncAcceptedProgress } from '@/lib/progress';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import { logger } from '@/lib/logger';
 import { withIdempotency } from '@/lib/idempotency';
+import { invalidRequestResponse, readJsonObject } from '@/lib/request';
 
 export const dynamic = 'force-dynamic';
 /** Test cases run one after another against a remote judge. */
@@ -26,7 +27,7 @@ export async function POST(request: NextRequest) {
   if (limitResponse) return limitResponse;
 
   try {
-    const body = await request.json();
+    const body = await readJsonObject(request);
     const { problemId, language, code } = body;
 
     if (typeof problemId !== 'string' || typeof language !== 'string' || typeof code !== 'string' || !problemId || !language.trim() || !code.trim()) {
@@ -349,9 +350,8 @@ export async function POST(request: NextRequest) {
     });
     });
   } catch (error: unknown) {
-    if (error instanceof SyntaxError) {
-      return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
-    }
+    const invalid = invalidRequestResponse(error);
+    if (invalid) return invalid;
     logger.error('submissions.create_failed', { error });
     return NextResponse.json(
       { error: 'Submission processing error' },
@@ -384,6 +384,15 @@ export async function GET(request: NextRequest) {
         limit,
         totalPages: 0,
       });
+    }
+
+    if (searchParams.get('view') === 'solved') {
+      const solved = await prisma.submission.findMany({
+        where: { userId: auth.user.id, status: 'Accepted' },
+        distinct: ['problemId'],
+        select: { problemId: true },
+      });
+      return NextResponse.json({ solvedProblemIds: solved.map((submission) => submission.problemId) });
     }
 
     const whereClause: Prisma.SubmissionWhereInput = {};

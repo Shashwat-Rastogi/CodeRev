@@ -5,6 +5,7 @@ import { getTeachingStyle, buildTeachingStylePrefix } from '@/lib/teachingStyles
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import { getActiveSession } from '@/lib/auth';
 import { dailyQuotaResponse } from '@/lib/quota';
+import { invalidRequestResponse, readJsonObject } from '@/lib/request';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,7 +19,7 @@ export async function POST(request: NextRequest) {
   try {
     const limitResponse = await rateLimitResponseAsync(request, 'ai:hints', 30, 60 * 1000);
     if (limitResponse) return limitResponse;
-    const body = await request.json();
+    const body = await readJsonObject(request);
     const {
       problemTitle = 'DSA Problem',
       problemStatement = '',
@@ -117,6 +118,8 @@ Provide Hint Level ${level}.`;
 
     return NextResponse.json({ ...responseData, isFallback });
   } catch (error: unknown) {
+    const invalid = invalidRequestResponse(error);
+    if (invalid) return invalid;
     console.error('Error in /api/ai/hints:', error);
     return NextResponse.json(
       { error: 'Hints are temporarily unavailable. Please try again shortly.' },

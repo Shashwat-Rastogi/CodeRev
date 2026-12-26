@@ -8,6 +8,7 @@ import { getActiveSession } from '@/lib/auth';
 import { learnFromFailedAttempt } from '@/lib/revisionLearning';
 import { logger } from '@/lib/logger';
 import { dailyQuotaResponse } from '@/lib/quota';
+import { invalidRequestResponse, readJsonObject } from '@/lib/request';
 
 export const dynamic = 'force-dynamic';
 /** Test cases run one after another against a remote judge. */
@@ -23,7 +24,7 @@ export async function POST(request: NextRequest) {
         { status: 429, headers: { 'Retry-After': String(requestLimit.retryAfter) } },
       );
     }
-    const body = await request.json();
+    const body = await readJsonObject(request);
     const { problemId, language, code, customInput } = body;
     const session = await getActiveSession(request);
     const quotaResponse = await dailyQuotaResponse(
@@ -317,9 +318,8 @@ export async function POST(request: NextRequest) {
       testResults: [],
     });
   } catch (error: unknown) {
-    if (error instanceof SyntaxError) {
-      return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
-    }
+    const invalid = invalidRequestResponse(error);
+    if (invalid) return invalid;
     logger.error('execute.failed', { error });
     return NextResponse.json(
       { error: 'Execution error' },
