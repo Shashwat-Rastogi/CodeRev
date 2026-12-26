@@ -142,17 +142,17 @@ export default function MobileLoginPage() {
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-[#08090d] px-5 py-8 text-slate-100">
+      <div className="min-h-screen bg-[#08090d] px-5 py-8 text-slate-100">
         <div className="mx-auto flex min-h-[80vh] max-w-md flex-col items-center justify-center gap-4 text-center">
           <Loader2 className="h-9 w-9 animate-spin text-amber-300" />
           <p className="text-sm font-semibold text-slate-300">Checking your app session...</p>
         </div>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="min-h-screen bg-[#08090d] text-slate-100">
+    <div className="min-h-screen bg-[#08090d] text-slate-100">
       <div className="mx-auto flex min-h-screen w-full max-w-md flex-col px-5 pb-6 pt-[max(1.25rem,env(safe-area-inset-top))]">
         <header className="pb-8 pt-4">
           <div className="grid h-14 w-14 place-items-center rounded-2xl border border-amber-300/20 bg-amber-300/10 text-amber-300">
@@ -308,6 +308,6 @@ export default function MobileLoginPage() {
           </form>
         )}
       </div>
-    </main>
+    </div>
   );
 }

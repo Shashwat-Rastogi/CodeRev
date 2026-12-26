@@ -5,6 +5,7 @@ import { getTeachingStyle, buildTeachingStylePrefix } from '@/lib/teachingStyles
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import { requireUser } from '@/lib/auth';
 import { dailyQuotaResponse } from '@/lib/quota';
+import { invalidRequestResponse, readJsonObject } from '@/lib/request';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,7 +31,7 @@ export async function POST(request: NextRequest) {
     }
     const quotaResponse = await dailyQuotaResponse(request, 'ai', 100);
     if (quotaResponse) return quotaResponse;
-    const body = await request.json();
+    const body = await readJsonObject(request);
     const {
       problemTitle = 'DSA Problem',
       problemStatement = '',
@@ -119,6 +120,8 @@ ${userCode}
 
     return NextResponse.json({ ...review, isFallback });
   } catch (error: unknown) {
+    const invalid = invalidRequestResponse(error);
+    if (invalid) return invalid;
     console.error('Error in /api/ai/review:', error);
     return NextResponse.json(
       { error: 'Code review is temporarily unavailable. Please try again shortly.' },

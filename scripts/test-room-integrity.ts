@@ -31,7 +31,7 @@ async function runTest() {
       participants: { create: { userId: user.id, userName: user.name } },
     },
   });
-  const token = signToken({ id: user.id, email: user.email, name: user.name, role: user.role });
+  const token = signToken({ id: user.id, email: user.email, name: user.name, role: user.role, tokenVersion: user.tokenVersion });
   const headers = { Cookie: `codeforge_session=${token}`, 'Content-Type': 'application/json' };
 
   function request(body: object) {

@@ -9,7 +9,6 @@ interface WeeklyReportData {
   strengths: string[];
   focusAreas: string[];
   recommendations: string[];
-  estimatedRatingGain: number;
 }
 
 export function WeeklyInsights() {
@@ -27,7 +26,10 @@ export function WeeklyInsights() {
     setError(null);
     try {
       const res = await fetch('/api/dashboard/weekly-report', { signal: requestSignal });
-      if (!res.ok) throw new Error('Failed to load weekly insights');
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        throw new Error(data?.error || 'Could not load weekly insights. Please try again.');
+      }
       const data = await res.json();
       setReport(data);
     } catch (err: unknown) {
@@ -66,7 +68,7 @@ export function WeeklyInsights() {
               Weekly Progress Insights
             </h3>
             <p className="text-xs text-slate-500">
-              AI Coach • Weekly Summary
+              Your last 7 days
             </p>
           </div>
         </div>
@@ -86,13 +88,13 @@ export function WeeklyInsights() {
       {loading && (
         <div className="py-8 flex flex-col items-center justify-center text-slate-400 gap-2">
           <RefreshCw className="w-6 h-6 animate-spin text-amber-200" />
-          <p className="text-xs">Analyzing submission patterns and rating trajectory...</p>
+          <p className="text-xs">Reading your last 7 days...</p>
         </div>
       )}
 
       {error && !loading && (
         <div className="py-4 text-center text-xs text-rose-400">
-          Failed to load weekly insights. Please try refreshing.
+          {error}
         </div>
       )}
 
@@ -100,7 +102,7 @@ export function WeeklyInsights() {
         <div className="space-y-4 text-xs">
           {/* Executive Summary */}
           <div className="border-l border-amber-300/30 pl-3 text-slate-300 leading-relaxed font-medium">
-            &quot;{report.summary}&quot;
+            {report.summary}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -130,7 +132,7 @@ export function WeeklyInsights() {
               </ul>
             </div>
 
-            {/* Recommendations & Estimated Gain */}
+            {/* Recommendations */}
             <div className="border-l border-violet-400/30 pl-3 flex flex-col justify-between">
               <div>
                 <div className="flex items-center gap-1.5 font-semibold text-violet-300 mb-2">
@@ -142,13 +144,6 @@ export function WeeklyInsights() {
                     <li key={i}>{r}</li>
                   ))}
                 </ul>
-              </div>
-
-              <div className="mt-3 pt-2 border-t border-white/10 flex items-center justify-between text-slate-400 font-semibold">
-                <span>Potential Rating Gain:</span>
-                <span className="text-emerald-400 font-bold">
-                  +{report.estimatedRatingGain || 45} pts
-                </span>
               </div>
             </div>
           </div>

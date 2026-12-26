@@ -114,8 +114,8 @@ export default function SystemDesignPage() {
         }),
       });
 
-      if (!res.ok) throw new Error('Failed to evaluate system design');
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data) throw new Error(data?.error || 'Failed to evaluate system design');
       setResult(data);
     } catch (err: unknown) {
       if (controller.signal.aborted) return;

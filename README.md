@@ -23,7 +23,7 @@ private battle rooms in one focused developer workspace.
 
 - **Frontend:** Next.js App Router, React, TypeScript, Tailwind CSS, Framer Motion, Recharts, Monaco Editor.
 - **Backend:** Next.js route handlers, Prisma, PostgreSQL, signed HTTP-only sessions.
-- **Execution:** Piston-compatible code execution service.
+- **Execution:** Judge0-compatible service with an optional Piston fallback.
 - **Guidance provider:** FreeModel-compatible chat completion service with ordered key failover and deterministic fallbacks.
 - **Deployment:** Vercel-compatible Next.js deployment.
 
@@ -44,7 +44,7 @@ scripts/              Verification, data maintenance, and operational scripts
 
 ```bash
 git clone <repository-url>
-cd happy-carson
+cd coderev
 npm install
 cp .env.example .env.local
 ```
@@ -53,11 +53,22 @@ Fill in the environment values below, then create or update the database:
 
 ```bash
 npx prisma generate
-npx prisma db push
+npx prisma migrate deploy
+npm run prisma:seed      # empty databases only
 npm run dev
 ```
 
 The local application runs at `http://localhost:3000`.
+
+Code runs on the Judge0 endpoint in `JUDGE0_API_URL`. To work without it, start
+the bundled development judge and point the application at it. It needs
+Python, Node.js, a JDK, Go and g++ on your machine. It has no sandbox, listens on
+localhost only, and must never be deployed.
+
+```bash
+npm run judge:local
+JUDGE0_API_URL="http://127.0.0.1:2358/submissions?wait=true" npm run dev
+```
 
 ## Environment Variables
 
@@ -106,6 +117,9 @@ npx tsc --noEmit
 npm run build
 npm run verify:quality
 npm run test:health
+npm run test:account-regressions
+npm run test:judge-harness           # needs an execution endpoint
+npm run verify:catalog-judging       # grades reference solutions, needs an execution endpoint
 npx tsx scripts/test-public-boundaries.ts
 ```
 

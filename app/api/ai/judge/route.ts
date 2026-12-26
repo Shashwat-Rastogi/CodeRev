@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { callFreeModelJSONWithMeta, hasFreeModelProvider, hasGeminiProvider, MODELS } from '@/lib/freemodel';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
-import { getSessionFromRequest } from '@/lib/auth';
+import { getActiveSession } from '@/lib/auth';
 import { dailyQuotaResponse } from '@/lib/quota';
+import { invalidRequestResponse, readJsonObject } from '@/lib/request';
 
 export const dynamic = 'force-dynamic';
 
@@ -211,7 +212,7 @@ export async function POST(req: NextRequest) {
   try {
     const limitResponse = await rateLimitResponseAsync(req, 'ai:judge', 20, 60 * 1000);
     if (limitResponse) return limitResponse;
-    const body: JudgeRequestBody = await req.json();
+    const body: JudgeRequestBody = await readJsonObject(req);
     if (typeof body.code === 'string' && body.code.length > 100_000) {
       return NextResponse.json({ error: 'Code exceeds the 100KB limit' }, { status: 413 });
     }
@@ -222,7 +223,7 @@ export async function POST(req: NextRequest) {
     if (typeof body.problemTitle === 'string' && body.problemTitle.length > 300) {
       return NextResponse.json({ error: 'Problem title exceeds the 300 character limit' }, { status: 413 });
     }
-    const session = getSessionFromRequest(req);
+    const session = await getActiveSession(req);
     if (!session?.userId) {
       return NextResponse.json({ error: 'Sign in to use the AI judge.' }, { status: 401 });
     }
@@ -282,15 +283,11 @@ export async function POST(req: NextRequest) {
       ...report,
     });
   } catch (error: unknown) {
+    const invalid = invalidRequestResponse(error);
+    if (invalid) return invalid;
     console.error('Error in guided Judge API route:', error);
-    const fallback = evaluateAlgorithmicCode({});
     return NextResponse.json(
-      {
-        success: false,
-        report: fallback,
-        ...fallback,
-        error: 'guided evaluation error',
-      },
+      { error: 'Solution scoring is temporarily unavailable. Please try again shortly.' },
       { status: 500 }
     );
   }

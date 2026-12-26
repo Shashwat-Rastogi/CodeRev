@@ -3,9 +3,10 @@ import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
 import { hashPassword, hashVerificationCode } from '@/lib/auth';
 import { sendVerificationEmail } from '@/lib/email';
-import { checkRateLimitAsync } from '@/lib/rateLimit';
+import { checkRateLimitAsync, rateLimitByKeyAsync } from '@/lib/rateLimit';
 import { logger } from '@/lib/logger';
 import { isEmailOtpEnabled } from '@/lib/features';
+import { invalidRequestResponse, readJsonObject } from '@/lib/request';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,7 +29,7 @@ export async function POST(req: NextRequest) {
         { status: 429, headers: { 'Retry-After': String(requestLimit.retryAfter) } },
       );
     }
-    const body = await req.json();
+    const body = await readJsonObject(req);
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return NextResponse.json({ error: 'A valid verification request is required' }, { status: 400 });
     }
@@ -63,6 +64,18 @@ export async function POST(req: NextRequest) {
     await prisma.emailVerification.deleteMany({
       where: { expiresAt: { lt: new Date() } },
     });
+
+    // Applies whether or not the account exists, so the resend cooldown below cannot reveal it.
+    if (cleanPurpose !== 'SIGNUP') {
+      const cooldown = await rateLimitByKeyAsync(
+        crypto.createHash('sha256').update(cleanEmail).digest('hex'),
+        `auth:send-code:${cleanPurpose}`,
+        1,
+        60 * 1000,
+        'Please wait a minute before requesting another code.',
+      );
+      if (cooldown) return cooldown;
+    }
 
     // Prevent repeated sends for the same email and purpose. This is deliberately
     // database-backed so it still works when requests land on different instances.
@@ -177,6 +190,8 @@ export async function POST(req: NextRequest) {
         : {}),
     });
   } catch (error: unknown) {
+    const invalid = invalidRequestResponse(error);
+    if (invalid) return invalid;
     logger.error('auth.send_code.error', { error });
     return NextResponse.json(
       { error: 'Unable to send a verification code right now. Please try again shortly.' },

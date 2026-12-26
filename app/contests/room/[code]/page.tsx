@@ -120,6 +120,8 @@ export default function BattleRoomPage() {
   const [lastEvent, setLastEvent] = useState<string>('JOIN');
   const prevTopLeaderRef = React.useRef<{ id: string; score: number } | null>(null);
   const editorTemplateKeyRef = useRef<string | null>(null);
+  /** Unsent code for each problem and language, so switching between them loses nothing. */
+  const draftsRef = useRef<Record<string, string>>({});
   const hostUserId = room?.participants.find((participant) => participant.userName === room.hostName)?.userId;
 
   const currentUserId = user?.id || battleUserId || `guest_local`;
@@ -145,6 +147,7 @@ export default function BattleRoomPage() {
       setRoomError(null);
       setRoom(data.room);
       setProblems(data.problems || []);
+      setSolvedProblems(Object.fromEntries(((data.solvedProblemIds || []) as string[]).map((id) => [id, true])));
 
       if (data.room?.participants?.length > 0) {
         const top = data.room.participants[0];
@@ -218,7 +221,7 @@ export default function BattleRoomPage() {
         if (editorTemplateKeyRef.current === editorTemplateKey) return;
         const template = p.codeTemplates?.find((t: { language: string; code: string }) => t.language === language);
         editorTemplateKeyRef.current = editorTemplateKey;
-        setCode(template?.code || '');
+        setCode(draftsRef.current[editorTemplateKey] ?? template?.code ?? '');
       }
     }
   }, [language, activeProblemIdx, problems]);
@@ -240,7 +243,7 @@ export default function BattleRoomPage() {
       });
       const data = await res.json();
       if (res.ok) {
-        showToast(' Battle Started! First to submit gets bonus speed points!', 'success');
+        showToast('Battle started! Solve in the first half for bonus points.', 'success');
         await fetchRoomDetails();
       } else {
         showToast(data.error || 'Battle needs two coders to start', 'error');
@@ -292,7 +295,6 @@ export default function BattleRoomPage() {
     setExecutionResult(null);
 
     try {
-      const sampleTc = activeProblem.testCases?.[0];
       const res = await fetch('/api/execute', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -300,7 +302,7 @@ export default function BattleRoomPage() {
         body: JSON.stringify({
           language,
           code,
-          customInput: sampleTc?.input || '',
+          problemId: activeProblem.id,
         }),
       });
 
@@ -343,7 +345,7 @@ export default function BattleRoomPage() {
       setExecutionResult(data);
 
       if (data.verdict === 'Accepted') {
-        showToast(' Accepted! Solution passed all test cases!', 'success');
+        showToast('Accepted! Solution passed all test cases!', 'success');
         setSolvedProblems((prev) => ({ ...prev, [activeProblem.id]: true }));
 
         const startTime = room?.startedAt ? new Date(room.startedAt).getTime() : now;
@@ -399,7 +401,7 @@ export default function BattleRoomPage() {
 
         await fetchRoomDetails();
       } else {
-        showToast(`Verdict: ${data.verdict || 'Wrong Answer'}`, 'error');
+        showToast(res.ok ? `Verdict: ${data.verdict}` : data.error || 'Submission failed', 'error');
         setLastEvent('SUBMIT_FAILED');
       }
     } catch (err: unknown) {
@@ -547,7 +549,7 @@ export default function BattleRoomPage() {
             <Medal className="w-6 h-6 text-amber-400" />
             <div>
               <p className="text-xs uppercase tracking-widest font-black text-amber-400">Final Result</p>
-              <p className="text-sm font-bold text-white">{winner ? `${winner.userName} won the duel` : 'Time expired. Review the rankings.'}</p>
+              <p className="text-sm font-bold text-white">{winner ? `${winner.userName} won the duel` : 'This battle has ended. Review the rankings.'}</p>
             </div>
           </div>
           <div className="text-xs text-slate-400">{viewerParticipant?.acceptedAt ? 'Accepted solution recorded.' : 'Keep the momentum and rematch.'}</div>
@@ -685,6 +687,7 @@ export default function BattleRoomPage() {
                     onChange={(val) => {
                       const newCode = val || '';
                       setCode(newCode);
+                      if (editorTemplateKeyRef.current) draftsRef.current[editorTemplateKeyRef.current] = newCode;
                       const lineCount = newCode.split('\n').filter((l) => l.trim().length > 0).length;
                       if (lineCount >= 10 && lineCount % 10 === 0) {
                         setLastEvent('TYPING_PROGRESS');
@@ -700,11 +703,11 @@ export default function BattleRoomPage() {
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-slate-400">Execution Output:</span>
                       <span className={`font-bold ${executionResult.verdict === 'Accepted' ? 'text-emerald-400' : 'text-rose-400'}`}>
-                        {executionResult.verdict || 'Completed'}
+                        {executionResult.verdict || (executionResult.error ? 'Not Judged' : 'Completed')}
                       </span>
                     </div>
                     <pre className="text-slate-300 whitespace-pre-wrap font-mono text-[11px]">
-                      {executionResult.stdout || executionResult.stderr || JSON.stringify(executionResult, null, 2)}
+                      {executionResult.stderr || executionResult.stdout || executionResult.error || (executionResult.verdict === 'Accepted' ? 'All tests passed.' : 'No output')}
                     </pre>
                   </div>
                 )}

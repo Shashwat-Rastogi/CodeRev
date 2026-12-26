@@ -1,51 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { callFreeModelJSON, MODELS } from '@/lib/freemodel';
 import { prisma } from '@/lib/prisma';
-import { getSessionFromRequest } from '@/lib/auth';
+import { activeStreak, UNJUDGED_STATUSES } from '@/lib/progress';
+import { getActiveSession } from '@/lib/auth';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
+import { buildWeeklyReport, type TopicWeek, type WeekActivity, type WeeklyReportResponse } from '@/lib/weeklyReport';
 
 export const dynamic = 'force-dynamic';
 
-export interface WeeklyReportResponse {
-  summary: string;
-  strengths: string[];
-  focusAreas: string[];
-  recommendations: string[];
-  estimatedRatingGain: number;
+function parseTags(raw: string): string[] {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.map(String) : [];
+  } catch {
+    return [];
+  }
 }
 
-function buildFallbackReport(userName: string, accuracy: number, streak: number): WeeklyReportResponse {
-  const summary =
-    streak > 0
-      ? `${userName} demonstrated strong commitment with a ${streak}-day active streak, advancing in algorithmic problem solving.`
-      : `${userName} is ready to kickstart their daily streak today and accelerate their progress in Dynamic Programming and Graph algorithms.`;
-
-  return {
-    summary,
-    strengths: [
-      accuracy > 0
-        ? `Submission accuracy of ${accuracy}% across attempted problems`
-        : 'Active participation in exploring platform problem sets',
-      streak > 0
-        ? `Consistent daily practice maintaining a ${streak}-day active streak`
-        : 'Proactive engagement in exploring targeted problem categories',
-      'Fast implementation speed on Stack and String parsing questions',
-    ],
-    focusAreas: [
-      'Hard DP state transitions (Knapsack & Tree DP variants)',
-      'Graph Shortest Path optimizations (Dijkstra vs Bellman-Ford tradeoffs)',
-      'Contest penalty time management during high-pressure timed rounds',
-    ],
-    recommendations: [
-      streak === 0
-        ? 'Solve 1 problem today to start your active streak!'
-        : 'Solve 3 Medium Dynamic Programming problems (e.g. Coin Change, Longest Common Subsequence)',
-      'Participate in the upcoming CodeRev Rated Contest to test time management',
-      'Review space complexity trade-offs in Graph Traversal algorithms',
-    ],
-    estimatedRatingGain: 45,
-  };
-}
+const isTextList = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.length > 0 && value.every((item) => typeof item === 'string');
 
 export async function GET(req: NextRequest) {
   try {
@@ -58,85 +31,73 @@ export async function GET(req: NextRequest) {
     );
     if (limitResponse) return limitResponse;
 
-    const session = getSessionFromRequest(req);
+    const session = await getActiveSession(req);
     if (!session?.userId) {
-      return NextResponse.json(buildFallbackReport('Guest Coder', 0, 0));
+      return NextResponse.json({ error: 'Sign in to see your weekly insights.' }, { status: 401 });
     }
 
     const userId = session.userId;
-    let userName = session.name || 'Guest Coder';
-
-    // Fetch real user record if available
-    if (session?.userId) {
-      const dbUser = await prisma.user.findUnique({ where: { id: session.userId } });
-      if (dbUser?.name) userName = dbUser.name;
-    }
-
-    let solvedEasy = 0;
-    let solvedMedium = 0;
-    let solvedHard = 0;
-    let streak = 0;
-    let currentRating = 0;
-
-    const userProgress = await prisma.userProgress.findUnique({
-      where: { userId },
-    });
-
-    if (userProgress) {
-      solvedEasy = userProgress.solvedEasy;
-      solvedMedium = userProgress.solvedMedium;
-      solvedHard = userProgress.solvedHard;
-      streak = userProgress.streak;
-    }
-
-    const latestRating = await prisma.userRating.findFirst({
-      where: { userId },
-      orderBy: { timestamp: 'desc' },
-    });
-    if (latestRating) {
-      currentRating = latestRating.rating;
-    }
-
-    const weekStart = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-    const [totalSubmissions, acceptedSubmissions] = await prisma.$transaction([
-      prisma.submission.count({ where: { userId, createdAt: { gte: weekStart } } }),
-      prisma.submission.count({ where: { userId, status: 'Accepted', createdAt: { gte: weekStart } } }),
+    const now = new Date();
+    const weekStart = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const [user, progress, latestRating, submissions, dueCards] = await prisma.$transaction([
+      prisma.user.findUnique({ where: { id: userId }, select: { name: true } }),
+      prisma.userProgress.findUnique({ where: { userId } }),
+      prisma.userRating.findFirst({ where: { userId }, orderBy: { timestamp: 'desc' }, select: { rating: true } }),
+      prisma.submission.findMany({
+        where: { userId, createdAt: { gte: weekStart }, status: { notIn: UNJUDGED_STATUSES } },
+        select: { status: true, problemId: true, problem: { select: { topicTags: true } } },
+      }),
+      prisma.revisionCard.count({ where: { userId, dueDate: { lte: now } } }),
     ]);
-    const accuracy = totalSubmissions > 0
-      ? Math.round((acceptedSubmissions / totalSubmissions) * 100)
-      : 0;
 
-    const systemInstruction = `You are a CodeRev Performance Coach analyzing weekly coding progress.
-Provide concise, highly motivating weekly progress insights for competitive programming and interview prep.
-CRITICAL STREAK RULE: If Active Streak is 0 days, do NOT claim the user has a strong streak or consistent daily practice. Instead, encourage them to solve 1 problem today to kickstart their streak!
+    const topics = new Map<string, TopicWeek>();
+    for (const submission of submissions) {
+      const topic = parseTags(submission.problem.topicTags)[0] ?? 'General';
+      const entry = topics.get(topic) ?? { topic, attempts: 0, accepted: 0 };
+      entry.attempts += 1;
+      if (submission.status === 'Accepted') entry.accepted += 1;
+      topics.set(topic, entry);
+    }
+    const accepted = submissions.filter((submission) => submission.status === 'Accepted');
+    const week: WeekActivity = {
+      userName: user?.name || 'Coder',
+      submissions: submissions.length,
+      accepted: accepted.length,
+      solvedProblems: new Set(accepted.map((submission) => submission.problemId)).size,
+      streak: activeStreak(progress),
+      dueCards,
+      topics: [...topics.values()],
+    };
+    const report = buildWeeklyReport(week);
+    // There is nothing for the coach to interpret in an empty week.
+    if (week.submissions === 0) return NextResponse.json(report);
+
+    const systemInstruction = `You are a coding practice coach. Write short weekly feedback using ONLY the numbers supplied.
+Never mention a topic, habit, speed or result that is not in the data, and never predict a rating change.
 
 Return ONLY valid JSON matching this schema:
 {
-  "summary": "1-2 sentence executive summary of user progress this week",
-  "strengths": ["array of 2-3 specific algorithmic areas or habits done well"],
-  "focusAreas": ["array of 2-3 specific topics that need improvement"],
-  "recommendations": ["array of 3 actionable study/practice recommendations"],
-  "estimatedRatingGain": number (expected rating increase if advice followed, e.g. +45)
+  "summary": "1-2 sentence summary of this week",
+  "strengths": ["1-3 things the data shows going well"],
+  "focusAreas": ["1-3 topics from the data that need work"],
+  "recommendations": ["2-3 concrete next steps"]
 }`;
 
-    const userInstruction = `User: ${userName}
-Current Rating: ${currentRating === 0 ? 'Unrated (0)' : currentRating}
-Solved Breakdown: Easy: ${solvedEasy}, Medium: ${solvedMedium}, Hard: ${solvedHard}
-Submission Accuracy: ${accuracy}%
-Active Streak: ${streak} days`;
-
-    const fallbackReport = buildFallbackReport(userName, accuracy, streak);
-
-    const report = await callFreeModelJSON<WeeklyReportResponse>({
+    const coached = await callFreeModelJSON<Partial<WeeklyReportResponse>>({
       model: MODELS.FAST,
       systemInstruction,
-      userInstruction,
-      temperature: 0.5,
-      timeoutMs: 2500,
-      fallbackJson: fallbackReport,
+      userInstruction: JSON.stringify({ ...week, rating: latestRating?.rating ?? 'unrated' }),
+      temperature: 0.4,
+      timeoutMs: 5000,
+      fallbackJson: report,
     });
 
-    return NextResponse.json(report);
+    return NextResponse.json({
+      summary: typeof coached.summary === 'string' && coached.summary ? coached.summary : report.summary,
+      strengths: isTextList(coached.strengths) ? coached.strengths : report.strengths,
+      focusAreas: isTextList(coached.focusAreas) ? coached.focusAreas : report.focusAreas,
+      recommendations: isTextList(coached.recommendations) ? coached.recommendations : report.recommendations,
+    } satisfies WeeklyReportResponse);
   } catch (error: unknown) {
     console.error('Error in /api/dashboard/weekly-report:', error);
     return NextResponse.json(

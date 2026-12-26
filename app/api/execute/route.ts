@@ -4,10 +4,15 @@ import { executeCode, isSupportedLanguage } from '@/lib/piston';
 import { ExecutionVerdict, isInfrastructureFailureVerdict, TestCaseResult } from '@/lib/types';
 import { outputsEquivalent } from '@/lib/output';
 import { checkRateLimitAsync } from '@/lib/rateLimit';
-import { getSessionFromRequest } from '@/lib/auth';
+import { getActiveSession } from '@/lib/auth';
 import { learnFromFailedAttempt } from '@/lib/revisionLearning';
 import { logger } from '@/lib/logger';
 import { dailyQuotaResponse } from '@/lib/quota';
+import { invalidRequestResponse, readJsonObject } from '@/lib/request';
+
+export const dynamic = 'force-dynamic';
+/** Test cases run one after another against a remote judge. */
+export const maxDuration = 60;
 
 export async function POST(request: NextRequest) {
   try {
@@ -19,9 +24,9 @@ export async function POST(request: NextRequest) {
         { status: 429, headers: { 'Retry-After': String(requestLimit.retryAfter) } },
       );
     }
-    const body = await request.json();
+    const body = await readJsonObject(request);
     const { problemId, language, code, customInput } = body;
-    const session = getSessionFromRequest(request);
+    const session = await getActiveSession(request);
     const quotaResponse = await dailyQuotaResponse(
       request,
       'execute',
@@ -144,27 +149,10 @@ export async function POST(request: NextRequest) {
       }
       const sampleTestCases = selectedProblem.testCases;
       if (!sampleTestCases || sampleTestCases.length === 0) {
-        // Fallback if no sample test cases exist
-        const result = await executeCode(language, code, '', selectedProblem.slug);
-        if (result.infrastructureError || isInfrastructureFailureVerdict(result.verdict)) {
-          return NextResponse.json(
-            {
-              error: result.stderr || 'Code execution service is temporarily unavailable. Please retry.',
-              verdict: 'Judge Unavailable',
-              errorCode: result.errorCode ?? 'PROVIDER_CONNECTION_ERROR',
-              retryable: true,
-            },
-            { status: 503 },
-          );
-        }
-        return NextResponse.json({
-          verdict: result.verdict,
-          stdout: result.stdout,
-          stderr: result.stderr,
-          executionTime: result.executionTime,
-          memory: result.memory,
-          testResults: [],
-        });
+        return NextResponse.json(
+          { error: 'This problem has no sample tests yet. Enter custom input to run your code.' },
+          { status: 409 },
+        );
       }
 
       let overallVerdict: ExecutionVerdict = 'Accepted';
@@ -251,7 +239,7 @@ export async function POST(request: NextRequest) {
           }
         } else {
           // Compare outputs stripping trailing whitespace/newlines
-          if (outputsEquivalent(execResult.stdout, tc.expectedOutput)) {
+          if (outputsEquivalent(execResult.stdout, tc.expectedOutput, selectedProblem)) {
             tcPassed = true;
             tcVerdict = 'Accepted';
           } else {
@@ -330,6 +318,8 @@ export async function POST(request: NextRequest) {
       testResults: [],
     });
   } catch (error: unknown) {
+    const invalid = invalidRequestResponse(error);
+    if (invalid) return invalid;
     logger.error('execute.failed', { error });
     return NextResponse.json(
       { error: 'Execution error' },

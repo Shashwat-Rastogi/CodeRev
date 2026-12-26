@@ -3,8 +3,9 @@ import { callFreeModelJSONWithMeta, MODELS } from '@/lib/freemodel';
 import { getProblemKnowledge } from '@/lib/problemKnowledge';
 import { getTeachingStyle, buildTeachingStylePrefix } from '@/lib/teachingStyles';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
-import { getSessionFromRequest } from '@/lib/auth';
+import { getActiveSession } from '@/lib/auth';
 import { dailyQuotaResponse } from '@/lib/quota';
+import { invalidRequestResponse, readJsonObject } from '@/lib/request';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,7 +19,7 @@ export async function POST(request: NextRequest) {
   try {
     const limitResponse = await rateLimitResponseAsync(request, 'ai:hints', 30, 60 * 1000);
     if (limitResponse) return limitResponse;
-    const body = await request.json();
+    const body = await readJsonObject(request);
     const {
       problemTitle = 'DSA Problem',
       problemStatement = '',
@@ -44,7 +45,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'hintLevel must be 1, 2, or 3' }, { status: 400 });
     }
 
-    const session = getSessionFromRequest(request);
+    const session = await getActiveSession(request);
     if (!session?.userId) {
       return NextResponse.json({ error: 'Sign in to unlock progressive hints.' }, { status: 401 });
     }
@@ -117,6 +118,8 @@ Provide Hint Level ${level}.`;
 
     return NextResponse.json({ ...responseData, isFallback });
   } catch (error: unknown) {
+    const invalid = invalidRequestResponse(error);
+    if (invalid) return invalid;
     console.error('Error in /api/ai/hints:', error);
     return NextResponse.json(
       { error: 'Hints are temporarily unavailable. Please try again shortly.' },

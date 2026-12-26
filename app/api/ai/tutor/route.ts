@@ -4,8 +4,9 @@ import { getProblemKnowledge } from '@/lib/problemKnowledge';
 import { getTeachingStyle, buildTeachingStylePrefix } from '@/lib/teachingStyles';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import { buildTutorFallbackReply } from '@/lib/tutorFallback';
-import { getSessionFromRequest } from '@/lib/auth';
+import { getActiveSession } from '@/lib/auth';
 import { dailyQuotaResponse } from '@/lib/quota';
+import { invalidRequestResponse, readJsonObject } from '@/lib/request';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,7 +14,7 @@ export async function POST(request: NextRequest) {
   try {
     const limitResponse = await rateLimitResponseAsync(request, 'ai:tutor', 30, 60 * 1000);
     if (limitResponse) return limitResponse;
-    const body = await request.json();
+    const body = await readJsonObject(request);
     const {
       problemTitle = 'DSA Problem',
       problemStatement = '',
@@ -39,7 +40,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Each tutor message must contain at most 10,000 characters' }, { status: 413 });
     }
 
-    const session = getSessionFromRequest(request);
+    const session = await getActiveSession(request);
     if (!session?.userId) {
       return NextResponse.json({ error: 'Sign in to use the AI tutor.' }, { status: 401 });
     }
@@ -112,6 +113,8 @@ ${userCode || '(Empty)'}
 
     return NextResponse.json({ reply, isFallback });
   } catch (error: unknown) {
+    const invalid = invalidRequestResponse(error);
+    if (invalid) return invalid;
     console.error('Error in /api/ai/tutor:', error);
     return NextResponse.json(
       { error: 'guided Tutor is temporarily unavailable. Please try again shortly.' },

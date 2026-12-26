@@ -101,6 +101,7 @@ async function runOtpAuthTest() {
       email: createdUser.email,
       name: createdUser.name,
       role: createdUser.role,
+      tokenVersion: createdUser.tokenVersion,
     });
 
     const sessionPayload = verifyToken(token);

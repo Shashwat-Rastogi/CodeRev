@@ -9,9 +9,8 @@ export interface CompanyProblemItem {
   slug: string;
   title: string;
   difficulty: 'EASY' | 'MEDIUM' | 'HARD';
-  frequencyTag: 'High' | 'Medium' | 'Low';
-  frequencyScore: number; // 1-100
-  acceptanceRate: number;
+  /** Null until somebody has submitted a solution. */
+  acceptanceRate: number | null;
   topicTags: string[];
 }
 
@@ -24,7 +23,7 @@ export async function GET(
     const slugName = slug.toLowerCase();
     const companyName = slugName.charAt(0).toUpperCase() + slugName.slice(1);
 
-    const data = await getTtlCached(`public:company:${slugName}:v2`, 30_000, async () => {
+    const data = await getTtlCached(`public:company:${slugName}:v3`, 30_000, async () => {
       // Find matching company in DB
       const dbCompany = await prisma.company.findFirst({
         where: {
@@ -45,9 +44,7 @@ export async function GET(
                 },
               },
             },
-            orderBy: {
-              frequency: 'desc',
-            },
+            orderBy: { problem: { title: 'asc' } },
           },
         },
       });
@@ -70,15 +67,12 @@ export async function GET(
       });
 
       const sourceProblems = dbCompany && dbCompany.companyProblems.length > 0
-        ? dbCompany.companyProblems.map((companyProblem) => ({
-            problem: companyProblem.problem,
-            frequency: companyProblem.frequency,
-          }))
-        : taggedProblems.map((problem) => ({ problem, frequency: 1 }));
+        ? dbCompany.companyProblems.map((companyProblem) => companyProblem.problem)
+        : taggedProblems;
 
       if (sourceProblems.length === 0) return null;
 
-      const problemIds = sourceProblems.map(({ problem }) => problem.id);
+      const problemIds = sourceProblems.map((problem) => problem.id);
       const submissionGroups = await prisma.submission.groupBy({
         by: ['problemId', 'status'],
         where: { problemId: { in: problemIds } },
@@ -92,7 +86,7 @@ export async function GET(
         submissionStats.set(group.problemId, stats);
       }
 
-      const problemList: CompanyProblemItem[] = sourceProblems.map(({ problem, frequency }) => {
+      const problemList: CompanyProblemItem[] = sourceProblems.map((problem) => {
         let tags: string[] = [];
         try {
           const parsed = JSON.parse(problem.topicTags || '[]');
@@ -100,16 +94,13 @@ export async function GET(
         } catch {
           tags = [];
         }
-        const frequencyScore = Math.max(1, Math.min(100, frequency || 1));
         const stats = submissionStats.get(problem.id) || { total: 0, accepted: 0 };
         return {
           id: problem.id,
           slug: problem.slug,
           title: problem.title,
           difficulty: problem.difficulty as 'EASY' | 'MEDIUM' | 'HARD',
-          frequencyTag: frequencyScore >= 80 ? 'High' : frequencyScore >= 60 ? 'Medium' : 'Low',
-          frequencyScore,
-          acceptanceRate: stats.total > 0 ? Math.round((stats.accepted / stats.total) * 1000) / 10 : 0,
+          acceptanceRate: stats.total > 0 ? Math.round((stats.accepted / stats.total) * 1000) / 10 : null,
           topicTags: tags,
         };
       });

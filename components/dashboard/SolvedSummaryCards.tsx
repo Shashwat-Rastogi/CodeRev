@@ -22,14 +22,9 @@ interface SolvedSummaryProps {
     totalHard: number;
   };
   accuracy: number;
-  avgTime: {
-    easy: string;
-    medium: string;
-    hard: string;
-  };
 }
 
-export function SolvedSummaryCards({ user, solved, accuracy, avgTime }: SolvedSummaryProps) {
+export function SolvedSummaryCards({ user, solved, accuracy }: SolvedSummaryProps) {
   const totalSystemProblems = solved.totalEasy + solved.totalMedium + solved.totalHard;
 
   return (
@@ -135,7 +130,7 @@ export function SolvedSummaryCards({ user, solved, accuracy, avgTime }: SolvedSu
       <div className="theme-card p-6 relative overflow-hidden">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold theme-muted uppercase tracking-wider">
-            Accuracy & Speed
+            Accuracy
           </span>
           <Clock className="w-5 h-5 theme-accent-text" />
         </div>
@@ -148,8 +143,7 @@ export function SolvedSummaryCards({ user, solved, accuracy, avgTime }: SolvedSu
         </div>
 
         <div className="mt-3 pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
-          <span>Avg Solve Time:</span>
-          <span className="font-semibold text-slate-200">{avgTime.medium} (Med)</span>
+          <span>Accepted submissions out of all judged submissions</span>
         </div>
       </div>
     </div>

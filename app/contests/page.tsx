@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { Trophy, Users, ArrowRight, Zap, Plus, KeyRound, Bot, Star, AlertCircle, RefreshCw } from 'lucide-react';
+import { CalendarClock, Trophy, Users, ArrowRight, Zap, Plus, KeyRound, Bot, Star, AlertCircle, RefreshCw } from 'lucide-react';
 import { ContestScoreboardSkeleton } from '@/components/ui/Skeletons';
 import { CreateRoomModal } from '@/components/contests/CreateRoomModal';
 import { JoinRoomModal } from '@/components/contests/JoinRoomModal';
@@ -54,6 +54,9 @@ export default function ContestsPage() {
   }, []);
 
   const activeContests = contests.filter((c) => c.status === 'ACTIVE');
+  const upcomingContests = contests
+    .filter((c) => c.status === 'UPCOMING')
+    .sort((a, b) => a.startTime.localeCompare(b.startTime));
   const endedContests = contests.filter((c) => c.status === 'ENDED');
 
   return (
@@ -80,7 +83,7 @@ export default function ContestsPage() {
             </h1>
           </div>
           <p className="text-xs sm:text-sm theme-muted mt-1">
-            Start a rated battle when you are ready, invite friends, and get judged on the work you submit.
+            Join the rated weekly contest, start a battle when you are ready, invite friends, and get judged on the work you submit.
           </p>
         </div>
       </div>
@@ -90,13 +93,13 @@ export default function ContestsPage() {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
           <div className="space-y-2 max-w-2xl">
             <div className="inline-flex items-center gap-2 text-xs font-mono theme-accent-text uppercase tracking-wider">
-              <Bot className="w-3.5 h-3.5" /> On-demand rated arena
+              <Bot className="w-3.5 h-3.5" /> On-demand arena
             </div>
             <h2 className="text-xl sm:text-2xl font-black theme-text">
-              Start a battle. Get a rating.
+              Start a battle any time.
             </h2>
             <p className="text-xs sm:text-sm theme-muted">
-              The AI judge scores correctness, completion speed, and problem difficulty after every run. Use a bot duel for a solo rating attempt or create a private room for up to 10 players.
+              Points depend on problem difficulty and how fast you solve it. Race the practice bot on your own or create a private room for up to 10 players. Only weekly contests change your rating.
             </p>
           </div>
 
@@ -105,7 +108,7 @@ export default function ContestsPage() {
               onClick={() => setIsOnDemandModalOpen(true)}
               className="px-5 py-2.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#08080a] font-bold text-xs sm:text-sm shadow-lg shadow-amber-400/20 transition-all flex items-center justify-center gap-2"
             >
-              <span className="inline-flex items-center gap-1.5"><Zap className="w-3.5 h-3.5" aria-hidden="true" /> Start rated battle</span>
+              <span className="inline-flex items-center gap-1.5"><Zap className="w-3.5 h-3.5" aria-hidden="true" /> Start a battle</span>
             </button>
             <button
               onClick={() => setIsCreateModalOpen(true)}
@@ -148,14 +151,14 @@ export default function ContestsPage() {
             <span>Retry</span>
           </button>
         </div>
-      ) : activeContests.length === 0 && endedContests.length === 0 ? (
+      ) : contests.length === 0 ? (
         <div className="rounded-xl border border-white/10 bg-[#0f0f12] p-8 text-center space-y-3 shadow-xl">
           <div className="inline-flex items-center justify-center p-3 rounded-lg bg-amber-400/10 border border-amber-400/20 text-amber-400">
             <Trophy className="w-6 h-6" aria-hidden="true" />
           </div>
           <h2 className="text-base font-bold text-white">No Contests Scheduled Yet</h2>
           <p className="text-xs text-slate-400 max-w-md mx-auto">
-            Start a rated battle or create a private room above to compete right away.
+            Start a battle or create a private room above to compete right away.
           </p>
         </div>
       ) : (
@@ -214,6 +217,41 @@ export default function ContestsPage() {
                       </Link>
                     </div>
                   </motion.div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {upcomingContests.length > 0 && (
+            <section className="space-y-4">
+              <h2 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                <CalendarClock className="w-4 h-4 text-amber-400" /> Upcoming contests
+              </h2>
+              <div className="grid grid-cols-1 gap-4">
+                {upcomingContests.map((contest) => (
+                  <div
+                    key={contest.id}
+                    className="rounded-xl bg-[#0f0f12] border border-white/10 shadow-xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                  >
+                    <div className="space-y-1.5 min-w-0">
+                      <h3 className="text-lg font-bold text-white break-words">{contest.title}</h3>
+                      <p className="text-xs text-slate-400 max-w-2xl">{contest.description}</p>
+                      <div className="flex flex-wrap items-center gap-4 text-xs text-slate-400 pt-2">
+                        <span>Starts {new Date(contest.startTime).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</span>
+                        <span className="flex items-center gap-1.5">
+                          <Users className="w-3.5 h-3.5 text-amber-400" />
+                          {contest.participantCount} registered
+                        </span>
+                      </div>
+                    </div>
+                    <Link
+                      href={`/contests/${contest.id}`}
+                      className="w-full sm:w-auto justify-center px-5 py-2.5 rounded-lg bg-[#111115] hover:bg-[#18181d] text-slate-200 border border-white/10 font-bold text-xs sm:text-sm transition-all flex items-center gap-2 shrink-0"
+                    >
+                      <span>{contest.isRegistered ? 'View Contest' : 'Register'}</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </Link>
+                  </div>
                 ))}
               </div>
             </section>

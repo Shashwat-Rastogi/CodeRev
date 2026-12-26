@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
 import { requireAdmin } from '@/lib/auth';
 import { standardizeCodeTemplates, standardizeCppStarterCode } from '@/lib/cppTemplate';
+import { invalidRequestResponse, readJsonObject } from '@/lib/request';
 
 export interface TestCaseInput {
   input: string;
@@ -63,7 +64,7 @@ export async function PUT(
     if (authError) return authError;
 
     const { id } = await params;
-    const body = await request.json();
+    const body = await readJsonObject(request);
 
     const existingProblem = await prisma.problem.findUnique({ where: { id } });
     if (!existingProblem) {
@@ -174,59 +175,62 @@ export async function PUT(
       }
     }
 
-    // Update base problem
-    await prisma.problem.update({
-      where: { id },
-      data: updateData,
-    });
-
-    // Handle test cases update if provided
-    if (sampleTestCases !== undefined || hiddenTestCases !== undefined) {
-      await prisma.testCase.deleteMany({ where: { problemId: id } });
-
-      const allTestCases = [
-        ...(sampleTestCases || []).map((tc: TestCaseInput) => ({
-          problemId: id,
-          input: tc.input || '',
-          expectedOutput: tc.expectedOutput || '',
-          isSample: true,
-          explanation: tc.explanation || null,
-        })),
-        ...(hiddenTestCases || []).map((tc: TestCaseInput) => ({
-          problemId: id,
-          input: tc.input || '',
-          expectedOutput: tc.expectedOutput || '',
-          isSample: false,
-          explanation: tc.explanation || null,
-        })),
-      ];
-
-      if (allTestCases.length > 0) {
-        await prisma.testCase.createMany({
-          data: allTestCases,
-        });
-      }
-    }
-
-    // Handle code templates update if provided
-    if (codeTemplates !== undefined) {
-      await prisma.codeTemplate.deleteMany({ where: { problemId: id } });
-
-      const templatesData = (codeTemplates || []).map((t: CodeTemplateInput) => {
-        const lang = t.language.toLowerCase();
-        return {
-          problemId: id,
-          language: lang,
-          code: lang === 'cpp' ? standardizeCppStarterCode(t.code) : t.code,
-        };
+    // All or nothing, so a failed save cannot leave a problem without its tests.
+    await prisma.$transaction(async (tx) => {
+      // Update base problem
+      await tx.problem.update({
+        where: { id },
+        data: updateData,
       });
 
-      if (templatesData.length > 0) {
-        await prisma.codeTemplate.createMany({
-          data: templatesData,
-        });
+      // Handle test cases update if provided
+      if (sampleTestCases !== undefined || hiddenTestCases !== undefined) {
+        await tx.testCase.deleteMany({ where: { problemId: id } });
+
+        const allTestCases = [
+          ...(sampleTestCases || []).map((tc: TestCaseInput) => ({
+            problemId: id,
+            input: tc.input || '',
+            expectedOutput: tc.expectedOutput || '',
+            isSample: true,
+            explanation: tc.explanation || null,
+          })),
+          ...(hiddenTestCases || []).map((tc: TestCaseInput) => ({
+            problemId: id,
+            input: tc.input || '',
+            expectedOutput: tc.expectedOutput || '',
+            isSample: false,
+            explanation: tc.explanation || null,
+          })),
+        ];
+
+        if (allTestCases.length > 0) {
+          await tx.testCase.createMany({
+            data: allTestCases,
+          });
+        }
       }
-    }
+
+      // Handle code templates update if provided
+      if (codeTemplates !== undefined) {
+        await tx.codeTemplate.deleteMany({ where: { problemId: id } });
+
+        const templatesData = (codeTemplates || []).map((t: CodeTemplateInput) => {
+          const lang = t.language.toLowerCase();
+          return {
+            problemId: id,
+            language: lang,
+            code: lang === 'cpp' ? standardizeCppStarterCode(t.code) : t.code,
+          };
+        });
+
+        if (templatesData.length > 0) {
+          await tx.codeTemplate.createMany({
+            data: templatesData,
+          });
+        }
+      }
+    });
 
     const updatedProblem = await prisma.problem.findUnique({
       where: { id },
@@ -242,6 +246,8 @@ export async function PUT(
       companyTags: safeParseJsonArray(updatedProblem?.companyTags || '[]'),
     });
   } catch (error: unknown) {
+    const invalid = invalidRequestResponse(error);
+    if (invalid) return invalid;
     console.error('Error updating problem:', error);
     return NextResponse.json(
       { error: 'Failed to update problem' },

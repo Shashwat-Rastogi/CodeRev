@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { activeStreak, UNJUDGED_STATUSES } from '@/lib/progress';
 import { getRatingTier } from '@/lib/rating';
 import { callFreeModelJSON } from '@/lib/freemodel';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
+import { avatarFor } from '@/lib/avatar';
 
 export const dynamic = 'force-dynamic';
 
@@ -58,6 +60,7 @@ async function loadProfile(id: string) {
     where: { id },
     select: { id: true, name: true, createdAt: true },
   });
+  if (!user) return null;
 
   const [progress, submissions, totalSubmissionCount, acceptedSubmissionCount, accepted] = await prisma.$transaction([
     prisma.userProgress.findUnique({ where: { userId: id }, select: { streak: true, lastActiveDate: true } }),
@@ -67,7 +70,7 @@ async function loadProfile(id: string) {
       orderBy: { createdAt: 'desc' },
       take: 200,
     }),
-    prisma.submission.count({ where: { userId: id } }),
+    prisma.submission.count({ where: { userId: id, status: { notIn: UNJUDGED_STATUSES } } }),
     prisma.submission.count({ where: { userId: id, status: 'Accepted' } }),
     prisma.submission.findMany({
       where: { userId: id, status: 'Accepted' },
@@ -83,21 +86,6 @@ async function loadProfile(id: string) {
     take: 20,
   });
 
-  const hasPublicActivity =
-    Boolean(user) ||
-    id === 'guest' ||
-    Boolean(progress) ||
-    totalSubmissionCount > 0 ||
-    ratingHistory.length > 0;
-
-  if (!hasPublicActivity) return null;
-
-  const displayUser = user || {
-    id,
-    name: id === 'guest' ? 'Guest Coder' : `Coder (${id.slice(0, 6)})`,
-    createdAt: new Date(0),
-  };
-
   const accuracy = totalSubmissionCount ? Math.round((acceptedSubmissionCount / totalSubmissionCount) * 1000) / 10 : 0;
   const solved = { easy: 0, medium: 0, hard: 0, total: accepted.length };
   accepted.forEach(({ problem }) => {
@@ -109,17 +97,17 @@ async function loadProfile(id: string) {
   const rating = ratingHistory[0]?.rating || 0;
 
   return {
-    id: displayUser.id,
-    name: displayUser.name,
-    avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(displayUser.name)}`,
-    joinedAt: (user?.createdAt || progress?.lastActiveDate || new Date()).toISOString().split('T')[0],
+    id: user.id,
+    name: user.name,
+    avatar: avatarFor(user.name),
+    joinedAt: user.createdAt.toISOString().split('T')[0],
     rating,
     ratingTier: getRatingTier(rating),
     solved,
     accuracy,
-    streak: progress?.streak || 0,
+    streak: activeStreak(progress),
     lastActiveDate: progress?.lastActiveDate?.toISOString() || null,
-    consistency: Math.min(100, Math.round((progress?.streak || 0) * 10 + Math.min(accepted.length, 40))),
+    consistency: Math.min(100, Math.round(activeStreak(progress) * 10 + Math.min(accepted.length, 40))),
     ratingHistory,
     recentSubmissions: submissions.slice(0, 10).map((item) => ({
       status: item.status,

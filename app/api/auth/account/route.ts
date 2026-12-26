@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { requireUser } from '@/lib/auth';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import { logger } from '@/lib/logger';
+import { BOT_USER_ID } from '@/lib/battle';
 
 export const dynamic = 'force-dynamic';
 
@@ -83,7 +84,7 @@ export async function DELETE(req: NextRequest) {
         const isHost = hostParticipant?.userId === user.id;
         const remaining = sortedParticipants.filter((p) => p.userId !== user.id);
 
-        if (remaining.length === 0) {
+        if (remaining.every((participant) => participant.userId === BOT_USER_ID)) {
           await tx.customRoom.delete({ where: { id: room.id } });
         } else if (isHost) {
           await tx.customRoom.update({
@@ -100,6 +101,7 @@ export async function DELETE(req: NextRequest) {
       await tx.roomParticipant.deleteMany({ where: { userId: user.id } });
       await tx.emailVerification.deleteMany({ where: { email: { in: emailCandidates } } });
       await tx.userProgress.deleteMany({ where: { userId: user.id } });
+      await tx.mockInterviewSession.deleteMany({ where: { userId: user.id } });
       await tx.revisionCard.deleteMany({ where: { userId: user.id } });
       await tx.contestParticipant.deleteMany({ where: { userId: user.id } });
       await tx.userRating.deleteMany({ where: { userId: user.id } });
