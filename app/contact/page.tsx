@@ -44,7 +44,7 @@ export default function ContactPage() {
           </p>
           <div className="flex flex-col sm:flex-row gap-3 pt-1">
             <a
-              href="https://github.com/sparsh101sparsh/CodeRev/issues"
+              href="https://github.com/Shashwat-Rastogi/CodeRev/issues"
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#08080a] text-sm font-semibold transition"
