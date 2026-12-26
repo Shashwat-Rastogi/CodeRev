@@ -6,6 +6,7 @@ const scriptEval = process.env.NODE_ENV === 'production' ? '' : " 'unsafe-eval'"
 
 const nextConfig = {
   reactStrictMode: true,
+  poweredByHeader: false,
   allowedDevOrigins: ['127.0.0.1'],
   env: { NEXT_PUBLIC_MONACO_PATH: `${monacoPath}/vs` },
   async headers() {
