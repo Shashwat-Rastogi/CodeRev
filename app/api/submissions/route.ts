@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
 import { executeCode, isSupportedLanguage } from '@/lib/piston';
-import { ExecutionVerdict, TestCaseResult } from '@/lib/types';
+import { ExecutionVerdict, isInfrastructureFailureVerdict, TestCaseResult } from '@/lib/types';
 import { requireUser } from '@/lib/auth';
 import { advanceRevisionOnAccepted, learnFromFailedAttempt, MistakeCategory } from '@/lib/revisionLearning';
 import { outputsEquivalent } from '@/lib/output';
@@ -84,6 +84,23 @@ export async function POST(request: NextRequest) {
 
     for (const tc of testCases) {
       const execResult = await executeCode(language, code, tc.input, problem.slug);
+      if (execResult.infrastructureError || isInfrastructureFailureVerdict(execResult.verdict)) {
+        logger.warn('submissions.judge_unavailable', {
+          userId: activeUserId,
+          problemId,
+          language,
+          errorCode: execResult.errorCode ?? 'PROVIDER_CONNECTION_ERROR',
+        });
+        return NextResponse.json(
+          {
+            error: execResult.stderr || 'Code execution service is temporarily unavailable. Please retry.',
+            verdict: 'Judge Unavailable',
+            errorCode: execResult.errorCode ?? 'PROVIDER_CONNECTION_ERROR',
+            retryable: true,
+          },
+          { status: 503 },
+        );
+      }
       totalTime += execResult.executionTime;
       maxMemory = Math.max(maxMemory, execResult.memory);
 

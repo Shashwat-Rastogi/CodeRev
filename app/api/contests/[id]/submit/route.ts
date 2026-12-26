@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { requireUser } from '@/lib/auth';
 import { executeCode, isSupportedLanguage } from '@/lib/piston';
-import { ExecutionVerdict } from '@/lib/types';
+import { ExecutionVerdict, isInfrastructureFailureVerdict } from '@/lib/types';
 import { normalizeOutput } from '@/lib/output';
 import { syncAcceptedProgress } from '@/lib/progress';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
@@ -104,6 +104,23 @@ export async function POST(
 
     for (const testCase of testCases) {
       const result = await executeCode(language, code, testCase.input, contestProblem.problem.slug);
+      if (result.infrastructureError || isInfrastructureFailureVerdict(result.verdict)) {
+        logger.warn('contest_submit.judge_unavailable', {
+          contestId,
+          userId: session.userId,
+          problemId,
+          errorCode: result.errorCode ?? 'PROVIDER_CONNECTION_ERROR',
+        });
+        return NextResponse.json(
+          {
+            error: result.stderr || 'Code execution service is temporarily unavailable. Please retry.',
+            verdict: 'Judge Unavailable',
+            errorCode: result.errorCode ?? 'PROVIDER_CONNECTION_ERROR',
+            retryable: true,
+          },
+          { status: 503 },
+        );
+      }
       totalTime += result.executionTime;
       maxMemory = Math.max(maxMemory, result.memory);
 

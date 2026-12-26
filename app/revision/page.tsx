@@ -21,7 +21,7 @@ import { useToast } from '@/components/ui/Toast';
 import { DifficultyBadge } from '@/components/ui/DifficultyBadge';
 import { ProblemMarkdown } from '@/components/ui/ProblemMarkdown';
 import type { RevisionCardDTO, RevisionDeckResponse, RevisionDeckStats } from '@/lib/types';
-import { nextRevisionInterval } from '@/lib/revisionSchedule';
+import { computeSm2Update } from '@/lib/revisionSchedule';
 
 const EMPTY_STATS: RevisionDeckStats = {
   totalCards: 0,
@@ -543,7 +543,7 @@ export default function RevisionPage() {
                   Good
                 </span>
                 <span className="text-[10px] text-amber-500 font-normal">
-                  Review in {nextRevisionInterval(currentCard.interval, 'GOOD')} Days
+                  Review in {computeSm2Update({ interval: currentCard.interval, easeFactor: currentCard.easeFactor ?? 2.5, repetitions: currentCard.repetitions, quality: 'GOOD' }).nextInterval} Days
                 </span>
               </button>
               <button
@@ -556,7 +556,7 @@ export default function RevisionPage() {
                   Easy
                 </span>
                 <span className="text-[10px] text-slate-400 font-normal">
-                  Review in {nextRevisionInterval(currentCard.interval, 'EASY')} Days
+                  Review in {computeSm2Update({ interval: currentCard.interval, easeFactor: currentCard.easeFactor ?? 2.5, repetitions: currentCard.repetitions, quality: 'EASY' }).nextInterval} Days
                 </span>
               </button>
             </div>

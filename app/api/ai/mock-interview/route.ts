@@ -6,18 +6,76 @@ import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import { formatInterviewProfile, getInterviewProfile } from '@/lib/interviewProfiles';
 import { getSessionFromRequest } from '@/lib/auth';
 import { dailyQuotaResponse } from '@/lib/quota';
+import { prisma } from '@/lib/prisma';
+import { EvaluationReport, isValidEvaluationReport } from '@/lib/mockInterview';
 
+export type { EvaluationReport };
 export const dynamic = 'force-dynamic';
 
-export interface EvaluationReport {
-  score: number;
-  technicalCommunication: string;
-  problemSolvingScore: number;
-  codeQualityScore: number;
-  summary: string;
-  keyStrengths: string[];
-  areasToImprove: string[];
-  verdict: 'Strong Hire' | 'Hire' | 'Lean Hire' | 'No Hire';
+export async function GET(request: NextRequest) {
+  try {
+    const session = getSessionFromRequest(request);
+    if (!session?.userId) {
+      return NextResponse.json({ error: 'Sign in to view mock interview sessions.' }, { status: 401 });
+    }
+
+    const { searchParams } = new URL(request.url);
+    const sessionId = searchParams.get('sessionId');
+    if (sessionId) {
+      const record = await prisma.mockInterviewSession.findUnique({ where: { id: sessionId } });
+      if (!record || record.userId !== session.userId) {
+        return NextResponse.json({ error: 'Interview session not found' }, { status: 404 });
+      }
+      return NextResponse.json({
+        session: {
+          ...record,
+          messages: JSON.parse(record.messagesJson || '[]'),
+          evaluation: record.evaluationJson ? JSON.parse(record.evaluationJson) : null,
+        },
+      });
+    }
+
+    const rawPage = Number(searchParams.get('page') || '1');
+    const rawLimit = Number(searchParams.get('limit') || '10');
+    const page = Number.isInteger(rawPage) && rawPage >= 1 ? rawPage : 1;
+    const limit = Number.isInteger(rawLimit) && rawLimit >= 1 && rawLimit <= 50 ? rawLimit : 10;
+
+    const [total, items] = await prisma.$transaction([
+      prisma.mockInterviewSession.count({ where: { userId: session.userId } }),
+      prisma.mockInterviewSession.findMany({
+        where: { userId: session.userId },
+        orderBy: { updatedAt: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+        select: {
+          id: true,
+          company: true,
+          topic: true,
+          difficulty: true,
+          problemId: true,
+          problemTitle: true,
+          status: true,
+          createdAt: true,
+          updatedAt: true,
+          completedAt: true,
+          evaluationJson: true,
+        },
+      }),
+    ]);
+
+    return NextResponse.json({
+      sessions: items.map((item) => ({
+        ...item,
+        evaluation: item.evaluationJson ? JSON.parse(item.evaluationJson) : null,
+      })),
+      total,
+      page,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+    });
+  } catch (error: unknown) {
+    console.error('Error in GET /api/ai/mock-interview:', error);
+    return NextResponse.json({ error: 'Failed to fetch mock interview sessions' }, { status: 500 });
+  }
 }
 
 export async function POST(request: NextRequest) {
@@ -27,8 +85,11 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const {
       action = 'start',
+      sessionId,
       company = 'Google',
       topic = 'Arrays & Hashing',
+      difficulty = 'MEDIUM',
+      language = 'cpp',
       problemId,
       problemSlug,
       problemTitle = 'DSA Problem',
@@ -93,7 +154,24 @@ ${knowledge.context}`;
         fallbackText: fallbackGreeting,
       });
 
+      const created = await prisma.mockInterviewSession.create({
+        data: {
+          userId: session.userId,
+          company,
+          topic,
+          difficulty: typeof difficulty === 'string' ? difficulty : 'MEDIUM',
+          problemId: knowledge.problemId || null,
+          problemTitle: knowledge.title,
+          language: typeof language === 'string' ? language : 'cpp',
+          code,
+          messagesJson: JSON.stringify([{ role: 'assistant', content: message }]),
+          status: 'IN_PROGRESS',
+        },
+      });
+
       return NextResponse.json({
+        sessionId: created.id,
+        status: created.status,
         message,
         isFallback,
         company,
@@ -105,6 +183,17 @@ ${knowledge.context}`;
     }
 
     if (action === 'message') {
+      let existingSession: { id: string; userId: string } | null = null;
+      if (typeof sessionId === 'string' && sessionId) {
+        existingSession = await prisma.mockInterviewSession.findUnique({
+          where: { id: sessionId },
+          select: { id: true, userId: true },
+        });
+        if (!existingSession || existingSession.userId !== session.userId) {
+          return NextResponse.json({ error: 'Interview session not found' }, { status: 404 });
+        }
+      }
+
       const formattedMessages: FreeModelMessage[] = [
         { role: 'system', content: interviewerSystemPrompt },
       ];
@@ -142,10 +231,43 @@ ${knowledge.context}`;
         fallbackText,
       });
 
-      return NextResponse.json({ message, isFallback });
+      if (existingSession) {
+        const updatedMessages = [...messages, { role: 'assistant', content: message }];
+        await prisma.mockInterviewSession.update({
+          where: { id: existingSession.id },
+          data: {
+            messagesJson: JSON.stringify(updatedMessages),
+            code,
+            language: typeof language === 'string' ? language : 'cpp',
+          },
+        });
+      }
+
+      return NextResponse.json({ message, isFallback, sessionId: existingSession?.id || null });
     }
 
     if (action === 'evaluate') {
+      let existingSession: { id: string; userId: string; status: string; evaluationJson: string | null } | null = null;
+      if (typeof sessionId === 'string' && sessionId) {
+        existingSession = await prisma.mockInterviewSession.findUnique({
+          where: { id: sessionId },
+          select: { id: true, userId: true, status: true, evaluationJson: true },
+        });
+        if (!existingSession || existingSession.userId !== session.userId) {
+          return NextResponse.json({ error: 'Interview session not found' }, { status: 404 });
+        }
+        if (existingSession.status === 'COMPLETED' && existingSession.evaluationJson) {
+          const persisted = JSON.parse(existingSession.evaluationJson) as EvaluationReport;
+          return NextResponse.json({
+            ...persisted,
+            isFallback: false,
+            sessionId: existingSession.id,
+            status: 'COMPLETED',
+            idempotent: true,
+          });
+        }
+      }
+
       const evalKnowledge = await getProblemKnowledge({ problemId, problemSlug, problemTitle });
       const evalSystemPrompt = `You are an Interview Evaluation Committee Chair at ${company}. Analyze the candidate's full interview transcript and code submission against the exact canonical problem below.
 Use this company-specific evaluation blueprint:
@@ -172,34 +294,57 @@ Output MUST be a single raw JSON object matching schema:
 
       const userInstruction = `Interview Transcript:\n${transcriptText}\n\nFinal Candidate Code:\n\`\`\`\n${code}\n\`\`\``;
 
-      const fallbackReport: EvaluationReport = {
-        score: 85,
-        technicalCommunication:
-          'Demonstrated clear thought process, explained time and space complexity tradeoffs effectively before jumping straight into code.',
-        problemSolvingScore: 88,
-        codeQualityScore: 82,
-        summary: `The candidate completed a structured interview on ${evalKnowledge.title}. The scorecard reflects the transcript, code, and canonical problem constraints.`,
-        keyStrengths: [
-          'Strong algorithmic intuition and quick recognition of optimal data structure',
-          'Clean variable naming and clear explanation of time complexity O(N)',
-          'Proactive in asking clarifying questions regarding constraints',
-        ],
-        areasToImprove: [
-          'Explicitly write down unit test cases before presenting final code',
-          'Double check edge case handling for zero and duplicate elements',
-        ],
-        verdict: 'Hire',
-      };
-
-      const { data: report, isFallback } = await callFreeModelJSONWithMeta<EvaluationReport>({
+      const { data: report, isFallback } = await callFreeModelJSONWithMeta<EvaluationReport | null>({
         model: MODELS.COMPLEX,
         systemInstruction: evalSystemPrompt,
         userInstruction,
         temperature: 0.3,
-        fallbackJson: fallbackReport,
+        fallbackJson: null,
       });
 
-      return NextResponse.json({ ...report, isFallback });
+      if (isFallback || !isValidEvaluationReport(report)) {
+        if (existingSession) {
+          await prisma.mockInterviewSession.update({
+            where: { id: existingSession.id },
+            data: {
+              messagesJson: JSON.stringify(messages),
+              code,
+              language: typeof language === 'string' ? language : 'cpp',
+              status: 'EVALUATION_UNAVAILABLE',
+            },
+          });
+        }
+        return NextResponse.json(
+          {
+            error: 'AI interview evaluation is temporarily unavailable. Your answers and code are saved — please retry.',
+            retryable: true,
+            status: 'EVALUATION_UNAVAILABLE',
+            sessionId: existingSession?.id || null,
+          },
+          { status: 503 },
+        );
+      }
+
+      if (existingSession) {
+        await prisma.mockInterviewSession.update({
+          where: { id: existingSession.id },
+          data: {
+            messagesJson: JSON.stringify(messages),
+            code,
+            language: typeof language === 'string' ? language : 'cpp',
+            status: 'COMPLETED',
+            evaluationJson: JSON.stringify(report),
+            completedAt: new Date(),
+          },
+        });
+      }
+
+      return NextResponse.json({
+        ...report,
+        isFallback: false,
+        sessionId: existingSession?.id || null,
+        status: 'COMPLETED',
+      });
     }
 
     return NextResponse.json({ error: 'Invalid action parameter' }, { status: 400 });

@@ -4,6 +4,9 @@ export const metadata: Metadata = {
   title: 'Company Prep',
   description:
     'Practice company-specific coding interview questions and system design challenges tagged by frequency and difficulty.',
+  alternates: {
+    canonical: '/company',
+  },
 };
 
 export default function CompanyLayout({ children }: { children: React.ReactNode }) {

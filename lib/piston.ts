@@ -1,4 +1,4 @@
-import { PistonResult, ExecutionVerdict } from './types';
+import { ExecutionErrorCode, ExecutionVerdict, PistonResult } from './types';
 import { callFreeModelJSON, hasFreeModelProvider } from './freemodel';
 
 // Judge0 Language ID Mapping (ce.judge0.com)
@@ -100,6 +100,29 @@ function truncateOutput(value: string): string {
   return `${value.slice(0, MAX_OUTPUT_CHARS)}\n...[output truncated]`;
 }
 
+class ExecutionProviderError extends Error {
+  constructor(
+    public readonly errorCode: ExecutionErrorCode,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'ExecutionProviderError';
+  }
+}
+
+function classifyProviderError(error: unknown): ExecutionErrorCode {
+  if (error instanceof ExecutionProviderError) return error.errorCode;
+  if (error instanceof Error) {
+    if (error.name === 'TimeoutError' || error.name === 'AbortError' || /timeout|aborted/i.test(error.message)) {
+      return 'PROVIDER_TIMEOUT';
+    }
+    if (error instanceof SyntaxError || /json/i.test(error.message)) {
+      return 'INVALID_PROVIDER_RESPONSE';
+    }
+  }
+  return 'PROVIDER_CONNECTION_ERROR';
+}
+
 export async function executeCode(
   language: string,
   code: string,
@@ -130,12 +153,14 @@ export async function executeCode(
     () => executeWithPiston(pistonEndpoint, normLang, finalCode, stdin, cpuTimeLimit, memoryLimitKb),
   ];
 
+  let lastErrorCode: ExecutionErrorCode = 'PROVIDER_CONNECTION_ERROR';
   for (const [index, provider] of providers.entries()) {
     try {
       return await provider();
     } catch (error: unknown) {
+      lastErrorCode = classifyProviderError(error);
       const message = error instanceof Error ? error.message : String(error);
-      console.warn(`[Code Execution] provider ${index + 1}/${providers.length} unavailable: ${message}`);
+      console.warn(`[Code Execution] provider ${index + 1}/${providers.length} unavailable (${lastErrorCode}): ${message}`);
     }
   }
 
@@ -147,7 +172,7 @@ export async function executeCode(
     }
   }
 
-  return unavailableResult();
+  return unavailableResult(lastErrorCode);
 }
 
 function buildJudge0Headers(endpoint: string): Record<string, string> {
@@ -203,8 +228,16 @@ async function executeWithJudge0(
     }),
   });
 
-  if (!response.ok) throw new Error(`Judge0 HTTP ${response.status}`);
-  return parseJudge0Response((await response.json()) as Judge0Response);
+  if (!response.ok) {
+    throw new ExecutionProviderError('PROVIDER_HTTP_ERROR', `Judge0 HTTP ${response.status}`);
+  }
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new ExecutionProviderError('INVALID_PROVIDER_RESPONSE', 'Judge0 returned invalid JSON');
+  }
+  return parseJudge0Response(payload as Judge0Response);
 }
 
 async function executeWithPiston(
@@ -232,8 +265,16 @@ async function executeWithPiston(
     }),
   });
 
-  if (!response.ok) throw new Error(`Piston HTTP ${response.status}`);
-  return parsePistonResponse((await response.json()) as PistonResponse);
+  if (!response.ok) {
+    throw new ExecutionProviderError('PROVIDER_HTTP_ERROR', `Piston HTTP ${response.status}`);
+  }
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new ExecutionProviderError('INVALID_PROVIDER_RESPONSE', 'Piston returned invalid JSON');
+  }
+  return parsePistonResponse(payload as PistonResponse);
 }
 
 async function evaluateWithFallbackModel(language: string, sourceCode: string, stdin: string): Promise<PistonResult> {
@@ -271,6 +312,9 @@ async function evaluateWithFallbackModel(language: string, sourceCode: string, s
 }
 
 function parsePistonResponse(data: PistonResponse): PistonResult {
+  if (!data || typeof data !== 'object' || (!data.run && !data.compile)) {
+    throw new ExecutionProviderError('INVALID_PROVIDER_RESPONSE', 'Piston response missing run/compile payload');
+  }
   const compile = data.compile;
   const run = data.run || {};
   const stdout = truncateOutput(String(run.stdout || run.output || '').trim());
@@ -295,14 +339,16 @@ function isExecutionVerdict(value: unknown): value is ExecutionVerdict {
   return value === 'Accepted' || value === 'Wrong Answer' || value === 'Compilation Error' || value === 'Runtime Error' || value === 'TLE';
 }
 
-function unavailableResult(): PistonResult {
+function unavailableResult(errorCode: ExecutionErrorCode = 'PROVIDER_CONNECTION_ERROR'): PistonResult {
   return {
     status: 'error',
     stdout: '',
-    stderr: 'Code execution service is temporarily busy. Please try again in a moment.',
+    stderr: 'Code execution service is temporarily unavailable. Please try again in a moment.',
     executionTime: 0,
     memory: 0,
-    verdict: 'Runtime Error',
+    verdict: 'Judge Unavailable',
+    infrastructureError: true,
+    errorCode,
   };
 }
 
@@ -694,7 +740,13 @@ if (typeof Solution !== 'undefined' || typeof solve !== 'undefined' || typeof ma
 `;
 
 function parseJudge0Response(data: Judge0Response): PistonResult {
-  const statusId = data.status?.id || 3;
+  if (!data || typeof data !== 'object' || typeof data.status?.id !== 'number') {
+    throw new ExecutionProviderError('INVALID_PROVIDER_RESPONSE', 'Judge0 response missing numeric status.id');
+  }
+  const statusId = data.status.id;
+  if (statusId < 3 || statusId > 12) {
+    throw new ExecutionProviderError('INVALID_PROVIDER_RESPONSE', `Judge0 infrastructure/non-terminal status ${statusId}`);
+  }
   const stdout = truncateOutput((data.stdout || '').trim());
   const stderr = truncateOutput((data.stderr || data.compile_output || data.message || '').trim());
   const executionTime = data.time ? parseFloat(String(data.time)) : 0.01;

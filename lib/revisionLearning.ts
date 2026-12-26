@@ -1,4 +1,4 @@
-import { ExecutionVerdict } from '@/lib/types';
+import { ExecutionVerdict, isInfrastructureFailureVerdict } from '@/lib/types';
 import { PrismaClient } from '@prisma/client';
 import { analyzeSubmissionDiagnosis, EvidenceDiagnosis } from '@/lib/intelligence';
 
@@ -218,7 +218,7 @@ export async function learnFromFailedAttempt({
   totalCount?: number;
   code?: string;
 }): Promise<RevisionDeckLearningResult | null> {
-  if (verdict === 'Accepted' || !failedTestCase) return null;
+  if (verdict === 'Accepted' || isInfrastructureFailureVerdict(verdict) || !failedTestCase) return null;
 
   const revision = buildRevisionLearning(verdict, problem.topicTags, failedTestCase, passedCount);
   let parsedTopics: string[] = [];

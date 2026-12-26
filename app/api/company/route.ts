@@ -10,17 +10,17 @@ export interface CompanySummary {
   slug: string;
   logo: string;
   description: string;
-  problemCount: number;
+  problemCount: number | null;
+  countUnavailable?: boolean;
 }
 
-const TARGET_COMPANIES = [
+const TARGET_COMPANIES: Omit<CompanySummary, 'problemCount' | 'countUnavailable'>[] = [
   {
     id: 'google',
     name: 'Google',
     slug: 'google',
     logo: '/companies/google.svg',
     description: 'Search, Cloud, Android & Tech Innovations',
-    problemCount: 45,
   },
   {
     id: 'amazon',
@@ -28,7 +28,6 @@ const TARGET_COMPANIES = [
     slug: 'amazon',
     logo: '/companies/amazon.svg',
     description: 'E-Commerce, AWS Cloud Infrastructure & Logistics',
-    problemCount: 52,
   },
   {
     id: 'microsoft',
@@ -36,7 +35,6 @@ const TARGET_COMPANIES = [
     slug: 'microsoft',
     logo: '/companies/microsoft.svg',
     description: 'Windows OS, Azure Cloud, Developer Tools',
-    problemCount: 38,
   },
   {
     id: 'meta',
@@ -44,7 +42,6 @@ const TARGET_COMPANIES = [
     slug: 'meta',
     logo: '/companies/meta.svg',
     description: 'Social Platforms, AR/VR, Distributed Infrastructure',
-    problemCount: 41,
   },
   {
     id: 'apple',
@@ -52,7 +49,6 @@ const TARGET_COMPANIES = [
     slug: 'apple',
     logo: '/companies/apple.svg',
     description: 'Consumer Hardware, iOS Ecosystem, Metal & Services',
-    problemCount: 29,
   },
   {
     id: 'netflix',
@@ -60,7 +56,6 @@ const TARGET_COMPANIES = [
     slug: 'netflix',
     logo: '/companies/netflix.svg',
     description: 'Streaming Media, Recommendation Engines & Edge Services',
-    problemCount: 24,
   },
   {
     id: 'uber',
@@ -68,7 +63,6 @@ const TARGET_COMPANIES = [
     slug: 'uber',
     logo: '/companies/uber.svg',
     description: 'Global Ridesharing, Geospatial Indexing & Logistics',
-    problemCount: 31,
   },
   {
     id: 'flipkart',
@@ -76,7 +70,6 @@ const TARGET_COMPANIES = [
     slug: 'flipkart',
     logo: '/companies/flipkart.svg',
     description: 'E-Commerce, Supply Chain Management & High-QPS Microservices',
-    problemCount: 22,
   },
 ];
 
@@ -96,7 +89,7 @@ export async function GET(req: NextRequest) {
           const dbMap = new Map(dbCompanies.map((c) => [c.name.toLowerCase(), c]));
           return TARGET_COMPANIES.map((seed): CompanySummary => {
             const dbComp = dbMap.get(seed.name.toLowerCase());
-            const count = dbComp?._count.companyProblems || dbComp?.problemCount || seed.problemCount;
+            const count = typeof dbComp?._count.companyProblems === 'number' ? dbComp._count.companyProblems : null;
             return {
               id: dbComp?.id || seed.id,
               name: seed.name,
@@ -104,19 +97,33 @@ export async function GET(req: NextRequest) {
               logo: seed.logo,
               description: dbComp?.description || seed.description,
               problemCount: count,
+              countUnavailable: count === null,
             };
           });
         }
       } catch (err) {
-        console.warn('Database company query failed, using static company targets:', err);
+        console.warn('Database company query failed, returning unavailable counts:', err);
       }
 
-      return TARGET_COMPANIES;
+      return TARGET_COMPANIES.map((seed): CompanySummary => ({
+        ...seed,
+        problemCount: null,
+        countUnavailable: true,
+      }));
     });
 
     return NextResponse.json({ companies });
   } catch (error: unknown) {
     console.error('Error in /api/company:', error);
-    return NextResponse.json({ companies: TARGET_COMPANIES });
+    return NextResponse.json(
+      {
+        companies: TARGET_COMPANIES.map((seed): CompanySummary => ({
+          ...seed,
+          problemCount: null,
+          countUnavailable: true,
+        })),
+      },
+      { status: 503 },
+    );
   }
 }

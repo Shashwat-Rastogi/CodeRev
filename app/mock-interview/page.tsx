@@ -46,6 +46,10 @@ export default function MockInterviewPage() {
   const [selectedTopic, setSelectedTopic] = useState<string>('Arrays & Hashing');
   const [problemTitle, setProblemTitle] = useState<string>('DSA Coding Interview');
   const [problemId, setProblemId] = useState<string>('');
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [sessionStatus, setSessionStatus] = useState<
+    'NOT_STARTED' | 'IN_PROGRESS' | 'EVALUATION_PENDING' | 'COMPLETED' | 'EVALUATION_UNAVAILABLE'
+  >('NOT_STARTED');
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputMessage, setInputMessage] = useState<string>('');
@@ -69,6 +73,31 @@ export default function MockInterviewPage() {
   const chatEndRef = useRef<HTMLDivElement>(null);
   const requestControllersRef = useRef<Set<AbortController>>(new Set());
   const evaluationDialogRef = useDialogAccessibility(showEvalModal, () => setShowEvalModal(false));
+
+  useEffect(() => {
+    const savedId = typeof window !== 'undefined' ? window.localStorage.getItem('coderev_active_interview_session') : null;
+    if (!savedId) return;
+    fetch(`/api/ai/mock-interview?sessionId=${encodeURIComponent(savedId)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        const s = data?.session;
+        if (!s) return;
+        setSessionId(s.id);
+        setSelectedCompany(s.company || 'Google');
+        setSelectedTopic(s.topic || 'Arrays & Hashing');
+        setProblemId(s.problemId || '');
+        setProblemTitle(s.problemTitle || 'DSA Coding Interview');
+        setLanguage(s.language || 'cpp');
+        setCode(s.code || '');
+        setMessages(Array.isArray(s.messages) ? s.messages : []);
+        setSessionStatus(s.status || 'IN_PROGRESS');
+        if (s.evaluation) {
+          setEvalReport(s.evaluation);
+        }
+        setStage('interview');
+      })
+      .catch(() => undefined);
+  }, []);
 
   useEffect(() => () => {
     requestControllersRef.current.forEach((controller) => controller.abort());
@@ -114,6 +143,11 @@ export default function MockInterviewPage() {
 
       if (res.ok) {
         const data = await res.json();
+        setSessionId(data.sessionId || null);
+        if (data.sessionId && typeof window !== 'undefined') {
+          window.localStorage.setItem('coderev_active_interview_session', data.sessionId);
+        }
+        setSessionStatus(data.status || 'IN_PROGRESS');
         setProblemId(data.problemId || '');
         setProblemTitle(data.problemTitle || `Technical Interview (${selectedCompany})`);
         setMessages([{ role: 'assistant', content: data.message }]);
@@ -157,10 +191,12 @@ export default function MockInterviewPage() {
         signal: controller.signal,
         body: JSON.stringify({
           action: 'message',
+          sessionId,
           company: selectedCompany,
           topic: selectedTopic,
           problemId,
           problemTitle,
+          language,
           messages: newMsgs,
           code,
         }),
@@ -191,6 +227,7 @@ export default function MockInterviewPage() {
 
   const evaluateInterview = async () => {
     setIsEvaluating(true);
+    setSessionStatus('EVALUATION_PENDING');
     setActionError(null);
     setTimerActive(false);
     showToast('Generating scorecard & hiring recommendation...', 'info');
@@ -203,10 +240,12 @@ export default function MockInterviewPage() {
         signal: controller.signal,
         body: JSON.stringify({
           action: 'evaluate',
+          sessionId,
           company: selectedCompany,
           topic: selectedTopic,
           problemId,
           problemTitle,
+          language,
           messages,
           code,
         }),
@@ -215,11 +254,13 @@ export default function MockInterviewPage() {
       if (res.ok) {
         const data: EvaluationReport = await res.json();
         setEvalReport(data);
+        setSessionStatus('COMPLETED');
         setShowEvalModal(true);
         showToast('Interview Scorecard Ready!', 'success');
       } else {
         const errData = await res.json().catch(() => null);
-        const msg = errData?.error || 'Failed to evaluate interview';
+        const msg = errData?.error || 'AI interview evaluation is temporarily unavailable. Your answers are saved.';
+        setSessionStatus(res.status === 503 ? 'EVALUATION_UNAVAILABLE' : 'IN_PROGRESS');
         setActionError({ action: 'evaluate', message: msg });
         showToast(msg, 'error');
       }

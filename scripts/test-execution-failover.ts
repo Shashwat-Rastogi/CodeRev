@@ -40,8 +40,9 @@ async function run() {
   };
 
   const exhausted = await executeCode('python', 'print(12)', '');
-  assert.equal(exhausted.verdict, 'Runtime Error');
-  assert.match(exhausted.stderr, /temporarily busy/i);
+  assert.equal(exhausted.verdict, 'Judge Unavailable');
+  assert.equal(exhausted.infrastructureError, true);
+  assert.match(exhausted.stderr, /temporarily unavailable/i);
   assert.equal(calls, 3, 'all configured sandbox providers should be attempted');
   console.log('2. PASS: exhausted providers return the existing safe execution contract');
 

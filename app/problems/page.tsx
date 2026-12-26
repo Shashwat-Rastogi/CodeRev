@@ -182,6 +182,16 @@ export default function ProblemsPage() {
   return (
     <div className="min-h-screen theme-page-bg flex flex-col font-sans">
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6 sm:space-y-8">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold theme-text tracking-tight">
+              DSA Problem Catalog
+            </h1>
+            <p className="text-xs sm:text-sm theme-muted mt-1">
+              Practice curated interview problems, diagnose failed runs, and build your spaced-repetition deck.
+            </p>
+          </div>
+        </div>
         {user && recommendedNext && (
           <div className="rounded-xl border theme-border theme-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-0.5 min-w-0">
