@@ -223,16 +223,16 @@ export default function ProblemDetailPage() {
 
         <div className="flex items-center gap-2 shrink-0">
           <FocusModeToggle enabled={focusMode} onToggle={toggleFocusMode} />
-        <div className="hidden lg:flex items-center gap-2 shrink-0">
-          {!hideSpoilers && problem.topicTags.map((tag) => (
-            <span
-              key={tag}
-              className="px-2 py-0.5 text-[11px] font-medium rounded bg-slate-900 text-slate-300 border border-slate-800"
-            >
-              {tag}
-            </span>
-          ))}
-        </div>
+          <div className="hidden lg:flex items-center gap-2 shrink-0">
+            {!hideSpoilers && problem.topicTags.map((tag) => (
+              <span
+                key={tag}
+                className="px-2 py-0.5 text-[11px] font-medium rounded bg-slate-900 text-slate-300 border border-slate-800"
+              >
+                {tag}
+              </span>
+            ))}
+          </div>
         </div>
       </header>
 

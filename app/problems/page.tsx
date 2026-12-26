@@ -436,31 +436,33 @@ export default function ProblemsPage() {
                             </div>
                           </td>
 
-                          {!focusMode && (<>
-                          {/* Difficulty Badge */}
-                          <td className="py-4 px-4 text-center">
-                            {getDifficultyBadge(prob.difficulty)}
-                          </td>
+                          {!focusMode && (
+                            <>
+                              {/* Difficulty Badge */}
+                              <td className="py-4 px-4 text-center">
+                                {getDifficultyBadge(prob.difficulty)}
+                              </td>
 
-                          {/* Topic Tags */}
-                          <td className="py-4 px-6">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              {prob.topicTags.slice(0, 2).map((tag) => (
-                                <span
-                                  key={tag}
-                                  className="px-2 py-0.5 text-[11px] font-medium rounded-md theme-page-bg theme-muted border theme-border whitespace-nowrap"
-                                >
-                                  {tag}
-                                </span>
-                              ))}
-                              {prob.topicTags.length > 2 && (
-                                <span className="px-1.5 py-0.5 text-[10px] theme-muted font-medium whitespace-nowrap">
-                                  +{prob.topicTags.length - 2}
-                                </span>
-                              )}
-                            </div>
-                          </td>
-                          </>)}
+                              {/* Topic Tags */}
+                              <td className="py-4 px-6">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  {prob.topicTags.slice(0, 2).map((tag) => (
+                                    <span
+                                      key={tag}
+                                      className="px-2 py-0.5 text-[11px] font-medium rounded-md theme-page-bg theme-muted border theme-border whitespace-nowrap"
+                                    >
+                                      {tag}
+                                    </span>
+                                  ))}
+                                  {prob.topicTags.length > 2 && (
+                                    <span className="px-1.5 py-0.5 text-[10px] theme-muted font-medium whitespace-nowrap">
+                                      +{prob.topicTags.length - 2}
+                                    </span>
+                                  )}
+                                </div>
+                              </td>
+                            </>
+                          )}
 
                           {/* Action CTA */}
                           <td className="py-4 px-4 text-right">
