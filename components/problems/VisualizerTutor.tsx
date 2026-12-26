@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect, useMemo } from 'react';
 import Image from 'next/image';
 import { Bot, User, Send, Sparkles, Loader2 } from 'lucide-react';
 import { getTeachingStyle, TEACHING_STYLE_STORAGE_KEY } from '@/lib/teachingStyles';
-import type { LessonFrame } from './ProblemVisualizer';
+import type { LessonFrame } from '@/lib/visualizers/types';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -72,28 +72,7 @@ export function VisualizerTutor({ currentFrame, problemTitle, step, totalSteps, 
     scrollToBottom();
   }, [messages]);
 
-  const framePayload = useMemo(() => (
-    currentFrame
-      ? {
-          frameKey,
-          visualType: currentFrame.visualType,
-          codeLine: currentFrame.codeLine,
-          commentary: currentFrame.commentary,
-          state: currentFrame.state,
-          active: currentFrame.active,
-          pointers: currentFrame.pointers,
-          values: currentFrame.values,
-          matrix: currentFrame.matrix,
-          stack: currentFrame.stack,
-          nodes: currentFrame.nodes,
-          edges: currentFrame.edges,
-          bars: currentFrame.bars,
-          bits: currentFrame.bits,
-        }
-      : null
-  ), [currentFrame, frameKey]);
-
-  const phase = currentFrame?.state.find((item) => item.label === 'phase')?.value || `step ${step + 1}`;
+  const framePayload = useMemo(() => (currentFrame ? { frameKey, ...currentFrame } : null), [currentFrame, frameKey]);
 
   const sendMessage = async () => {
     const trimmedInput = input.trim();
@@ -118,7 +97,8 @@ export function VisualizerTutor({ currentFrame, problemTitle, step, totalSteps, 
           frameKey,
           step,
           totalSteps,
-          messages: newMessages,
+          // The server accepts at most 40 messages and answers the latest one.
+          messages: newMessages.slice(-20),
           personality: personality.id,
         }),
       });
@@ -155,33 +135,12 @@ export function VisualizerTutor({ currentFrame, problemTitle, step, totalSteps, 
         <div>
           <div className="text-sm font-bold text-slate-100">{personality.name} Guide</div>
           <div className="text-[10px] text-amber-400 flex items-center gap-1 uppercase tracking-wider font-semibold">
-            <Sparkles className="w-3 h-3 text-amber-400" /> Synced to frame
+            <Sparkles className="w-3 h-3 text-amber-400" /> On step {step + 1} of {totalSteps}
           </div>
         </div>
       </div>
 
-      <div ref={messagesContainerRef} className="flex-1 overflow-y-auto p-4 space-y-4 min-h-[300px] bg-slate-950/50">
-        {currentFrame && (
-          <div key={frameKey} className="rounded-xl border border-amber-400/30 bg-[#111115] p-3 mb-4 space-y-2 shadow-sm shadow-amber-950/20">
-            <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-amber-400 font-semibold">
-              <span>Step {step + 1} / {totalSteps}</span>
-              <span className="text-slate-400">Line {currentFrame.codeLine}</span>
-            </div>
-            <div className="text-[11px] font-sans font-semibold text-slate-100">{phase}</div>
-            <p className="text-xs text-slate-300 leading-relaxed font-sans">{currentFrame.commentary}</p>
-            {currentFrame.state && currentFrame.state.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 pt-1.5 border-t border-slate-800/60">
-                {currentFrame.state.map((item, idx) => (
-                  <span key={idx} className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800/80 border border-slate-700/60 text-slate-300">
-                    <span className="text-slate-400 uppercase">{item.label}:</span>
-                    <span className="text-amber-300 font-semibold">{item.value}</span>
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
+      <div ref={messagesContainerRef} className="flex-1 overflow-y-auto p-4 space-y-4 min-h-0 bg-slate-950/50">
         {messages.map((msg, idx) => (
           <div key={idx} className={`flex gap-3 ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}>
             <div

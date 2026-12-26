@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   CheckCircle2,
+  XCircle,
   ChevronLeft,
   ChevronRight,
   HelpCircle,
@@ -12,6 +13,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { VisualizerScene } from './VisualizerScene';
+import { nextStepQuestion } from '@/lib/visualizers/practice';
 import {
   AlgorithmRunResult,
   PriorityAlgorithmId,
@@ -39,33 +41,32 @@ const ALGORITHM_PRESETS: Record<
   bfs: { label: '6. Breadth-First Search', defaultInput: '0-1, 0-2, 1-3, 2-4, 3-4', defaultParam: '0', paramLabel: 'Start Node (0..4)' },
   dfs: { label: '7. Depth-First Search', defaultInput: '0-1, 0-2, 1-3, 2-4, 3-4', defaultParam: '0', paramLabel: 'Start Node (0..4)' },
   'linked-list-reversal': { label: '8. Linked List Reversal', defaultInput: '1, 2, 3, 4, 5', defaultParam: '' },
-  'fibonacci-memo': { label: '9. Fibonacci (Memoization)', defaultInput: '6', defaultParam: '', paramLabel: '' },
+  'fibonacci-memo': { label: '9. Fibonacci (Memoization)', defaultInput: '6', defaultParam: '' },
   'maximal-square': { label: '10. Maximal Square (DP)', defaultInput: '1,0,1,0,0; 1,0,1,1,1; 1,1,1,1,1; 1,0,0,1,0', defaultParam: '' },
 };
 
-function parseNumArray(raw: string): number[] {
-  const trimmed = raw.trim();
-  if (!trimmed) return [];
-  return trimmed.split(',').map((s) => Number(s.trim()));
+/** Blank and malformed text become NaN, which the engines report as an error. */
+function parseNumber(raw: string): number {
+  return /^\s*-?\d+\s*$/.test(raw) ? Number(raw) : NaN;
 }
 
-function parseGraphEdges(raw: string): { nodes: string[]; edges: [number, number][] } {
+function parseNumArray(raw: string): number[] {
+  return raw.trim() ? raw.split(',').map(parseNumber) : [];
+}
+
+function parseGraphEdges(raw: string): { nodes: string[]; edges: [number, number][]; bad?: string } {
   const nodes = ['0', '1', '2', '3', '4'];
   const edges: [number, number][] = [];
-  for (const part of raw.split(',')) {
-    const m = part.trim().match(/^(\d+)\s*-\s*(\d+)$/);
-    if (m) edges.push([Number(m[1]), Number(m[2])]);
+  for (const part of raw.split(',').map((item) => item.trim()).filter(Boolean)) {
+    const m = part.match(/^(\d+)\s*-\s*(\d+)$/);
+    if (!m) return { nodes, edges, bad: part };
+    edges.push([Number(m[1]), Number(m[2])]);
   }
   return { nodes, edges };
 }
 
 function parseMatrix(raw: string): number[][] {
-  if (!raw.trim()) return [];
-  return raw
-    .split(';')
-    .map((r) => r.trim())
-    .filter(Boolean)
-    .map((r) => r.split(',').map((v) => Number(v.trim())));
+  return raw.split(';').filter((row) => row.trim()).map((row) => row.split(',').map(parseNumber));
 }
 
 export function InteractiveLabVisualizer() {
@@ -88,27 +89,30 @@ export function InteractiveLabVisualizer() {
   };
 
   const runResult: AlgorithmRunResult = useMemo(() => {
-    if (algoId === 'binary-search') return runBinarySearch(parseNumArray(rawInput), Number(rawParam));
-    if (algoId === 'two-pointers') return runTwoPointers(parseNumArray(rawInput), Number(rawParam));
-    if (algoId === 'sliding-window') return runSlidingWindow(parseNumArray(rawInput), Number(rawParam));
+    if (algoId === 'binary-search') return runBinarySearch(parseNumArray(rawInput), parseNumber(rawParam));
+    if (algoId === 'two-pointers') return runTwoPointers(parseNumArray(rawInput), parseNumber(rawParam));
+    if (algoId === 'sliding-window') return runSlidingWindow(parseNumArray(rawInput), parseNumber(rawParam));
     if (algoId === 'merge-sort') return runMergeSort(parseNumArray(rawInput));
     if (algoId === 'quick-sort') return runQuickSort(parseNumArray(rawInput));
     if (algoId === 'bfs') {
       const g = parseGraphEdges(rawInput);
-      return runBfs(g.nodes, g.edges, Number(rawParam));
+      const run = runBfs(g.nodes, g.edges, parseNumber(rawParam));
+      return g.bad ? { ...run, error: `"${g.bad}" is not an edge. Write edges as 0-1, 0-2.` } : run;
     }
     if (algoId === 'dfs') {
       const g = parseGraphEdges(rawInput);
-      return runDfs(g.nodes, g.edges, Number(rawParam));
+      const run = runDfs(g.nodes, g.edges, parseNumber(rawParam));
+      return g.bad ? { ...run, error: `"${g.bad}" is not an edge. Write edges as 0-1, 0-2.` } : run;
     }
     if (algoId === 'linked-list-reversal') return runLinkedListReversal(parseNumArray(rawInput));
-    if (algoId === 'fibonacci-memo') return runFibonacciMemo(Number(rawInput.trim()));
+    if (algoId === 'fibonacci-memo') return runFibonacciMemo(parseNumber(rawInput));
     return runMaximalSquare(parseMatrix(rawInput));
   }, [algoId, rawInput, rawParam]);
 
   const totalSteps = runResult.frames.length;
   const safeStep = totalSteps > 0 ? Math.min(step, totalSteps - 1) : 0;
   const currentFrame = runResult.frames[safeStep];
+  const practice = mode === 'practice' && currentFrame ? currentFrame.practice || nextStepQuestion(runResult.frames, runResult.pseudocode, safeStep) : undefined;
 
   useEffect(() => {
     if (!playing || totalSteps === 0) return;
@@ -126,7 +130,7 @@ export function InteractiveLabVisualizer() {
 
   useEffect(() => {
     setSelectedChoice(null);
-  }, [safeStep, algoId]);
+  }, [safeStep, algoId, rawInput, rawParam, mode]);
 
   const preset = ALGORITHM_PRESETS[algoId];
 
@@ -240,7 +244,10 @@ export function InteractiveLabVisualizer() {
                 <button
                   type="button"
                   aria-label={playing ? 'Pause playback' : 'Start playback'}
-                  onClick={() => setPlaying((p) => !p)}
+                  onClick={() => {
+                    if (!playing && safeStep === totalSteps - 1) setStep(0);
+                    setPlaying((p) => !p);
+                  }}
                   className="px-3 py-2 rounded-lg theme-btn-primary text-xs font-bold flex items-center gap-1"
                 >
                   {playing ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
@@ -275,10 +282,10 @@ export function InteractiveLabVisualizer() {
                   onChange={(e) => setSpeedMs(Number(e.target.value))}
                   className="px-2 py-1.5 rounded-lg theme-page-bg border theme-border text-xs theme-text"
                 >
-                  <option value={1400}>0.5x</option>
+                  <option value={1800}>0.5x</option>
                   <option value={900}>1x</option>
-                  <option value={500}>1.5x</option>
-                  <option value={300}>2x</option>
+                  <option value={600}>1.5x</option>
+                  <option value={450}>2x</option>
                 </select>
               </div>
             </div>
@@ -315,13 +322,13 @@ export function InteractiveLabVisualizer() {
                     </div>
                     <div className="space-y-1.5">
                       <div className="text-[10px] uppercase tracking-wider font-bold theme-muted text-center">DP Table (Side Length)</div>
-                      <VisualizerScene frame={currentFrame} step={safeStep} />
+                      <div className="h-[320px] w-full"><VisualizerScene frame={currentFrame} /></div>
                     </div>
                   </div>
                 </div>
               )}
               {(!currentFrame.sourceMatrix || currentFrame.sourceMatrix.length === 0 || currentFrame.sourceMatrix[0]?.length === 0) && (
-                <VisualizerScene frame={currentFrame} step={safeStep} />
+                <div className="h-[320px] w-full"><VisualizerScene frame={currentFrame} /></div>
               )}
             </div>
 
@@ -337,11 +344,11 @@ export function InteractiveLabVisualizer() {
               </div>
             </div>
 
-            {mode === 'practice' && currentFrame.practice && selectedChoice === null ? (
+            {practice && selectedChoice === null ? (
               <div className="p-4 rounded-xl theme-accent-badge space-y-3">
-                <div className="text-xs font-bold">Practice Checkpoint: {currentFrame.practice.question}</div>
+                <div className="text-xs font-bold">{practice.question}</div>
                 <div className="flex flex-wrap gap-2">
-                  {currentFrame.practice.options.map((opt, idx) => (
+                  {practice.options.map((opt, idx) => (
                     <button
                       key={opt}
                       type="button"
@@ -355,12 +362,12 @@ export function InteractiveLabVisualizer() {
               </div>
             ) : (
               <div className="p-4 rounded-xl theme-page-bg border theme-border space-y-1.5">
-                {selectedChoice !== null && currentFrame.practice && (
-                  <div className="flex items-center gap-1.5 text-xs font-bold theme-success-text">
-                    <CheckCircle2 className="w-4 h-4" />
+                {selectedChoice !== null && practice && (
+                  <div role="status" className={`flex items-center gap-1.5 text-xs font-bold ${selectedChoice === practice.correctIndex ? 'theme-success-text' : 'theme-error-text'}`}>
+                    {selectedChoice === practice.correctIndex ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <XCircle className="w-4 h-4 shrink-0" />}
                     <span>
-                      {selectedChoice === currentFrame.practice.correctIndex ? 'Correct! ' : 'Review: '}
-                      {currentFrame.practice.explanation}
+                      {selectedChoice === practice.correctIndex ? 'Correct! ' : `Not this time. The answer is ${practice.options[practice.correctIndex]}. `}
+                      {practice.explanation}
                     </span>
                   </div>
                 )}
@@ -376,7 +383,7 @@ export function InteractiveLabVisualizer() {
                 {runResult.pseudocode.map((line, i) => (
                   <div
                     key={i}
-                    className={`px-2 py-0.5 rounded ${
+                    className={`px-2 py-0.5 rounded whitespace-pre-wrap break-words ${
                       currentFrame.codeLine === i + 1 ? 'theme-accent-badge font-bold' : 'theme-muted'
                     }`}
                   >

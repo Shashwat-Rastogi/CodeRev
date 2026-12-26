@@ -1,4 +1,6 @@
-import type { LessonFrame } from '@/components/problems/ProblemVisualizer';
+import type { PracticePrompt } from './practice';
+import { aux, graph, list, range, withBarRange } from './trace';
+import type { LessonFrame } from './types';
 
 export type PriorityAlgorithmId =
   | 'binary-search'
@@ -11,13 +13,6 @@ export type PriorityAlgorithmId =
   | 'linked-list-reversal'
   | 'fibonacci-memo'
   | 'maximal-square';
-
-export interface PracticePrompt {
-  question: string;
-  options: string[];
-  correctIndex: number;
-  explanation: string;
-}
 
 export interface EngineFrame extends LessonFrame {
   practice?: PracticePrompt;
@@ -38,6 +33,17 @@ export interface AlgorithmRunResult<T = unknown> {
   result: T;
   error?: string;
 }
+
+const LIMIT = 9999;
+
+/** Whole numbers only: fractions make sums such as 0.1 + 0.2 miss their target. */
+function numbersError(values: number[], max: number): string | null {
+  if (!Array.isArray(values) || values.length > max) return `Enter at most ${max} numbers.`;
+  if (values.some((v) => !Number.isInteger(v) || Math.abs(v) > LIMIT)) return `Enter whole numbers between -${LIMIT} and ${LIMIT}, separated by commas.`;
+  return null;
+}
+
+const targetError = (target: number) => (Number.isInteger(target) && Math.abs(target) <= LIMIT * 2 ? null : 'Enter a whole number as the target.');
 
 function makeErrorResult<T>(
   id: PriorityAlgorithmId,
@@ -63,9 +69,8 @@ function makeErrorResult<T>(
 export function runBinarySearch(array: number[], target: number): AlgorithmRunResult<number> {
   const title = 'Binary Search';
   const pattern = 'Binary Search';
-  if (!Array.isArray(array) || array.length > 24 || !Number.isFinite(target)) {
-    return makeErrorResult('binary-search', title, pattern, 'Provide up to 24 numbers and a valid numeric target.', -1);
-  }
+  const invalid = numbersError(array, 24) || targetError(target);
+  if (invalid) return makeErrorResult('binary-search', title, pattern, invalid, -1);
   for (let i = 1; i < array.length; i++) {
     if (array[i] < array[i - 1]) {
       return makeErrorResult('binary-search', title, pattern, 'Binary Search requires a sorted (non-decreasing) array.', -1);
@@ -88,7 +93,7 @@ export function runBinarySearch(array: number[], target: number): AlgorithmRunRe
   if (array.length === 0) {
     frames.push({
       visualType: 'array',
-      values: ['empty'],
+      values: [],
       active: [],
       codeLine: 7,
       commentary: 'Array is empty (n = 0). Loop condition left <= right fails immediately; return -1.',
@@ -103,7 +108,7 @@ export function runBinarySearch(array: number[], target: number): AlgorithmRunRe
   frames.push({
     visualType: 'array',
     values: [...array],
-    active: [left, right],
+    active: [...new Set([left, right])],
     pointers: { L: left, R: right },
     codeLine: 1,
     commentary: `Initialize search bounds L = 0 and R = ${right} for target ${target}.`,
@@ -119,6 +124,7 @@ export function runBinarySearch(array: number[], target: number): AlgorithmRunRe
       visualType: 'array',
       values: [...array],
       active: [mid],
+      dim: [...range(0, left), ...range(right + 1, array.length)],
       pointers: { L: left, M: mid, R: right },
       codeLine: 3,
       commentary: `Check midpoint M = ${mid} with arr[${mid}] = ${val} against target ${target}.`,
@@ -182,9 +188,8 @@ export function runBinarySearch(array: number[], target: number): AlgorithmRunRe
 export function runTwoPointers(array: number[], target: number): AlgorithmRunResult<[number, number] | null> {
   const title = 'Two Pointers (Pair Sum)';
   const pattern = 'Two Pointers';
-  if (!Array.isArray(array) || array.length > 24 || !Number.isFinite(target)) {
-    return makeErrorResult('two-pointers', title, pattern, 'Provide up to 24 numbers and a valid numeric target.', null);
-  }
+  const invalid = numbersError(array, 24) || targetError(target);
+  if (invalid) return makeErrorResult('two-pointers', title, pattern, invalid, null);
   for (let i = 1; i < array.length; i++) {
     if (array[i] < array[i - 1]) {
       return makeErrorResult('two-pointers', title, pattern, 'Opposite-direction Two Pointers requires a sorted array.', null);
@@ -206,7 +211,7 @@ export function runTwoPointers(array: number[], target: number): AlgorithmRunRes
   if (array.length < 2) {
     frames.push({
       visualType: 'array',
-      values: array.length ? [...array] : ['empty'],
+      values: [...array],
       active: [],
       codeLine: 7,
       commentary: `Need at least 2 elements to form a pair (n = ${array.length}). Return null.`,
@@ -225,6 +230,7 @@ export function runTwoPointers(array: number[], target: number): AlgorithmRunRes
       visualType: 'array',
       values: [...array],
       active: [left, right],
+      dim: [...range(0, left), ...range(right + 1, array.length)],
       pointers: { L: left, R: right },
       codeLine: 3,
       commentary: `Pair (${array[left]}, ${array[right]}) sums to ${sum} vs target ${target}.`,
@@ -263,6 +269,8 @@ export function runSlidingWindow(array: number[], k: number): AlgorithmRunResult
   if (!Array.isArray(array) || array.length === 0) {
     return makeErrorResult('sliding-window', title, pattern, 'Array must contain at least 1 element.', null);
   }
+  const invalid = numbersError(array, 24);
+  if (invalid) return makeErrorResult('sliding-window', title, pattern, invalid, null);
   if (!Number.isInteger(k) || k < 1 || k > array.length) {
     return makeErrorResult('sliding-window', title, pattern, `Window size k must be an integer between 1 and ${array.length}.`, null);
   }
@@ -304,10 +312,19 @@ export function runSlidingWindow(array: number[], k: number): AlgorithmRunResult
       active: Array.from({ length: k }, (_, idx) => left + idx),
       pointers: { L: left, R: right },
       codeLine: 3,
-      commentary: `Slide window to [${left}..${right}]: +${entering} - (${leaving}) => sum = ${windowSum}, best = ${best}.`,
+      commentary: `Slide the window to [${left}..${right}]: add ${entering}, remove ${leaving}. Sum = ${windowSum}, best = ${best}.`,
       state: [{ label: 'Window Sum', value: String(windowSum) }, { label: 'Best', value: String(best) }],
     });
   }
+
+  frames.push({
+    visualType: 'array',
+    values: [...array],
+    active: [],
+    codeLine: 5,
+    commentary: `The window reached the end. The largest sum of ${k} neighbouring value${k === 1 ? '' : 's'} is ${best}.`,
+    state: [{ label: 'Result', value: String(best) }],
+  });
 
   return { id: 'sliding-window', title, pattern, pseudocode, timeComplexity: 'O(n)', spaceComplexity: 'O(1)', conceptNotes, frames, result: best };
 }
@@ -315,9 +332,8 @@ export function runSlidingWindow(array: number[], k: number): AlgorithmRunResult
 export function runMergeSort(array: number[]): AlgorithmRunResult<number[]> {
   const title = 'Merge Sort';
   const pattern = 'Sorting';
-  if (!Array.isArray(array) || array.length > 20) {
-    return makeErrorResult('merge-sort', title, pattern, 'Provide an array of at most 20 numbers.', []);
-  }
+  const invalid = numbersError(array, 20);
+  if (invalid) return makeErrorResult('merge-sort', title, pattern, invalid, []);
   const pseudocode = [
     'mergeSort(arr, l, r):',
     '  if l >= r: return',
@@ -347,7 +363,7 @@ export function runMergeSort(array: number[]): AlgorithmRunResult<number[]> {
     frames.push({
       visualType: 'bars',
       bars: [...arr],
-      active: [l, mid, r],
+      active: range(l, r + 1),
       codeLine: 3,
       commentary: `Split range [${l}..${r}] at mid = ${mid} into [${l}..${mid}] and [${mid + 1}..${r}].`,
       state: [{ label: 'Split', value: `[${l}..${mid}] | [${mid + 1}..${r}]` }],
@@ -381,21 +397,31 @@ export function runMergeSort(array: number[]): AlgorithmRunResult<number[]> {
   }
 
   mergeSort(0, arr.length - 1);
-  return { id: 'merge-sort', title, pattern, pseudocode, timeComplexity: 'O(n log n)', spaceComplexity: 'O(n)', conceptNotes, frames, result: arr };
+  frames.push({
+    visualType: 'bars',
+    bars: [...arr],
+    active: [],
+    done: range(0, arr.length),
+    codeLine: arr.length > 1 ? 6 : 2,
+    commentary: arr.length > 1 ? 'The last merge covered the whole array, so it is sorted.' : 'An array with fewer than two values is already sorted.',
+    state: [{ label: 'Result', value: arr.join(', ') || 'empty' }],
+  });
+  return { id: 'merge-sort', title, pattern, pseudocode, timeComplexity: 'O(n log n)', spaceComplexity: 'O(n)', conceptNotes, frames: withBarRange(frames), result: arr };
 }
 
 export function runQuickSort(array: number[]): AlgorithmRunResult<number[]> {
   const title = 'Quick Sort';
   const pattern = 'Sorting';
-  if (!Array.isArray(array) || array.length > 20) {
-    return makeErrorResult('quick-sort', title, pattern, 'Provide an array of at most 20 numbers.', []);
-  }
+  const invalid = numbersError(array, 20);
+  if (invalid) return makeErrorResult('quick-sort', title, pattern, invalid, []);
   const pseudocode = [
     'quickSort(arr, low, high):',
     '  if low >= high: return',
-    '  p = partition(arr, low, high)',
-    '  quickSort(arr, low, p - 1)',
-    '  quickSort(arr, p + 1, high)',
+    '  pivot = arr[high]; i = low',
+    '  for j from low to high - 1:',
+    '    if arr[j] <= pivot: swap(arr[i], arr[j]); i += 1',
+    '  swap(arr[i], arr[high])   # pivot is now at its final index i',
+    '  quickSort(arr, low, i - 1); quickSort(arr, i + 1, high)',
   ];
   const conceptNotes = [
     'Average time is O(n log n), but unbalanced pivot choices (e.g., already sorted array with last-element pivot) degrade to O(n^2) worst-case.',
@@ -412,45 +438,95 @@ export function runQuickSort(array: number[]): AlgorithmRunResult<number[]> {
     state: [{ label: 'Length', value: String(arr.length) }],
   });
 
+  const fixed: number[] = [];
+  const view = (low: number, high: number) => ({
+    visualType: 'bars' as const,
+    bars: [...arr],
+    done: [...fixed],
+    dim: range(0, arr.length).filter((x) => (x < low || x > high) && !fixed.includes(x)),
+  });
+
   function partition(low: number, high: number): number {
     const pivot = arr[high];
-    let i = low - 1;
-    for (let j = low; j < high; j++) {
-      if (arr[j] <= pivot) {
-        i++;
-        [arr[i], arr[j]] = [arr[j], arr[i]];
-      }
-    }
-    [arr[i + 1], arr[high]] = [arr[high], arr[i + 1]];
-    const p = i + 1;
+    let i = low;
     frames.push({
-      visualType: 'bars',
-      bars: [...arr],
-      active: [p],
+      ...view(low, high),
+      active: [high],
+      pointers: { pivot: high },
       codeLine: 3,
-      commentary: `Partitioned [${low}..${high}] around pivot ${pivot} -> final pivot index ${p}.`,
-      state: [{ label: 'Pivot', value: String(pivot) }, { label: 'Pivot Index', value: String(p) }],
+      commentary: `Sort the range [${low}..${high}]. The pivot is its last value, ${pivot}.`,
+      state: [{ label: 'Range', value: `[${low}..${high}]` }, { label: 'Pivot', value: String(pivot) }],
     });
-    return p;
+    for (let j = low; j < high; j++) {
+      if (arr[j] > pivot) continue;
+      const moved = arr[j];
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+      if (i !== j) {
+        frames.push({
+          ...view(low, high),
+          active: [i, j],
+          pointers: { i, j, pivot: high },
+          codeLine: 5,
+          commentary: `${moved} is not larger than the pivot ${pivot}, so swap it from index ${j} to index ${i}.`,
+          state: [{ label: 'Pivot', value: String(pivot) }, { label: 'i', value: String(i + 1) }],
+        });
+      }
+      i++;
+    }
+    [arr[i], arr[high]] = [arr[high], arr[i]];
+    fixed.push(i);
+    frames.push({
+      ...view(low, high),
+      active: [i],
+      codeLine: 6,
+      commentary: `Put the pivot ${pivot} at index ${i}. Everything left of it in this range is not larger and everything right of it is larger, so it never moves again.`,
+      state: [{ label: 'Pivot', value: String(pivot) }, { label: 'Pivot Index', value: String(i) }],
+    });
+    return i;
   }
 
   function qs(low: number, high: number) {
-    if (low >= high) return;
+    if (low >= high) {
+      if (low === high) fixed.push(low);
+      return;
+    }
     const p = partition(low, high);
     qs(low, p - 1);
     qs(p + 1, high);
   }
 
   qs(0, arr.length - 1);
-  return { id: 'quick-sort', title, pattern, pseudocode, timeComplexity: 'O(n log n) avg / O(n^2) worst', spaceComplexity: 'O(log n) avg stack', conceptNotes, frames, result: arr };
+  frames.push({
+    visualType: 'bars',
+    bars: [...arr],
+    active: [],
+    done: range(0, arr.length),
+    codeLine: 2,
+    commentary: arr.length > 1 ? 'Every remaining range has fewer than two values, so the array is sorted.' : 'An array with fewer than two values is already sorted.',
+    state: [{ label: 'Result', value: arr.join(', ') || 'empty' }],
+  });
+  return { id: 'quick-sort', title, pattern, pseudocode, timeComplexity: 'O(n log n) avg / O(n^2) worst', spaceComplexity: 'O(log n) avg stack', conceptNotes, frames: withBarRange(frames), result: arr };
+}
+
+/** Undirected neighbours in the order the edges were given, or why the graph is invalid. */
+function adjacency(nodes: string[], edges: [number, number][], start: number): { adj: number[][]; error: string | null } {
+  const inside = (i: number) => Number.isInteger(i) && i >= 0 && i < nodes.length;
+  const adj: number[][] = nodes.map(() => []);
+  if (!nodes.length || !inside(start)) return { adj, error: nodes.length ? `The start node must be a whole number from 0 to ${nodes.length - 1}.` : 'Graph must have at least 1 node.' };
+  for (const [u, v] of edges) {
+    if (!inside(u) || !inside(v)) return { adj, error: `Edge ${u}-${v} uses a node that does not exist. Nodes are 0 to ${nodes.length - 1}.` };
+    if (u === v) continue;
+    if (!adj[u].includes(v)) adj[u].push(v);
+    if (!adj[v].includes(u)) adj[v].push(u);
+  }
+  return { adj, error: null };
 }
 
 export function runBfs(nodes: string[], edges: [number, number][], start = 0): AlgorithmRunResult<string[]> {
   const title = 'Breadth-First Search (BFS)';
   const pattern = 'Breadth-First Search';
-  if (!Array.isArray(nodes) || nodes.length === 0 || start < 0 || start >= nodes.length) {
-    return makeErrorResult('bfs', title, pattern, 'Graph must have at least 1 node and a valid start index.', []);
-  }
+  const { adj, error } = adjacency(nodes, edges, start);
+  if (error) return makeErrorResult('bfs', title, pattern, error, []);
   const pseudocode = [
     'queue = [start], visited = {start}',
     'while queue is not empty:',
@@ -461,60 +537,58 @@ export function runBfs(nodes: string[], edges: [number, number][], start = 0): A
   const conceptNotes = [
     'Marking nodes visited on enqueue avoids duplicate queue pushes. This traversal explores the connected component reachable from start.',
   ];
-  const adj: number[][] = Array.from({ length: nodes.length }, () => []);
-  for (const [u, v] of edges) {
-    if (u >= 0 && u < nodes.length && v >= 0 && v < nodes.length && u !== v) {
-      if (!adj[u].includes(v)) adj[u].push(v);
-      if (!adj[v].includes(u)) adj[v].push(u);
-    }
-  }
   const visited = new Set<number>([start]);
   const queue: number[] = [start];
-  const order: string[] = [];
-  const frames: EngineFrame[] = [
-    {
-      visualType: 'graph',
-      nodes,
-      edges,
-      active: [start],
-      codeLine: 1,
-      commentary: `Initialize BFS at ${nodes[start]}. Queue = [${nodes[start]}].`,
-      state: [{ label: 'Queue', value: nodes[start] }, { label: 'Visited', value: nodes[start] }],
-    },
-  ];
+  const order: number[] = [];
+  const names = (ids: number[]) => ids.map((i) => nodes[i]);
+  const edgeBetween = (u: number, v: number) => edges.findIndex(([a, b]) => (a === u && b === v) || (a === v && b === u));
+  const view = (active: number[], activeEdges: number[] = []) => graph(nodes, edges, {
+    active, activeEdges, done: order.filter((i) => !active.includes(i)), aux: [aux('queue', names(queue)), aux('order', names(order))],
+  });
+  const frames: EngineFrame[] = [{
+    ...view([start]),
+    codeLine: 1,
+    commentary: `Start at ${nodes[start]}. Mark it visited and put it in the queue.`,
+    state: [{ label: 'Queue', value: nodes[start] }, { label: 'Visited', value: nodes[start] }],
+  }];
 
   while (queue.length > 0) {
     const u = queue.shift()!;
-    order.push(nodes[u]);
-    for (const v of adj[u]) {
-      if (!visited.has(v)) {
-        visited.add(v);
-        queue.push(v);
-      }
+    order.push(u);
+    const state = () => [
+      { label: 'Queue', value: names(queue).join(', ') || 'empty' },
+      { label: 'Visited', value: names([...visited]).join(', ') },
+    ];
+    frames.push({ ...view([u]), codeLine: 3, commentary: `Take ${nodes[u]} from the front of the queue.`, state: state() });
+    const added = adj[u].filter((v) => !visited.has(v));
+    for (const v of added) {
+      visited.add(v);
+      queue.push(v);
     }
-    frames.push({
-      visualType: 'graph',
-      nodes,
-      edges,
-      active: [u],
-      codeLine: 3,
-      commentary: `Dequeue ${nodes[u]}. Order so far: ${order.join(' -> ')}.`,
-      state: [
-        { label: 'Queue', value: queue.map((i) => nodes[i]).join(', ') || 'empty' },
-        { label: 'Order', value: order.join(' -> ') },
-      ],
-    });
+    if (added.length) {
+      frames.push({
+        ...view([u, ...added], added.map((v) => edgeBetween(u, v))),
+        codeLine: 5,
+        commentary: `${nodes[u]} has ${added.length === 1 ? 'an unvisited neighbour' : 'unvisited neighbours'}: ${names(added).join(', ')}. Mark ${added.length === 1 ? 'it' : 'them'} visited and add ${added.length === 1 ? 'it' : 'them'} to the back of the queue.`,
+        state: state(),
+      });
+    }
   }
+  frames.push({
+    ...view([]),
+    codeLine: 2,
+    commentary: `The queue is empty. Visit order: ${names(order).join(' → ')}.${order.length < nodes.length ? ` ${names(range(0, nodes.length).filter((i) => !visited.has(i))).join(', ')} cannot be reached from ${nodes[start]}.` : ''}`,
+    state: [{ label: 'Order', value: names(order).join(' → ') }],
+  });
 
-  return { id: 'bfs', title, pattern, pseudocode, timeComplexity: 'O(V + E)', spaceComplexity: 'O(V)', conceptNotes, frames, result: order };
+  return { id: 'bfs', title, pattern, pseudocode, timeComplexity: 'O(V + E)', spaceComplexity: 'O(V)', conceptNotes, frames, result: names(order) };
 }
 
 export function runDfs(nodes: string[], edges: [number, number][], start = 0): AlgorithmRunResult<string[]> {
   const title = 'Depth-First Search (DFS)';
   const pattern = 'Depth-First Search';
-  if (!Array.isArray(nodes) || nodes.length === 0 || start < 0 || start >= nodes.length) {
-    return makeErrorResult('dfs', title, pattern, 'Graph must have at least 1 node and a valid start index.', []);
-  }
+  const { adj, error } = adjacency(nodes, edges, start);
+  if (error) return makeErrorResult('dfs', title, pattern, error, []);
   const pseudocode = [
     'dfs(u):',
     '  visited.add(u); order.push(u)',
@@ -524,49 +598,44 @@ export function runDfs(nodes: string[], edges: [number, number][], start = 0): A
   const conceptNotes = [
     'DFS explores along one branch as deep as possible before backtracking via the call stack.',
   ];
-  const adj: number[][] = Array.from({ length: nodes.length }, () => []);
-  for (const [u, v] of edges) {
-    if (u >= 0 && u < nodes.length && v >= 0 && v < nodes.length && u !== v) {
-      if (!adj[u].includes(v)) adj[u].push(v);
-      if (!adj[v].includes(u)) adj[v].push(u);
-    }
-  }
   const visited = new Set<number>();
-  const stack: string[] = [];
-  const order: string[] = [];
+  const stack: number[] = [];
+  const order: number[] = [];
   const frames: EngineFrame[] = [];
+  const names = (ids: number[]) => ids.map((i) => nodes[i]);
+  const edgeBetween = (u: number, v: number) => edges.findIndex(([a, b]) => (a === u && b === v) || (a === v && b === u));
+  const push = (codeLine: number, commentary: string, active: number[], onPath = stack) => frames.push({
+    ...graph(nodes, edges, {
+      active,
+      activeEdges: onPath.slice(1).map((v, i) => edgeBetween(onPath[i], v)),
+      done: order.filter((i) => !active.includes(i)),
+      aux: [aux('call stack', names(stack)), aux('order', names(order))],
+    }),
+    codeLine,
+    commentary,
+    state: [{ label: 'Call Stack', value: names(stack).join(' → ') || 'empty' }, { label: 'Order', value: names(order).join(' → ') }],
+  });
 
   function dfs(u: number) {
     visited.add(u);
-    order.push(nodes[u]);
-    stack.push(nodes[u]);
-    frames.push({
-      visualType: 'graph',
-      nodes,
-      edges,
-      active: [u],
-      codeLine: 2,
-      commentary: `Visit ${nodes[u]} (call stack: [${stack.join(', ')}]).`,
-      state: [{ label: 'Call Stack', value: stack.join(' -> ') }, { label: 'Order', value: order.join(' -> ') }],
-    });
-    for (const v of adj[u]) {
-      if (!visited.has(v)) {
-        dfs(v);
-      }
-    }
+    order.push(u);
+    stack.push(u);
+    push(2, `Visit ${nodes[u]} and mark it visited.`, [u]);
+    for (const v of adj[u]) if (!visited.has(v)) dfs(v);
     stack.pop();
+    if (stack.length) push(3, `${nodes[u]} has no unvisited neighbour left. Return to ${nodes[stack[stack.length - 1]]}.`, [stack[stack.length - 1]]);
   }
 
   dfs(start);
-  return { id: 'dfs', title, pattern, pseudocode, timeComplexity: 'O(V + E)', spaceComplexity: 'O(V)', conceptNotes, frames, result: order };
+  push(3, `The call stack is empty. Visit order: ${names(order).join(' → ')}.${order.length < nodes.length ? ` ${names(range(0, nodes.length).filter((i) => !visited.has(i))).join(', ')} cannot be reached from ${nodes[start]}.` : ''}`, []);
+  return { id: 'dfs', title, pattern, pseudocode, timeComplexity: 'O(V + E)', spaceComplexity: 'O(V)', conceptNotes, frames, result: names(order) };
 }
 
 export function runLinkedListReversal(values: number[]): AlgorithmRunResult<number[]> {
   const title = 'Linked List Reversal';
   const pattern = 'Linked List';
-  if (!Array.isArray(values) || values.length > 16) {
-    return makeErrorResult('linked-list-reversal', title, pattern, 'Provide up to 16 node values.', []);
-  }
+  const invalid = numbersError(values, 16);
+  if (invalid) return makeErrorResult('linked-list-reversal', title, pattern, invalid, []);
   const pseudocode = [
     'prev = null, curr = head',
     'while curr != null:',
@@ -582,7 +651,7 @@ export function runLinkedListReversal(values: number[]): AlgorithmRunResult<numb
   if (values.length === 0) {
     frames.push({
       visualType: 'nodes',
-      nodes: ['null'],
+      nodes: [],
       active: [],
       codeLine: 6,
       commentary: 'Empty list (head = null). Reversal returns null.',
@@ -592,26 +661,36 @@ export function runLinkedListReversal(values: number[]): AlgorithmRunResult<numb
   }
 
   const labels = values.map(String);
-  for (let curr = 0; curr < values.length; curr++) {
-    frames.push({
-      visualType: 'nodes',
-      nodes: labels,
-      active: [curr],
-      pointers: { ...(curr > 0 ? { prev: curr - 1 } : {}), curr, ...(curr + 1 < values.length ? { next: curr + 1 } : {}) },
-      codeLine: 4,
-      commentary: `Save next (${curr + 1 < values.length ? values[curr + 1] : 'null'}), point ${values[curr]}.next to ${curr > 0 ? values[curr - 1] : 'null'}, advance prev and curr.`,
-      state: [{ label: 'prev', value: curr > 0 ? String(values[curr - 1]) : 'null' }, { label: 'curr', value: String(values[curr]) }],
-    });
+  const links: (number | null)[] = values.map((_, i) => (i + 1 < values.length ? i + 1 : null));
+  const name = (i: number | null) => (i === null ? 'null' : labels[i]);
+  let prev: number | null = null;
+  let curr: number | null = 0;
+  const push = (codeLine: number, commentary: string, next?: number | null) => frames.push({
+    ...list(labels, [...links], {
+      active: curr === null ? [] : [curr],
+      done: prev === null ? [] : range(0, prev + 1),
+      pointers: { ...(prev === null ? {} : { prev }), ...(curr === null ? {} : { curr }), ...(next === undefined || next === null ? {} : { next }) },
+    }),
+    codeLine,
+    commentary,
+    state: [{ label: 'prev', value: name(prev) }, { label: 'curr', value: name(curr) }, ...(next === undefined ? [] : [{ label: 'next', value: name(next) }])],
+  });
+  push(1, `prev starts as null and curr starts at the head, ${name(0)}.`);
+  while (curr !== null) {
+    const next: number | null = links[curr];
+    push(3, `Save next = ${name(next)} before the link changes.`, next);
+    links[curr] = prev;
+    push(4, `Point ${name(curr)}.next to ${name(prev)}.`, next);
+    prev = curr;
+    curr = next;
+    push(5, `Move forward: prev = ${name(prev)}, curr = ${name(curr)}.`);
   }
   const reversed = [...values].reverse();
   frames.push({
-    visualType: 'nodes',
-    nodes: reversed.map(String),
-    active: [0],
-    pointers: { head: 0 },
+    ...list(labels, [...links], { done: range(0, values.length), pointers: { head: values.length - 1 } }),
     codeLine: 6,
-    commentary: `Reversal complete. New head is ${reversed[0]}.`,
-    state: [{ label: 'Reversed', value: reversed.join(' -> ') }],
+    commentary: `Reversal complete. The new head is ${reversed[0]}: ${reversed.join(' → ')}.`,
+    state: [{ label: 'Reversed', value: reversed.join(' → ') }],
   });
 
   return { id: 'linked-list-reversal', title, pattern, pseudocode, timeComplexity: 'O(n)', spaceComplexity: 'O(1)', conceptNotes, frames, result: reversed };
@@ -674,6 +753,14 @@ export function runFibonacciMemo(n: number): AlgorithmRunResult<number> {
   }
 
   const ans = fib(n);
+  frames.push({
+    visualType: 'array',
+    values: range(0, n + 1).map((i) => memo[i] ?? '?'),
+    active: [n],
+    codeLine: n <= 1 ? 2 : 5,
+    commentary: `The first call returns: fib(${n}) = ${ans}.`,
+    state: [{ label: 'Result', value: String(ans) }],
+  });
   return { id: 'fibonacci-memo', title, pattern, pseudocode, timeComplexity: 'O(n)', spaceComplexity: 'O(n)', conceptNotes, frames, result: ans };
 }
 
@@ -708,7 +795,7 @@ export function runMaximalSquare(matrix: number[][]): AlgorithmRunResult<number>
   const boundaryCases = [
     'Empty matrix -> area 0.',
     'All-zero matrix -> dp stays 0, area 0.',
-    'Rectangular (m != n) or single-row/single-col matrix -> maxSide <= 1.',
+    'Single-row or single-column matrix -> maxSide is at most 1.',
   ];
   const frames: EngineFrame[] = [];
   if (rows === 0 || cols === 0) {
@@ -756,17 +843,14 @@ export function runMaximalSquare(matrix: number[][]): AlgorithmRunResult<number>
       }
       maxSide = Math.max(maxSide, dp[i][j]);
 
+      // Distinct values in order, so the position never gives the answer away.
+      const choices = [...new Set([0, 1, 1 + minNeighbor, 1 + Math.max(top, left, diagonal), top + left + diagonal])].sort((a, b) => a - b);
       const practicePrompt: PracticePrompt | undefined =
-        i > 0 && j > 0 && cellVal === 1 && frames.length % 4 === 1
+        i > 0 && j > 0 && cellVal === 1
           ? {
               question: `At (${i}, ${j}) with matrix=1, top=${top}, left=${left}, diag=${diagonal}, what is dp[${i}][${j}]?`,
-              options: [
-                String(1 + minNeighbor),
-                String(1 + Math.max(top, left, diagonal)),
-                '1',
-                '0',
-              ],
-              correctIndex: 0,
+              options: choices.map(String),
+              correctIndex: choices.indexOf(1 + minNeighbor),
               explanation: `dp[${i}][${j}] = 1 + min(${top}, ${left}, ${diagonal}) = 1 + ${minNeighbor} = ${1 + minNeighbor}.`,
             }
           : undefined;
@@ -798,6 +882,14 @@ export function runMaximalSquare(matrix: number[][]): AlgorithmRunResult<number>
       });
     }
   }
+
+  frames.push({
+    ...frames[frames.length - 1],
+    active: [],
+    codeLine: 5,
+    commentary: `Every cell is filled. The largest side is ${maxSide}, so the area is ${maxSide} × ${maxSide} = ${maxSide * maxSide}.`,
+    practice: undefined,
+  });
 
   return {
     id: 'maximal-square',

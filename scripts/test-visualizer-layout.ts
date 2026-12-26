@@ -1,70 +1,31 @@
+/** Draws every step of every visualiser and checks the markup and the tutor's request limits. */
 import fs from 'node:fs';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { VisualizerScene } from '../components/problems/VisualizerScene';
+import { lessons } from '../lib/visualizers/lessons';
 
-const visualizerPath = 'components/problems/ProblemVisualizer.tsx';
-const scenePath = 'components/problems/VisualizerScene.tsx';
-const libraryPath = 'app/visualizer/page.tsx';
-const visualizer = fs.readFileSync(visualizerPath, 'utf8');
-const scene = fs.readFileSync(scenePath, 'utf8');
-const library = fs.readFileSync(libraryPath, 'utf8');
+const problems: string[] = [];
+let drawn = 0;
+for (const lesson of lessons) {
+  lesson.run(lesson.sample).frames.forEach((frame, index) => {
+    const html = renderToStaticMarkup(React.createElement(VisualizerScene, { frame }));
+    drawn += 1;
+    if (!html.includes('<svg') || /NaN|Infinity|undefined|\[object/.test(html)) problems.push(`${lesson.slug} step ${index + 1} does not draw cleanly`);
+    const [left, , width, height] = (html.match(/<svg viewBox="([-\d. ]+)"/)?.[1] ?? '').split(' ').map(Number);
+    if (!(height > 0 && height <= 420)) problems.push(`${lesson.slug} step ${index + 1} is ${height} units tall`);
+    if (!(width >= 200 && left >= 0 && left + width <= 680.01)) problems.push(`${lesson.slug} step ${index + 1} is cropped wrongly`);
+  });
+}
+
 const tutor = fs.readFileSync('components/problems/VisualizerTutor.tsx', 'utf8');
-const visualizerRoute = fs.readFileSync('app/api/ai/visualizer/route.ts', 'utf8');
+const route = fs.readFileSync('app/api/ai/visualizer/route.ts', 'utf8');
+if (!tutor.includes('new AbortController()') || !tutor.includes('15_000')) problems.push('The visualizer tutor must bound client-side provider requests.');
+if (!tutor.includes('newMessages.slice(-20)')) problems.push('The visualizer tutor must stay under the server message limit.');
+if (!route.includes('timeoutMs: 12_000') || !route.includes('fallbackText:')) problems.push('The visualizer API must provide bounded provider fallback behavior.');
 
-const requiredVisualizerMarkers = [
-  'compact?: boolean',
-  'h-full min-h-0',
-  'min-h-[380px] sm:min-h-[460px]',
-  'compact={compact}',
-  'lg:grid-cols-[minmax(0,1.15fr)_minmax(280px,.85fr)]',
-];
-
-for (const marker of requiredVisualizerMarkers) {
-  if (!visualizer.includes(marker)) {
-    throw new Error(`Visualizer layout contract missing: ${marker}`);
-  }
+if (problems.length) {
+  console.error(problems.join('\n'));
+  process.exit(1);
 }
-
-if (visualizer.includes('xl:grid-cols-[minmax(0,1.65fr)_minmax(300px,.75fr)]')) {
-  throw new Error('Visualizer scene must not share its primary row with the support panels.');
-}
-
-if (!scene.includes('min-h-[360px]')) {
-  throw new Error('Visualizer scene must retain a stable minimum render height.');
-}
-
-if (!scene.includes("compact ? 'h-full max-h-full w-full overflow-visible'") || !scene.includes("className={compact ? 'h-full w-full' : 'w-full'}")) {
-  throw new Error('Visualizer scene must support compact viewport scaling.');
-}
-
-if (!library.includes('h-[calc(100svh-56px)] overflow-hidden') || !library.includes('compact />')) {
-  throw new Error('Visualizer library must render the compact visualizer in a viewport-locked shell.');
-}
-
-if (scene.includes('animate={{ y, height') || scene.includes('animate={{ y: y')) {
-  throw new Error('Bar rectangles must not animate SVG y through Framer Motion; it double-applies browser transforms.');
-}
-
-if (!scene.includes('React.useId()') || !scene.includes('scene-arrow-${reactId}')) {
-  throw new Error('Node/graph SVG marker ids must be scoped per scene instance.');
-}
-
-if (!scene.includes('function graphPositions') || scene.includes('|| [340, 150]')) {
-  throw new Error('Graph scene must compute fallback positions instead of overlapping extra nodes at the center.');
-}
-
-if (!scene.includes('bitFontSize') || !scene.includes('indexFontSize')) {
-  throw new Error('Bits scene must scale text for longer bit strings.');
-}
-
-if (!library.includes('titleFromPath(selected.lessonPath)')) {
-  throw new Error('Visualizer workspace links must fall back to the canonical lesson slug.');
-}
-
-if (!tutor.includes('new AbortController()') || !tutor.includes('15_000')) {
-  throw new Error('Visualizer tutor must bound client-side provider requests.');
-}
-
-if (!visualizerRoute.includes('timeoutMs: 12_000') || !visualizerRoute.includes('fallbackText:')) {
-  throw new Error('Visualizer API must provide bounded provider fallback behavior.');
-}
-
-console.log('Visualizer layout verification: full-width scene and stable render height are preserved.');
+console.log(`Visualizer rendering: ${drawn} steps of ${lessons.length} visualisers draw cleanly.`);
