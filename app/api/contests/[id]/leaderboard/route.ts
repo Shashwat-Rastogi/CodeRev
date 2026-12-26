@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { finalizeContestRatings } from '@/lib/contestRatings';
 import { getRatingTier, RatingTier } from '@/lib/rating';
 
 export const dynamic = 'force-dynamic';
@@ -25,11 +26,13 @@ export async function GET(
 
     const contest = await prisma.contest.findUnique({
       where: { id: contestId },
-      select: { id: true },
+      select: { id: true, isRated: true, startTime: true, endTime: true, status: true },
     });
     if (!contest) {
       return NextResponse.json({ error: 'Contest not found' }, { status: 404 });
     }
+
+    await finalizeContestRatings(contest);
 
     const dbParticipants = await prisma.contestParticipant.findMany({
       where: { contestId },

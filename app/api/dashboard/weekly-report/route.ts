@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { callFreeModelJSON, MODELS } from '@/lib/freemodel';
 import { prisma } from '@/lib/prisma';
-import { getSessionFromRequest } from '@/lib/auth';
+import { activeStreak } from '@/lib/progress';
+import { getActiveSession } from '@/lib/auth';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
@@ -58,7 +59,7 @@ export async function GET(req: NextRequest) {
     );
     if (limitResponse) return limitResponse;
 
-    const session = getSessionFromRequest(req);
+    const session = await getActiveSession(req);
     if (!session?.userId) {
       return NextResponse.json(buildFallbackReport('Guest Coder', 0, 0));
     }
@@ -86,7 +87,7 @@ export async function GET(req: NextRequest) {
       solvedEasy = userProgress.solvedEasy;
       solvedMedium = userProgress.solvedMedium;
       solvedHard = userProgress.solvedHard;
-      streak = userProgress.streak;
+      streak = activeStreak(userProgress);
     }
 
     const latestRating = await prisma.userRating.findFirst({

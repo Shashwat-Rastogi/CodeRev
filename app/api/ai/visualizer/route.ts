@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { callFreeModelTextWithMeta } from '@/lib/freemodel';
 import { buildTeachingStylePrefix } from '@/lib/teachingStyles';
-import { getSessionFromRequest } from '@/lib/auth';
+import { getActiveSession } from '@/lib/auth';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import { dailyQuotaResponse } from '@/lib/quota';
 
@@ -9,7 +9,7 @@ export async function POST(req: NextRequest) {
   try {
     const limitResponse = await rateLimitResponseAsync(req, 'ai:visualizer', 20, 60 * 1000);
     if (limitResponse) return limitResponse;
-    const session = getSessionFromRequest(req);
+    const session = await getActiveSession(req);
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }

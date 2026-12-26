@@ -41,6 +41,7 @@ async function runTests() {
       email: adminUser.email,
       name: adminUser.name,
       role: adminUser.role,
+      tokenVersion: adminUser.tokenVersion,
     });
     const adminHeaders = { Cookie: `codeforge_session=${adminToken}` };
 

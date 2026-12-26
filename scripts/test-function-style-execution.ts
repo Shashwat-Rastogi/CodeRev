@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { outputsEquivalent } from '@/lib/output';
 import { executeCode } from '@/lib/piston';
 
 const sameTreeFunction = `#include <vector>
@@ -63,7 +64,7 @@ async function main() {
   for (const testCase of cases) {
     const testResult = await executeCode('cpp', testCase.code, testCase.input, 'catalog-regression');
     assert.equal(testResult.verdict, 'Accepted', `${testResult.verdict}: ${testResult.stderr}`);
-    assert.equal(testResult.stdout, testCase.output, `unexpected output: ${testResult.stdout}`);
+    assert.ok(outputsEquivalent(testResult.stdout, testCase.output), `unexpected output: ${testResult.stdout}`);
   }
   console.log('Function-style C++ execution passed');
 }

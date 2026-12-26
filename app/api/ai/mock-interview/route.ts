@@ -4,7 +4,7 @@ import { getProblemKnowledge, getProblemKnowledgeForTopic } from '@/lib/problemK
 import { getTeachingStyle, buildTeachingStylePrefix } from '@/lib/teachingStyles';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import { formatInterviewProfile, getInterviewProfile } from '@/lib/interviewProfiles';
-import { getSessionFromRequest } from '@/lib/auth';
+import { getActiveSession } from '@/lib/auth';
 import { dailyQuotaResponse } from '@/lib/quota';
 import { prisma } from '@/lib/prisma';
 import { EvaluationReport, isValidEvaluationReport } from '@/lib/mockInterview';
@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
   try {
-    const session = getSessionFromRequest(request);
+    const session = await getActiveSession(request);
     if (!session?.userId) {
       return NextResponse.json({ error: 'Sign in to view mock interview sessions.' }, { status: 401 });
     }
@@ -118,7 +118,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Each interview message must contain at most 10,000 characters' }, { status: 413 });
     }
 
-    const session = getSessionFromRequest(request);
+    const session = await getActiveSession(request);
     if (!session?.userId) {
       return NextResponse.json({ error: 'Sign in to use mock interviews.' }, { status: 401 });
     }

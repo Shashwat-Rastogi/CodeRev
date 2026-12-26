@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSessionFromRequest } from '@/lib/auth';
+import { finalizeContestRatings } from '@/lib/contestRatings';
 import { ensureContestProblemLinks } from '@/lib/contestProblems';
 
 export const dynamic = 'force-dynamic';
@@ -45,6 +46,7 @@ export async function GET(
     }
 
     await ensureContestProblemLinks(contest.id);
+    await finalizeContestRatings(contest);
     contest = await prisma.contest.findUnique({
       where: { id: contest.id },
       include: {
@@ -106,7 +108,10 @@ export async function GET(
       };
     });
 
-    if (problems.length === 0) {
+    if (calculatedStatus === 'UPCOMING') {
+      // Revealing the set early would give anyone who looks a head start.
+      problems = [];
+    } else if (problems.length === 0) {
       const sampleDbProblems = await prisma.problem.findMany({ take: 4 });
       const pointValues = [100, 250, 500, 1000];
       problems = sampleDbProblems.map((p, idx) => ({

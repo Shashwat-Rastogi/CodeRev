@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { callFreeModelJSONWithMeta, hasFreeModelProvider, hasGeminiProvider, MODELS } from '@/lib/freemodel';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
-import { getSessionFromRequest } from '@/lib/auth';
+import { getActiveSession } from '@/lib/auth';
 import { dailyQuotaResponse } from '@/lib/quota';
 
 export const dynamic = 'force-dynamic';
@@ -222,7 +222,7 @@ export async function POST(req: NextRequest) {
     if (typeof body.problemTitle === 'string' && body.problemTitle.length > 300) {
       return NextResponse.json({ error: 'Problem title exceeds the 300 character limit' }, { status: 413 });
     }
-    const session = getSessionFromRequest(req);
+    const session = await getActiveSession(req);
     if (!session?.userId) {
       return NextResponse.json({ error: 'Sign in to use the AI judge.' }, { status: 401 });
     }

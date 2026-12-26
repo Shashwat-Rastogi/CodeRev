@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getSessionFromRequest, requireUser } from '@/lib/auth';
+import { getActiveSession, requireUser } from '@/lib/auth';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
@@ -13,7 +13,7 @@ export async function GET(
     const limitResponse = await rateLimitResponseAsync(req, 'room:read', 40, 60 * 1000, 'Battle room polling is temporarily rate limited. Please try again shortly.');
     if (limitResponse) return limitResponse;
 
-    const session = getSessionFromRequest(req);
+    const session = await getActiveSession(req);
     if (!session?.userId) {
       return NextResponse.json({ error: 'Sign in to view a battle room.' }, { status: 401 });
     }

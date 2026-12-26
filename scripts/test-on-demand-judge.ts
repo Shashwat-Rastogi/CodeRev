@@ -286,6 +286,7 @@ async function runEmpiricalTests() {
     email: testUser.email,
     name: testUser.name,
     role: testUser.role,
+    tokenVersion: testUser.tokenVersion,
   });
 
   // 2.1 Auth Enforcement (Unauthenticated Request)

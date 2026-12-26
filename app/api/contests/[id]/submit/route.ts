@@ -4,13 +4,15 @@ import { prisma } from '@/lib/prisma';
 import { requireUser } from '@/lib/auth';
 import { executeCode, isSupportedLanguage } from '@/lib/piston';
 import { ExecutionVerdict, isInfrastructureFailureVerdict } from '@/lib/types';
-import { normalizeOutput } from '@/lib/output';
+import { outputsEquivalent } from '@/lib/output';
 import { syncAcceptedProgress } from '@/lib/progress';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import { logger } from '@/lib/logger';
 import { withIdempotency } from '@/lib/idempotency';
 
 export const dynamic = 'force-dynamic';
+/** Test cases run one after another against a remote judge. */
+export const maxDuration = 60;
 
 export async function POST(
   request: NextRequest,
@@ -76,7 +78,7 @@ export async function POST(
       return NextResponse.json({ error: 'This problem is not part of the contest.' }, { status: 400 });
     }
 
-    return withIdempotency(request, `contest-submit:${contestId}:${session.userId}`, async () => {
+    return await withIdempotency(request, `contest-submit:${contestId}:${session.userId}`, async () => {
 
     const previousAccepted = await prisma.submission.findFirst({
       where: {
@@ -127,7 +129,7 @@ export async function POST(
       const outputMatches = result.verdict !== 'Compilation Error' &&
         result.verdict !== 'Runtime Error' &&
         result.verdict !== 'TLE' &&
-        normalizeOutput(result.stdout) === normalizeOutput(testCase.expectedOutput);
+        outputsEquivalent(result.stdout, testCase.expectedOutput, contestProblem.problem);
 
       if (outputMatches) {
         passedCount += 1;
@@ -247,6 +249,9 @@ export async function POST(
     });
     });
   } catch (error: unknown) {
+    if (error instanceof SyntaxError) {
+      return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
+    }
     logger.error('contest_submit.failed', { error });
     return NextResponse.json({ error: 'Failed to process contest submission' }, { status: 500 });
   }

@@ -46,3 +46,6 @@ dev.db*
 .agents
 PROJECT_KNOWLEDGE_BASE.md
 PROJECT_KNOWLEDGE_BASE.pdf
+
+# database dumps and catalog snapshots contain live data
+/backups/

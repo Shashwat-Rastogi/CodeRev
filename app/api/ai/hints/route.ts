@@ -3,7 +3,7 @@ import { callFreeModelJSONWithMeta, MODELS } from '@/lib/freemodel';
 import { getProblemKnowledge } from '@/lib/problemKnowledge';
 import { getTeachingStyle, buildTeachingStylePrefix } from '@/lib/teachingStyles';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
-import { getSessionFromRequest } from '@/lib/auth';
+import { getActiveSession } from '@/lib/auth';
 import { dailyQuotaResponse } from '@/lib/quota';
 
 export const dynamic = 'force-dynamic';
@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'hintLevel must be 1, 2, or 3' }, { status: 400 });
     }
 
-    const session = getSessionFromRequest(request);
+    const session = await getActiveSession(request);
     if (!session?.userId) {
       return NextResponse.json({ error: 'Sign in to unlock progressive hints.' }, { status: 401 });
     }

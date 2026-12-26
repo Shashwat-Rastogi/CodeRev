@@ -6,6 +6,7 @@ export async function ensureContestProblemLinks(contestId: string): Promise<void
   if (existingCount > 0) return;
 
   const problems = await prisma.problem.findMany({
+    where: { testCases: { some: {} } },
     orderBy: { createdAt: 'asc' },
     take: 4,
     select: { id: true },

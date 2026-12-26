@@ -2,6 +2,9 @@
   "name": "coderev",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=20.19"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "prisma generate && next build",
@@ -43,8 +46,13 @@
     "test:ui-content": "tsx scripts/test-ui-content.ts",
     "test:contest-submission": "tsx scripts/test-contest-submission.ts",
     "test:room-integrity": "tsx scripts/test-room-integrity.ts",
+    "test:account-regressions": "tsx scripts/test-account-regressions.ts",
+    "test:judge-harness": "tsx scripts/test-judge-harness.ts",
+    "verify:catalog-judging": "tsx scripts/verify-catalog-judging.ts",
+    "judge:local": "tsx scripts/local-judge.ts",
+    "catalog:sync": "tsx scripts/sync-catalog-to-db.ts",
     "test:e2e": "playwright test",
-    "verify:quality": "npm run lint && npx tsc --noEmit && npm run build && npm audit --audit-level=high && npm run test:problem-statements && npm run verify:question-coverage && npm run verify:visualizers && npx tsx scripts/verify-frame-rendering.ts && npx tsx scripts/verify-visualizer-context.ts && npx tsx scripts/test-challenger-m4.ts && npm run test:visualizer-layout && npm run test:visualizer-catalog && npm run test:revision-learning && npm run test:company-surface && npm run test:contest-surface && npm run test:shared-surface && npm run test:ui-content && npm run test:input-boundaries && npm run test:provider-resilience && npm run test:gemini-failover && npm run test:execution-failover && npm run test:rate-limits && npm run test:interview-profiles && npm run test:contest-submission && npm run test:room-integrity && npx tsx scripts/test-public-boundaries.ts",
+    "verify:quality": "npm run lint && npx tsc --noEmit && npm run build && npm audit --audit-level=high && npm run test:problem-statements && npm run verify:question-coverage && npm run verify:visualizers && npx tsx scripts/verify-frame-rendering.ts && npx tsx scripts/verify-visualizer-context.ts && npx tsx scripts/test-challenger-m4.ts && npm run test:visualizer-layout && npm run test:visualizer-catalog && npm run test:revision-learning && npm run test:company-surface && npm run test:contest-surface && npm run test:shared-surface && npm run test:ui-content && npm run test:input-boundaries && npm run test:provider-resilience && npm run test:gemini-failover && npm run test:execution-failover && npm run test:rate-limits && npm run test:interview-profiles && npm run test:contest-submission && npm run test:room-integrity && npm run test:account-regressions && npm run test:judge-harness && npm run test:function-style-execution && npx tsx scripts/test-public-boundaries.ts",
     "prisma:generate": "prisma generate",
     "prisma:push": "prisma db push",
     "prisma:seed": "tsx prisma/seed.ts",

@@ -66,27 +66,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Update last active date in user progress if exists
-    await prisma.userProgress.upsert({
-      where: { userId: user.id },
-      create: {
-        userId: user.id,
-        solvedEasy: 0,
-        solvedMedium: 0,
-        solvedHard: 0,
-        streak: 1,
-        lastActiveDate: new Date(),
-      },
-      update: {
-        lastActiveDate: new Date(),
-      },
-    });
-
     const token = signToken({
       id: user.id,
       email: user.email,
       name: user.name,
       role: user.role,
+      tokenVersion: user.tokenVersion,
     });
 
     const response = NextResponse.json({
@@ -103,6 +88,9 @@ export async function POST(req: NextRequest) {
 
     return setSessionCookie(response, token);
   } catch (error: unknown) {
+    if (error instanceof SyntaxError) {
+      return NextResponse.json({ error: 'A valid sign-in request is required' }, { status: 400 });
+    }
     logger.error('auth.login.error', { error });
     return NextResponse.json(
       { error: 'Sign-in is temporarily unavailable. Please try again shortly.' },

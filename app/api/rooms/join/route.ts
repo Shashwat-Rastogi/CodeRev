@@ -46,6 +46,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true, roomCode: room.code, room });
     }
 
+    if (room.status === 'FINISHED') {
+      return NextResponse.json({ error: 'This battle has already finished.' }, { status: 409 });
+    }
+    if (room.mode === 'DUEL' && room.participants.length >= 2) {
+      return NextResponse.json({ error: 'This duel already has two coders.' }, { status: 409 });
+    }
+
     // Enforce 10 player max limit
     if (room.participants.length >= 10) {
       return NextResponse.json(

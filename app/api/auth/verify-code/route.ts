@@ -154,6 +154,7 @@ export async function POST(req: NextRequest) {
         email: user.email,
         name: user.name,
         role: user.role,
+        tokenVersion: user.tokenVersion,
       });
 
       const response = NextResponse.json({
@@ -191,6 +192,7 @@ export async function POST(req: NextRequest) {
         email: user.email,
         name: user.name,
         role: user.role,
+        tokenVersion: user.tokenVersion,
       });
 
       const response = NextResponse.json({

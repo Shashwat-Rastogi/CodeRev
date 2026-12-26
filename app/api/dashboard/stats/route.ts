@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { activeStreak } from '@/lib/progress';
 import { getRatingTier } from '@/lib/rating';
 import { computeTopicProficiency, TopicProficiencyScore } from '@/lib/intelligence';
 
@@ -252,7 +253,7 @@ export async function GET(req: NextRequest) {
     let solvedEasy = 0;
     let solvedMedium = 0;
     let solvedHard = 0;
-    let streak = userProgress?.streak ?? 0;
+    const streak = activeStreak(userProgress);
     let currentRating = userRatings.length > 0 ? userRatings[userRatings.length - 1].rating : 0;
 
     const accuracy = totalSubmissions > 0

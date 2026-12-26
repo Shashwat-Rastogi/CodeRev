@@ -77,91 +77,71 @@ export async function withIdempotency(
   const upstash = getUpstashConfig();
 
   if (upstash) {
+    let locked: boolean;
     try {
       const acquired = await redisCommand(upstash, ['SET', redisKey, '__PENDING__', 'PX', LOCK_TTL_MS, 'NX']);
       if (acquired !== 'OK') {
         const existing = await redisCommand(upstash, ['GET', redisKey]);
-        if (existing === '__PENDING__' || existing === null) {
-          return NextResponse.json(
-            { error: 'A request with this Idempotency-Key is already in progress.' },
-            { status: 409 },
-          );
-        }
-        if (typeof existing === 'string') {
-          try {
-            const parsed = JSON.parse(existing) as StoredResponse;
-            return replayResponse(parsed);
-          } catch {
-          }
-        }
+        if (typeof existing !== 'string' || existing === '__PENDING__') return inProgressResponse();
+        return replayResponse(JSON.parse(existing) as StoredResponse);
       }
-
-      try {
-        const response = await handler();
-        if (response.status < 500) {
-          const cloned = response.clone();
-          const body = await cloned.json().catch(() => null);
-          if (body !== null) {
-            await redisCommand(upstash, [
-              'SET',
-              redisKey,
-              JSON.stringify({ status: response.status, body }),
-              'PX',
-              RESPONSE_TTL_MS,
-            ]);
-          } else {
-            await redisCommand(upstash, ['DEL', redisKey]);
-          }
-        } else {
-          await redisCommand(upstash, ['DEL', redisKey]);
-        }
-        return response;
-      } catch (err) {
-        await redisCommand(upstash, ['DEL', redisKey]).catch(() => undefined);
-        throw err;
-      }
+      locked = true;
     } catch (error) {
       console.warn('[idempotency] Upstash Redis unavailable, falling back to memory:', error);
+      locked = false;
+    }
+    // The handler runs outside the try block above: a failure in it, or while storing
+    // its response, must never fall through to the memory path and run it twice.
+    if (locked) {
+      const store = (command: unknown[]) => redisCommand(upstash, command).catch((error) => {
+        console.warn('[idempotency] could not store the response:', error);
+      });
+      return runAndStore(handler, {
+        save: (stored) => store(['SET', redisKey, JSON.stringify(stored), 'PX', RESPONSE_TTL_MS]),
+        release: () => store(['DEL', redisKey]),
+      });
     }
   }
 
   const now = Date.now();
   const existing = memoryStore.get(redisKey);
   if (existing && existing.expiresAt > now) {
-    if (existing.state === 'pending') {
-      return NextResponse.json(
-        { error: 'A request with this Idempotency-Key is already in progress.' },
-        { status: 409 },
-      );
-    }
-    if (existing.response) {
-      return replayResponse(existing.response);
-    }
+    if (existing.state === 'pending') return inProgressResponse();
+    if (existing.response) return replayResponse(existing.response);
   }
 
   purgeExpiredMemory(now);
   memoryStore.set(redisKey, { state: 'pending', expiresAt: now + LOCK_TTL_MS });
-
-  try {
-    const response = await handler();
-    if (response.status < 500) {
-      const cloned = response.clone();
-      const body = await cloned.json().catch(() => null);
-      if (body !== null) {
-        memoryStore.set(redisKey, {
-          state: 'completed',
-          expiresAt: Date.now() + RESPONSE_TTL_MS,
-          response: { status: response.status, body },
-        });
-      } else {
-        memoryStore.delete(redisKey);
-      }
-    } else {
+  return runAndStore(handler, {
+    save: async (response) => {
+      memoryStore.set(redisKey, { state: 'completed', expiresAt: Date.now() + RESPONSE_TTL_MS, response });
+    },
+    release: async () => {
       memoryStore.delete(redisKey);
-    }
-    return response;
-  } catch (err) {
-    memoryStore.delete(redisKey);
-    throw err;
+    },
+  });
+}
+
+function inProgressResponse(): NextResponse {
+  return NextResponse.json(
+    { error: 'A request with this Idempotency-Key is already in progress.' },
+    { status: 409 },
+  );
+}
+
+async function runAndStore(
+  handler: () => Promise<NextResponse>,
+  storage: { save: (response: StoredResponse) => Promise<unknown>; release: () => Promise<unknown> },
+): Promise<NextResponse> {
+  let response: NextResponse;
+  try {
+    response = await handler();
+  } catch (error) {
+    await storage.release();
+    throw error;
   }
+  const body = response.status < 500 ? await response.clone().json().catch(() => null) : null;
+  if (body === null) await storage.release();
+  else await storage.save({ status: response.status, body });
+  return response;
 }

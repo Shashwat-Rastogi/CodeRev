@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { activeStreak } from '@/lib/progress';
 import { getRatingTier } from '@/lib/rating';
 import { callFreeModelJSON } from '@/lib/freemodel';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
@@ -117,9 +118,9 @@ async function loadProfile(id: string) {
     ratingTier: getRatingTier(rating),
     solved,
     accuracy,
-    streak: progress?.streak || 0,
+    streak: activeStreak(progress),
     lastActiveDate: progress?.lastActiveDate?.toISOString() || null,
-    consistency: Math.min(100, Math.round((progress?.streak || 0) * 10 + Math.min(accepted.length, 40))),
+    consistency: Math.min(100, Math.round(activeStreak(progress) * 10 + Math.min(accepted.length, 40))),
     ratingHistory,
     recentSubmissions: submissions.slice(0, 10).map((item) => ({
       status: item.status,

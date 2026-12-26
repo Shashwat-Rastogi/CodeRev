@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { activeStreak } from '@/lib/progress';
 import { getRatingTier, RatingTier } from '@/lib/rating';
 import { getTtlCached } from '@/lib/ttlCache';
 
@@ -125,7 +126,7 @@ export async function GET(req: NextRequest) {
         const progressRec = progressMap.get(userId);
         const rating = userRatingMap.get(userId) || 0; // Default 0 for unrated users
         const dbUser = dbUserMap.get(userId);
-        const streak = progressRec?.streak || 0;
+        const streak = activeStreak(progressRec);
 
         leaderboard.push({
           rank: 0,

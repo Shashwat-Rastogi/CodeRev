@@ -31,7 +31,7 @@ CodeRev **never** executes untrusted user code inside the Next.js server process
 
 ## 3. Resource Limits & Constraints
 
-- **CPU Time Limit:** `cpu_time_limit` derived from `problem.timeLimit` (default `1.0s`, clamped `0.5s–5.0s`), plus `wall_time_limit` (`timeLimit * 3`, capped at `15s`).
+- **CPU Time Limit:** a fixed `cpu_time_limit` per run set in `lib/piston.ts`. `problem.timeLimit` is display-only.
 - **Memory Limit:** `memory_limit` in KB derived from `problem.memoryLimit` (default `256 MB`, clamped `64 MB–512 MB`).
 - **Output Cap:** `stdout` / `stderr` / `compile_output` truncated safely (`<= 64 KB` per stream) and `max_file_size` bounded (`1024 KB`).
 - **Request Timeout:** `AbortSignal.timeout(15_000)` on every provider HTTP call.

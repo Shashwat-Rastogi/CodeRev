@@ -12,6 +12,8 @@ import { logger } from '@/lib/logger';
 import { withIdempotency } from '@/lib/idempotency';
 
 export const dynamic = 'force-dynamic';
+/** Test cases run one after another against a remote judge. */
+export const maxDuration = 60;
 
 export async function POST(request: NextRequest) {
   const limitResponse = await rateLimitResponseAsync(
@@ -49,7 +51,7 @@ export async function POST(request: NextRequest) {
     }
     const activeUserId = auth.user.id;
 
-    return withIdempotency(request, `submissions:${activeUserId}`, async () => {
+    return await withIdempotency(request, `submissions:${activeUserId}`, async () => {
     // Fetch problem and all test cases
     const problem = await prisma.problem.findUnique({
       where: { id: problemId },
@@ -63,8 +65,8 @@ export async function POST(request: NextRequest) {
     const testCases = problem.testCases;
     if (testCases.length === 0) {
       return NextResponse.json(
-        { error: 'Problem has no test cases configured' },
-        { status: 400 }
+        { error: 'Automatic judging is not available for this problem yet. You can still run your code with custom input.' },
+        { status: 409 }
       );
     }
 
@@ -178,7 +180,7 @@ export async function POST(request: NextRequest) {
       }
 
       // Check string output matching
-      if (outputsEquivalent(execResult.stdout, tc.expectedOutput)) {
+      if (outputsEquivalent(execResult.stdout, tc.expectedOutput, problem)) {
         passedCount++;
         testResults.push({
           testCaseId: tc.id,
@@ -347,6 +349,9 @@ export async function POST(request: NextRequest) {
     });
     });
   } catch (error: unknown) {
+    if (error instanceof SyntaxError) {
+      return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
+    }
     logger.error('submissions.create_failed', { error });
     return NextResponse.json(
       { error: 'Submission processing error' },

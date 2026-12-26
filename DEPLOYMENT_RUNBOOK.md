@@ -83,14 +83,16 @@ chat history. Do not commit `.env`, `.env.local`, or generated provider keys.
 
 ## 3. Apply the Database Schema Safely
 
-The current repository has no Prisma migration history. Do not use
-`prisma db push` against an existing production database as a release step.
+Reviewed migrations live in `prisma/migrations`. Do not use `prisma db push`
+or `npm run prisma:seed` against an existing production database: seeding
+erases submissions, progress and ratings, and refuses to run once accounts
+exist.
 
 1. Back up production and restore a copy into staging.
-2. Review the current schema against `prisma/schema.prisma` and create a
-   reviewed baseline migration for the existing database.
-3. Apply the baseline/index changes to staging first with `npx prisma migrate
-   deploy`.
+2. Run `npx prisma migrate status` against the existing database. If it was
+   created with `db push`, mark each migration it already contains with
+   `npx prisma migrate resolve --applied <name>`.
+3. Apply pending migrations to staging first with `npx prisma migrate deploy`.
 4. Run the catalog, company-tag, and forensic checks against staging.
 5. Resolve the baseline as applied only after the existing production schema
    is confirmed to match; then use reviewed migrations for every later change.
@@ -100,16 +102,36 @@ The current repository has no Prisma migration history. Do not use
 The new `ContestParticipant` uniqueness invariant and the targeted indexes are
 not proven in production until this migration rollout is completed.
 
+## 3.05 Update the Problem Catalog
+
+Starter templates and test cases live in the database, so deploying new code
+does not change them. After a release that touches
+`prisma/seedData/leetcode400.json`:
+
+```bash
+npm run catalog:sync                          # report only, writes nothing
+npm run catalog:sync -- --apply --statements  # saves current rows to backups/, then updates
+```
+
+The command prints the database host first. It keeps problem ids and never
+touches accounts, submissions, progress or contests. It replaces test cases
+that were edited in the admin panel, so check the reported number of hidden
+tests before applying.
+
 ## 3.1 Automated Database Backups & Restore Verification
 
 1. **GitHub Repository Secret**: Add `DATABASE_BACKUP_URL` (direct/unpooled
    PostgreSQL connection string) under **Settings -> Secrets and variables ->
    Actions**. Never use a PgBouncer/pooled transaction URL for `pg_dump`.
+   Also add `BACKUP_ENCRYPTION_PASSPHRASE` (20 characters or more) and keep a
+   copy in a password manager. The repository is public, so its artifacts are
+   downloadable by others, and the workflow refuses to run unencrypted.
 2. **Scheduled & Manual Workflow (`.github/workflows/db-backup.yml`)**: Runs
-   daily at `03:00 UTC` and supports `workflow_dispatch`. It runs PostgreSQL 17
+   daily at `03:00 UTC` and supports `workflow_dispatch`. It runs PostgreSQL 18
    `pg_dump --format=custom --no-owner --no-acl`, verifies the archive table of
-   contents via `pg_restore --list`, and uploads a gzipped backup artifact
-   (`.dump.gz` + `.toc`) with 30-day retention.
+   contents via `pg_restore --list`, encrypts the dump with AES-256, and uploads
+   `coderev-backup.dump.enc` with 30-day retention. When the database server is
+   upgraded, raise `POSTGRES_IMAGE` in the workflow to match.
 3. **Operator Script (`scripts/backup-db.sh`)**: Run locally or from an
    operator host (loads `.env.local`/`.env` automatically if
    `DATABASE_BACKUP_URL`/`DATABASE_URL` are unset) without mutating any
@@ -120,12 +142,14 @@ not proven in production until this migration rollout is completed.
    ```
 
 4. **Artifact & Staging Restore Verification**: Download an artifact from
-   GitHub Actions (`coderev-db-backup-<run_id>`), decompress it, inspect the
+   GitHub Actions (`coderev-db-backup-<run_id>`), decrypt it, inspect the
    TOC, and test-restore into a dedicated **staging** database (never
    production):
 
    ```bash
-   gunzip -c coderev-backup.dump.gz > coderev-backup.dump
+   export BACKUP_ENCRYPTION_PASSPHRASE=...
+   openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:BACKUP_ENCRYPTION_PASSPHRASE \
+     -in coderev-backup.dump.enc -out coderev-backup.dump
    pg_restore --list coderev-backup.dump
    pg_restore --clean --if-exists --no-owner --no-acl --dbname="$STAGING_DATABASE_URL" coderev-backup.dump
    ```

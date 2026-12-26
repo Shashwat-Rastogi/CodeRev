@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { callFreeModel, hasFreeModelProvider, MODELS } from '@/lib/freemodel';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
-import { getSessionFromRequest } from '@/lib/auth';
+import { getActiveSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 
 export const dynamic = 'force-dynamic';
@@ -146,7 +146,7 @@ function scoreGap(leader: BattleParticipant | undefined, chaser: BattleParticipa
 async function verifyPrivateRoomAccess(req: NextRequest, roomCode: string, privacyMode: boolean): Promise<NextResponse | null> {
   if (!privacyMode || !PRIVATE_ROOM_CODE_PATTERN.test(roomCode)) return null;
 
-  const session = getSessionFromRequest(req);
+  const session = await getActiveSession(req);
   if (!session?.userId) {
     return NextResponse.json({ error: 'Sign in to use private room commentary.' }, { status: 401 });
   }

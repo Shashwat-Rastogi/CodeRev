@@ -100,6 +100,7 @@ export async function DELETE(req: NextRequest) {
       await tx.roomParticipant.deleteMany({ where: { userId: user.id } });
       await tx.emailVerification.deleteMany({ where: { email: { in: emailCandidates } } });
       await tx.userProgress.deleteMany({ where: { userId: user.id } });
+      await tx.mockInterviewSession.deleteMany({ where: { userId: user.id } });
       await tx.revisionCard.deleteMany({ where: { userId: user.id } });
       await tx.contestParticipant.deleteMany({ where: { userId: user.id } });
       await tx.userRating.deleteMany({ where: { userId: user.id } });

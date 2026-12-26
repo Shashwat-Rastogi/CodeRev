@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
     const finalHostName = payload.name;
 
     // Pick random problems based on difficulty
-    let problemWhere: Prisma.ProblemWhereInput = {};
+    const problemWhere: Prisma.ProblemWhereInput = { testCases: { some: {} } };
     if (normalizedDifficulty === 'EASY') problemWhere.difficulty = 'EASY';
     else if (normalizedDifficulty === 'MEDIUM') problemWhere.difficulty = 'MEDIUM';
     else if (normalizedDifficulty === 'HARD') problemWhere.difficulty = 'HARD';

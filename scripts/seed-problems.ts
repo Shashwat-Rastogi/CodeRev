@@ -20,6 +20,15 @@ export async function seedDatabase() {
 
   console.log(`📦 Loaded ${dataset.length} problems from ${datasetPath}`);
 
+  // Seeding deletes submissions, ratings and progress, so never do that to a database people use.
+  const accounts = await prisma.user.count();
+  if (accounts > 0 && process.env.ALLOW_DESTRUCTIVE_SEED !== 'true') {
+    throw new Error(
+      `Refusing to seed: this database has ${accounts} account(s) and seeding erases their submissions and progress. ` +
+      'To update problems in place run "npm run catalog:sync". To wipe a disposable database set ALLOW_DESTRUCTIVE_SEED=true.',
+    );
+  }
+
   // 1. Clean existing records in dependency order
   console.log('🧹 Cleaning existing database tables...');
   await prisma.userRating.deleteMany({});

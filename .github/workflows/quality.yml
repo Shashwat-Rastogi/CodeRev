@@ -36,6 +36,7 @@ jobs:
       JWT_SECRET: ci-only-not-a-production-secret
       APP_URL: http://localhost:3000
       NEXT_PUBLIC_APP_URL: http://localhost:3000
+      JUDGE0_API_URL: http://127.0.0.1:2358/submissions?wait=true
 
     steps:
       - name: Check out repository
@@ -44,20 +45,27 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
       - name: Prepare database schema
-        run: npx prisma db push
+        run: |
+          npx prisma migrate deploy
+          npx prisma migrate diff --exit-code --from-schema-datamodel prisma/schema.prisma --to-schema-datasource prisma/schema.prisma
 
       - name: Seed database
         run: npm run prisma:seed
 
       - name: Sync visualizer catalog to CI problem IDs
         run: npx tsx scripts/sync-visualizer-catalog.ts
+
+      - name: Start the development judge
+        run: |
+          nohup npm run judge:local > "$RUNNER_TEMP/judge.log" 2>&1 &
+          curl --silent --show-error --fail --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:2358/
 
       - name: Run quality gate
         run: npm run verify:quality

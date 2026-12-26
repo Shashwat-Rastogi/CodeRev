@@ -35,7 +35,7 @@ if (!scene.includes("compact ? 'h-full max-h-full w-full overflow-visible'") || 
   throw new Error('Visualizer scene must support compact viewport scaling.');
 }
 
-if (!library.includes('h-[calc(100svh-56px)] overflow-hidden') || !library.includes('compact />')) {
+if (!library.includes('lg:h-[calc(100svh-56px)] lg:overflow-hidden') || !library.includes('compact />')) {
   throw new Error('Visualizer library must render the compact visualizer in a viewport-locked shell.');
 }
 

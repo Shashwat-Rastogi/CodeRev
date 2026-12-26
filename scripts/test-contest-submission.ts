@@ -60,7 +60,7 @@ async function runTests() {
         newRating: 1200,
       },
     });
-    const token = signToken({ id: user.id, email: user.email, name: user.name, role: user.role });
+    const token = signToken({ id: user.id, email: user.email, name: user.name, role: user.role, tokenVersion: user.tokenVersion });
     const headers = { Cookie: `codeforge_session=${token}`, 'Content-Type': 'application/json' };
     const solution = `class Solution:\n    def twoSum(self, nums, target):\n        for i in range(len(nums)):\n            for j in range(i + 1, len(nums)):\n                if nums[i] + nums[j] == target:\n                    return [i, j]\n`;
 
