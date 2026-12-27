@@ -12,8 +12,12 @@ import {
   CheckCircle2,
   Braces,
 } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
 
 export const HeroSection: React.FC = () => {
+  const { user, loading } = useAuth();
+  // Until we know who is visiting, keep the space but hide the wording, so signed-in users never see the visitor copy.
+  const authCopyVisibility = loading ? 'invisible' : '';
   const stats = [
     {
       label: 'Curated Problems',
@@ -74,22 +78,22 @@ export const HeroSection: React.FC = () => {
         initial={false}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, delay: 0.2 }}
-        className="mt-6 max-w-3xl text-base sm:text-xl theme-muted leading-relaxed font-normal"
+        className={`mt-6 max-w-3xl text-base sm:text-xl theme-muted leading-relaxed font-normal ${authCopyVisibility}`}
       >
-        Run code in 5 languages without signing up. Every failed submission diagnoses whether you missed an edge case, complexity bound, pattern, or implementation detail—and schedules a spaced-repetition retry.
+        {user ? 'Run code in 5 languages.' : 'Run code in 5 languages without signing up.'} Every failed submission diagnoses whether you missed an edge case, complexity bound, pattern, or implementation detail—and schedules a spaced-repetition retry.
       </motion.p>
 
       <motion.div
         initial={false}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, delay: 0.3 }}
-        className="mt-8 flex flex-wrap items-center justify-center gap-4"
+        className={`mt-8 flex flex-wrap items-center justify-center gap-4 ${authCopyVisibility}`}
       >
         <Link
-          href="/problems/two-sum"
+          href={user ? '/problems' : '/problems/two-sum'}
           className="group relative inline-flex items-center gap-2.5 px-6 py-3 rounded-lg theme-btn-primary font-bold text-sm transition-all hover:scale-[1.02] active:scale-[0.98]"
         >
-          <span>Try a Problem Free</span>
+          <span>{user ? 'Continue Practicing' : 'Try a Problem Free'}</span>
           <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
         </Link>
       </motion.div>
