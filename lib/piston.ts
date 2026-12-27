@@ -218,6 +218,23 @@ function buildJudge0Headers(endpoint: string): Record<string, string> {
   return headers;
 }
 
+/** Longest a single run waits for a judge that is at its concurrency or per-minute limit. */
+const MAX_BUSY_WAIT_MS = 8_000;
+
+/**
+ * How long a busy judge asked us to wait. A refused run was never started, so
+ * sending it again is safe. No Retry-After means waiting will not help, for
+ * example when the monthly allowance is spent.
+ */
+function busyWaitMs(response: Response): number | null {
+  if (response.status !== 429 && response.status !== 503) return null;
+  const header = response.headers.get('retry-after')?.trim();
+  if (!header) return null;
+  const seconds = Number(header);
+  const wait = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(header) - Date.now();
+  return Number.isFinite(wait) ? Math.max(wait, 250) : null;
+}
+
 async function executeWithJudge0(
   endpoint: string,
   languageId: number,
@@ -226,19 +243,28 @@ async function executeWithJudge0(
   cpuTimeLimit: number,
   memoryLimitKb: number,
 ): Promise<PistonResult> {
-  const response = await fetch(endpoint, {
+  const body = JSON.stringify({
+    source_code: sourceCode,
+    language_id: languageId,
+    stdin,
+    cpu_time_limit: cpuTimeLimit,
+    memory_limit: memoryLimitKb,
+    max_file_size: 1024,
+  });
+  const send = () => fetch(endpoint, {
     method: 'POST',
     headers: buildJudge0Headers(endpoint),
     signal: AbortSignal.timeout(12_000),
-    body: JSON.stringify({
-      source_code: sourceCode,
-      language_id: languageId,
-      stdin,
-      cpu_time_limit: cpuTimeLimit,
-      memory_limit: memoryLimitKb,
-      max_file_size: 1024,
-    }),
+    body,
   });
+
+  let response = await send();
+  const retryUntil = Date.now() + MAX_BUSY_WAIT_MS;
+  for (let wait = busyWaitMs(response); wait !== null && Date.now() + wait <= retryUntil; wait = busyWaitMs(response)) {
+    await response.body?.cancel();
+    await new Promise((resolve) => setTimeout(resolve, wait));
+    response = await send();
+  }
 
   if (!response.ok) {
     throw new ExecutionProviderError('PROVIDER_HTTP_ERROR', `Judge0 HTTP ${response.status}`);

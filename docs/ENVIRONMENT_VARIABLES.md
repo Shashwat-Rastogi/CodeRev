@@ -6,8 +6,8 @@
 | `JWT_SECRET` | Yes (>= 32 chars) | Server | Signs session JWTs (`codeforge_session`) and HMAC-hashes OTP codes. |
 | `APP_URL` | Yes | Server | Canonical server origin URL for OAuth callbacks and startup validation. |
 | `NEXT_PUBLIC_APP_URL` | Recommended | Client/Server | Public canonical URL for metadata, `sitemap.xml`, and `robots.txt`. |
-| `JUDGE0_API_URL` | Yes (or `PISTON_API_URL`) | Server | Judge0-compatible code execution endpoint (OnlineCompiler.io). |
-| `JUDGE0_API_KEY` | Yes (when Judge0 requires auth) | Server | API key sent via `X-Auth-Token` / provider header from the server only. |
+| `JUDGE0_API_URL` | Yes (or `PISTON_API_URL`) | Server | Judge0-compatible code execution endpoint. For OnlineCompiler.io: `https://api.onlinecompiler.io/api/judge0`. |
+| `JUDGE0_API_KEY` | Yes (when Judge0 requires auth) | Server | API key, sent from the server only: `Authorization` for OnlineCompiler.io, `X-RapidAPI-Key` for RapidAPI, otherwise `X-Auth-Token`. |
 | `PISTON_API_URL` | Optional fallback | Server | Secondary Piston execution endpoint. |
 | `UPSTASH_REDIS_REST_URL` | Yes | Server | Upstash Redis REST URL for shared rate limiting and daily quotas. |
 | `UPSTASH_REDIS_REST_TOKEN` | Yes | Server | Upstash Redis REST token. |
