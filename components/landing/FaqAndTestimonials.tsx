@@ -13,10 +13,12 @@ import {
   Code2,
   BarChart3,
 } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
 
 interface FaqItem {
   question: string;
   answer: string;
+  visitorsOnly?: boolean;
 }
 
 const FAQS: FaqItem[] = [
@@ -49,6 +51,7 @@ const FAQS: FaqItem[] = [
     question: 'Can I try a problem before signing up?',
     answer:
       'Yes. You can open any problem, write code in all 5 languages, and run sample test cases without an account. Sign in with GitHub or Google when you want to save submissions and track your Revision Deck.',
+    visitorsOnly: true,
   },
 ];
 
@@ -62,6 +65,8 @@ const TRUST_STATS = [
 ];
 
 export const FaqAndTestimonials: React.FC = () => {
+  const { user } = useAuth();
+  const faqs = FAQS.filter((faq) => !(user && faq.visitorsOnly));
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   const toggleFaq = (idx: number) => {
@@ -127,7 +132,7 @@ export const FaqAndTestimonials: React.FC = () => {
         </div>
 
         <div className="space-y-2">
-          {FAQS.map((faq, idx) => {
+          {faqs.map((faq, idx) => {
             const isOpen = openIndex === idx;
             return (
               <motion.div

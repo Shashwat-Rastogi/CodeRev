@@ -29,7 +29,9 @@ import {
 
 export const Navbar: React.FC = () => {
   const pathname = usePathname();
-  const { user, logout } = useAuth();
+  const { user, loading, logout } = useAuth();
+  // Hold back the sign-in links until we know who is visiting, so signed-in users never see them flash.
+  const signInVisibility = loading ? 'invisible' : '';
   const { theme, setTheme } = useTheme();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
@@ -308,14 +310,14 @@ export const Navbar: React.FC = () => {
             </div>
             <Link
               href="/login"
-              className="liquid-action-button flex items-center gap-1.5 px-3 py-2 text-xs font-medium theme-text"
+              className={`liquid-action-button flex items-center gap-1.5 px-3 py-2 text-xs font-medium theme-text ${signInVisibility}`}
             >
               <LogIn className="h-4 w-4" aria-hidden="true" />
               <span>Sign In</span>
             </Link>
             <Link
               href="/register"
-              className="liquid-primary-button flex items-center gap-1.5 px-4 py-2 text-xs font-medium"
+              className={`liquid-primary-button flex items-center gap-1.5 px-4 py-2 text-xs font-medium ${signInVisibility}`}
             >
               <UserPlus className="h-4 w-4" aria-hidden="true" />
               <span>Sign Up</span>
@@ -452,7 +454,7 @@ export const Navbar: React.FC = () => {
                   </button>
                 </div>
               ) : (
-                <div className="grid grid-cols-2 gap-3">
+                <div className={`grid grid-cols-2 gap-3 ${signInVisibility}`}>
                   <Link
                     href="/login"
                     onClick={() => setIsMobileMenuOpen(false)}
