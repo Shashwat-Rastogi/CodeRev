@@ -98,6 +98,10 @@ export default function PrivacyPage() {
               <span className="text-white font-medium">Sentry:</span> captures application exceptions and
               performance traces with PII collection disabled by default so we can diagnose crashes.
             </li>
+            <li>
+              <span className="text-white font-medium">Vercel Web Analytics:</span> counts page views and visitors, with
+              the page address, referring site, approximate location, browser, and device type. It does not use cookies.
+            </li>
           </ul>
         </section>
 
