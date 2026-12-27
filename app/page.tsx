@@ -1,10 +1,12 @@
-'use client';
-
-import React from 'react';
+import type { Metadata } from 'next';
 import { HeroSection } from '@/components/landing/HeroSection';
 import { MonacoPreviewDemo } from '@/components/landing/MonacoPreviewDemo';
 import { CoreFeaturesGrid } from '@/components/landing/CoreFeaturesGrid';
 import { FaqAndTestimonials } from '@/components/landing/FaqAndTestimonials';
+
+export const metadata: Metadata = {
+  alternates: { canonical: '/' },
+};
 
 export default function Home() {
   const jsonLd = {

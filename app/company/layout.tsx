@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Company Prep',
+  title: { default: 'Company Prep', template: '%s | CodeRev' },
   description:
     'Practice company-specific coding interview questions and system design challenges tagged by frequency and difficulty.',
   alternates: {

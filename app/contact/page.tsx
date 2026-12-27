@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   title: 'Contact & Support',
   description:
     'Get help with CodeRev, report bugs on GitHub Issues, or access privacy, terms, and account deletion resources.',
+  alternates: { canonical: '/contact' },
 };
 
 export default function ContactPage() {

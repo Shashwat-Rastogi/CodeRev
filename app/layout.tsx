@@ -7,6 +7,7 @@ import { AuthProvider } from '@/context/AuthContext';
 import { ThemeProvider } from '@/context/ThemeContext';
 import Navbar from '@/components/navbar/Navbar';
 import Footer from '@/components/footer/Footer';
+import { getSiteUrl } from '@/lib/site';
 
 const lexend = Lexend({
   subsets: ['latin'],
@@ -32,20 +33,8 @@ const jetbrainsMono = JetBrains_Mono({
   variable: '--font-jetbrains-mono',
 });
 
-function resolveMetadataBase(): URL {
-  const raw =
-    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
-    process.env.APP_URL?.trim() ||
-    'http://localhost:3000';
-  try {
-    return new URL(raw);
-  } catch {
-    return new URL('http://localhost:3000');
-  }
-}
-
 export const metadata: Metadata = {
-  metadataBase: resolveMetadataBase(),
+  metadataBase: new URL(getSiteUrl()),
   title: {
     default: 'CodeRev — DSA & Competitive Programming',
     template: '%s | CodeRev',
@@ -53,18 +42,13 @@ export const metadata: Metadata = {
   description:
     'Practice DSA, execute code in 5 languages, get guided code reviews and hints, compete in rated contests, and prepare for technical interviews — all in one platform.',
   keywords: ['DSA', 'competitive programming', 'coding practice', 'code review', 'interview prep', 'LeetCode alternative'],
+  // No title, description or url here: every page inherits this object and fills those in from its own metadata.
   openGraph: {
-    title: 'CodeRev',
-    description: 'DSA and competitive programming platform',
     type: 'website',
     siteName: 'CodeRev',
-    url: '/',
   },
   twitter: {
-    card: 'summary_large_image',
-    title: 'CodeRev — DSA & Competitive Programming',
-    description:
-      'Practice DSA, execute code in 5 languages, get guided code reviews and hints, compete in rated contests, and prepare for technical interviews.',
+    card: 'summary',
   },
   robots: {
     index: true,
