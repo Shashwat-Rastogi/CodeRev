@@ -2,7 +2,9 @@ export const FREEMODEL_BASE_URL = process.env.FREEMODEL_BASE_URL || 'https://api
 export const FREEMODEL_API_KEY = process.env.FREEMODEL_API_KEY || '';
 export const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3-flash-preview';
 export const GEMINI_THINKING_LEVEL = process.env.GEMINI_THINKING_LEVEL || 'minimal';
-export const GEMINI_TIMEOUT_MS = Number(process.env.GEMINI_TIMEOUT_MS || 30_000);
+export /** Timers can fire a moment before the clock reaches the deadline, so a sliver of time left counts as none. */
+const MIN_ATTEMPT_MS = 5;
+const GEMINI_TIMEOUT_MS = Number(process.env.GEMINI_TIMEOUT_MS || 30_000);
 
 function getFreeModelApiKeys(): string[] {
   return [
@@ -101,7 +103,7 @@ export async function callFreeModelTextWithMeta(
       const remainingTimeout = requestDeadline === null
         ? 5000
         : requestDeadline - Date.now();
-      if (remainingTimeout <= 0) {
+      if (remainingTimeout < MIN_ATTEMPT_MS) {
         lastError = new Error('FreeModel provider request timed out.');
         break;
       }
@@ -173,7 +175,7 @@ async function callGeminiText(
 
   for (const [index, apiKey] of apiKeys.entries()) {
     const remaining = deadline - Date.now();
-    if (remaining <= 0) break;
+    if (remaining < MIN_ATTEMPT_MS) break;
     try {
       const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`, {
         method: 'POST',

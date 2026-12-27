@@ -226,6 +226,7 @@ async function runExhaustiveEdgeCaseVerification() {
       email: newUser.email,
       name: newUser.name,
       role: newUser.role,
+      tokenVersion: newUser.tokenVersion,
     });
 
     const session = verifyToken(token);

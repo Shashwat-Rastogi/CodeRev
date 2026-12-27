@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSessionFromRequest } from '@/lib/auth';
+import { finalizeContestRatings } from '@/lib/contestRatings';
 import { ensureContestProblemLinks } from '@/lib/contestProblems';
 
 export const dynamic = 'force-dynamic';
@@ -32,6 +33,8 @@ export async function GET(
                 inputFormat: true,
                 outputFormat: true,
                 constraints: true,
+                codeTemplates: { select: { language: true, code: true } },
+                testCases: { where: { isSample: true }, select: { input: true, expectedOutput: true } },
               },
             },
           },
@@ -45,6 +48,7 @@ export async function GET(
     }
 
     await ensureContestProblemLinks(contest.id);
+    await finalizeContestRatings(contest);
     contest = await prisma.contest.findUnique({
       where: { id: contest.id },
       include: {
@@ -64,6 +68,8 @@ export async function GET(
                 inputFormat: true,
                 outputFormat: true,
                 constraints: true,
+                codeTemplates: { select: { language: true, code: true } },
+                testCases: { where: { isSample: true }, select: { input: true, expectedOutput: true } },
               },
             },
           },
@@ -102,27 +108,15 @@ export async function GET(
         inputFormat: cp.problem.inputFormat,
         outputFormat: cp.problem.outputFormat,
         constraints: cp.problem.constraints,
+        codeTemplates: cp.problem.codeTemplates,
+        sampleTests: cp.problem.testCases,
         topicTags: JSON.parse(cp.problem.topicTags || '[]'),
       };
     });
 
-    if (problems.length === 0) {
-      const sampleDbProblems = await prisma.problem.findMany({ take: 4 });
-      const pointValues = [100, 250, 500, 1000];
-      problems = sampleDbProblems.map((p, idx) => ({
-        id: p.id,
-        contestProblemId: `cp-${p.id}`,
-        slug: p.slug,
-        title: p.title,
-        difficulty: p.difficulty,
-        points: pointValues[idx % 4],
-        order: idx + 1,
-        statement: p.statement,
-        inputFormat: p.inputFormat,
-        outputFormat: p.outputFormat,
-        constraints: p.constraints,
-        topicTags: JSON.parse(p.topicTags || '[]'),
-      }));
+    if (calculatedStatus === 'UPCOMING') {
+      // Revealing the set early would give anyone who looks a head start.
+      problems = [];
     }
 
     const durationSeconds = Math.max(
@@ -131,7 +125,7 @@ export async function GET(
     );
     const remainingSeconds = Math.max(
       0,
-      Math.floor((new Date(contest.endTime).getTime() - now.getTime()) / 1000)
+      Math.ceil((new Date(contest.endTime).getTime() - now.getTime()) / 1000)
     );
 
     return NextResponse.json({
@@ -145,6 +139,7 @@ export async function GET(
         status: calculatedStatus,
         durationSeconds,
         remainingSeconds,
+        startsInSeconds: Math.max(0, Math.ceil((contest.startTime.getTime() - now.getTime()) / 1000)),
         participantCount: contest.contestParticipants.length,
         isRegistered,
         problems,

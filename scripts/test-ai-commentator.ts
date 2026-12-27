@@ -175,8 +175,8 @@ async function runTest() {
   });
 
   try {
-    const participantToken = signToken({ id: participant.id, email: participant.email, name: participant.name, role: participant.role });
-    const outsiderToken = signToken({ id: outsider.id, email: outsider.email, name: outsider.name, role: outsider.role });
+    const participantToken = signToken({ id: participant.id, email: participant.email, name: participant.name, role: participant.role, tokenVersion: participant.tokenVersion });
+    const outsiderToken = signToken({ id: outsider.id, email: outsider.email, name: outsider.name, role: outsider.role, tokenVersion: outsider.tokenVersion });
     const privateBody = {
       roomCode: room.code,
       eventType: 'CODE_ANALYSIS',

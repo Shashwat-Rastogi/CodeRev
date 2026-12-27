@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { callFreeModelJSONWithMeta, MODELS } from '@/lib/freemodel';
-import { getSessionFromRequest } from '@/lib/auth';
+import { getActiveSession } from '@/lib/auth';
 import { getTeachingStyle, buildTeachingStylePrefix } from '@/lib/teachingStyles';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import { dailyQuotaResponse } from '@/lib/quota';
@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
   try {
     const limitResponse = await rateLimitResponseAsync(request, 'ai:recommendations', 10, 60 * 1000);
     if (limitResponse) return limitResponse;
-    const session = getSessionFromRequest(request);
+    const session = await getActiveSession(request);
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }

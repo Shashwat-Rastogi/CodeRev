@@ -39,7 +39,7 @@ async function main() {
         !db ||
         !db.statement.trim() ||
         !db.editorial.trim() ||
-        db.testCases.length === 0 ||
+        db.testCases.length !== question.testCases.length ||
         db.codeTemplates.length < 5 ||
         Object.keys(question.codeTemplates).length < 5
       )
@@ -59,13 +59,16 @@ async function main() {
     console.log(`database questions: ${problems.length}`);
     console.log(`missing canonical questions: ${missing.length}`);
     console.log(`incomplete grounded questions: ${incomplete.length}`);
+    // These have no test the judge can grade reliably. New problems must not join them.
+    const unjudged = source.filter((question) => question.testCases.length === 0).length;
+    console.log(`questions without automatic judging: ${unjudged}`);
     console.log(`canonical helper lookups: ${groundedLookups}`);
     console.log(`fine-tuning corpus examples: ${corpus.length}`);
 
     const corpusSlugs = new Set(corpus.map((entry) => entry.metadata?.slug));
     const missingCorpusExamples = source.filter((question) => !corpusSlugs.has(question.slug));
 
-    if (missing.length || incomplete.length || problems.length !== source.length || corpus.length !== source.length || missingCorpusExamples.length) {
+    if (missing.length || incomplete.length || unjudged > 79 || problems.length !== source.length || corpus.length !== source.length || missingCorpusExamples.length) {
       if (missing.length) console.error(`missing: ${missing.slice(0, 20).join(', ')}`);
       if (incomplete.length) console.error(`incomplete: ${incomplete.slice(0, 20).join(', ')}`);
       if (missingCorpusExamples.length) console.error(`missing corpus examples: ${missingCorpusExamples.slice(0, 20).map((q) => q.slug).join(', ')}`);
@@ -73,7 +76,7 @@ async function main() {
       return;
     }
 
-    console.log('Question coverage verified: every canonical question has statement, editorial, samples, and five language templates.');
+    console.log('Question coverage verified: every canonical question has a statement, editorial, its catalog tests, and five language templates.');
   } finally {
     await prisma.$disconnect();
   }

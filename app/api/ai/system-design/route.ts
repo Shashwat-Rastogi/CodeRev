@@ -4,6 +4,7 @@ import { getTeachingStyle, buildTeachingStylePrefix } from '@/lib/teachingStyles
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import { requireUser } from '@/lib/auth';
 import { dailyQuotaResponse } from '@/lib/quota';
+import { invalidRequestResponse, readJsonObject } from '@/lib/request';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,7 +26,7 @@ export async function POST(request: NextRequest) {
     }
     const quotaResponse = await dailyQuotaResponse(request, 'ai', 100);
     if (quotaResponse) return quotaResponse;
-    const body = await request.json();
+    const body = await readJsonObject(request);
     const {
       architectureDoc = '',
       company = 'Uber',
@@ -33,7 +34,7 @@ export async function POST(request: NextRequest) {
       personality: personalityId,
     } = body;
 
-    if (!architectureDoc || !architectureDoc.trim()) {
+    if (typeof architectureDoc !== 'string' || !architectureDoc.trim() || typeof company !== 'string' || typeof topic !== 'string') {
       return NextResponse.json({ error: 'architectureDoc is required' }, { status: 400 });
     }
     if (architectureDoc.length > 50_000) {
@@ -60,35 +61,26 @@ System Design Topic: ${topic}
 Candidate Architecture Proposal Document:
 ${architectureDoc}`;
 
-    const fallbackReport: SystemDesignEvalResponse = {
-      score: 84,
-      scalabilityAnalysis: `The architecture proposed for ${company} effectively decouples client traffic using API Gateways and message queues (Kafka). Read replicas and Redis caching layer ensure sub-10ms response times for high-volume endpoints.`,
-      bottleneckBreakdown: [
-        'Single primary database instance risk under high write spikes',
-        'Redis cache invalidation race conditions during concurrent user updates',
-        'Lack of explicit rate-limiting at edge nodes leading to DDoS vulnerability',
-      ],
-      recommendations: [
-        'Introduce horizontal database sharding based on User ID hash',
-        'Implement Token Bucket rate limiting using Distributed Redis cluster',
-        'Deploy multi-region failover with active-active database replication',
-      ],
-      tradeoffs: [
-        'Eventual consistency chosen over immediate consistency for feed updates to reduce write latency',
-        'In-memory caching improves throughput but introduces potential data stale window of up to 2 seconds',
-      ],
-    };
-
-    const { data: evalResult, isFallback } = await callFreeModelJSONWithMeta<SystemDesignEvalResponse>({
+    const { data: evalResult, isFallback } = await callFreeModelJSONWithMeta<SystemDesignEvalResponse | null>({
       model: MODELS.COMPLEX,
       systemInstruction,
       userInstruction,
       temperature: 0.3,
-      fallbackJson: fallbackReport,
+      fallbackJson: null,
     });
+
+    // A canned score would look like a real assessment of this design, so report the outage instead.
+    if (isFallback || typeof evalResult?.score !== 'number') {
+      return NextResponse.json(
+        { error: 'The design reviewer is temporarily unavailable. Your proposal is still here, please try again shortly.', retryable: true },
+        { status: 503 },
+      );
+    }
 
     return NextResponse.json({ ...evalResult, isFallback });
   } catch (error: unknown) {
+    const invalid = invalidRequestResponse(error);
+    if (invalid) return invalid;
     console.error('Error in /api/ai/system-design:', error);
     return NextResponse.json(
       { error: 'System design evaluation is temporarily unavailable. Please try again shortly.' },

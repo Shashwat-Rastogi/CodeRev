@@ -121,7 +121,7 @@ export async function GET(req: NextRequest) {
     };
 
     if (!profile.sub || !profile.email) return failure('google_missing_profile');
-    if (profile.email_verified === false) return failure('google_email_not_verified');
+    if (profile.email_verified !== true) return failure('google_email_not_verified');
 
     const email = profile.email.trim().toLowerCase();
 

@@ -10,7 +10,9 @@ export type ExecutionVerdict =
   | 'Runtime Error'
   | 'Compilation Error'
   | 'Judge Unavailable'
-  | 'Internal Error';
+  | 'Internal Error'
+  /** Client-side only: the request failed before the code was judged. */
+  | 'Not Judged';
 
 export type ExecutionErrorCode =
   | 'PROVIDER_TIMEOUT'

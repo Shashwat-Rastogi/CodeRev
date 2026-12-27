@@ -63,7 +63,7 @@ export interface UserSessionPayload {
   exp: number;
 }
 
-export function signToken(user: { id: string; email: string; name: string; role: string; tokenVersion?: number }): string {
+export function signToken(user: { id: string; email: string; name: string; role: string; tokenVersion: number }): string {
   if (!JWT_SECRET) throw new Error('JWT_SECRET is required in production');
   const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
   const payload: UserSessionPayload = {
@@ -71,7 +71,7 @@ export function signToken(user: { id: string; email: string; name: string; role:
     email: user.email,
     name: user.name,
     role: user.role,
-    tokenVersion: user.tokenVersion ?? 0,
+    tokenVersion: user.tokenVersion,
     iat: Math.floor(Date.now() / 1000),
     exp: Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60,
   };
@@ -145,6 +145,14 @@ export async function requireUser(req: NextRequest): Promise<
     return { user: null, error: NextResponse.json({ error: 'Session is no longer valid. Please sign in again.' }, { status: 401 }) };
   }
   return { user, error: null };
+}
+
+/** Returns the session only while its account still exists and has not been signed out everywhere. */
+export async function getActiveSession(req: NextRequest): Promise<UserSessionPayload | null> {
+  const session = getSessionFromRequest(req);
+  if (!session?.userId) return null;
+  const { user } = await requireUser(req);
+  return user ? { ...session, email: user.email, name: user.name, role: user.role } : null;
 }
 
 export async function requireAdmin(req: NextRequest): Promise<NextResponse | null> {

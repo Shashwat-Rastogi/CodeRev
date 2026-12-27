@@ -7,7 +7,7 @@ async function runTests() {
   let authPass = true;
 
   // 1a. Test signature length mismatch in verifyToken
-  const dummyUser = { id: 'u123', email: 'test@example.com', name: 'Test User', role: 'user' };
+  const dummyUser = { id: 'u123', email: 'test@example.com', name: 'Test User', role: 'user', tokenVersion: 0 };
   const validToken = signToken(dummyUser);
   console.log('Generated valid token:', validToken);
 

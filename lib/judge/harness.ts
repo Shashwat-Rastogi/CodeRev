@@ -1,0 +1,256 @@
+import entryPoints from './entryPoints.json';
+import { CPP_HARNESS, CPP_NODES, CPP_NODE_IO } from './harnesses/cpp';
+import { GO_AUTO_IMPORTS, GO_HARNESS, GO_IMPORTS, GO_NODES } from './harnesses/go';
+import { JAVA_HARNESS, JAVA_NODES, JAVA_PRELUDE } from './harnesses/java';
+import { JAVASCRIPT_HARNESS, JAVASCRIPT_NODES } from './harnesses/javascript';
+import { PYTHON_HARNESS, PYTHON_NODES, PYTHON_PRELUDE } from './harnesses/python';
+import { parseJudgeInput } from './input';
+import {
+  findBraceFunctions,
+  findGoFunctions,
+  findPythonFunctions,
+  maskSource,
+  selectEntryPoint,
+  SourceFunction,
+  splitParameters,
+} from './source';
+
+export interface PreparedProgram {
+  code: string;
+  stdin: string;
+  /** Lines added above the user's code, used to correct reported line numbers. */
+  lineOffset: number;
+}
+
+type NodeKind = 'tree' | 'list' | 'lists' | 'void' | '';
+type NodeName = 'TreeNode' | 'ListNode';
+
+/** These problems return a length and leave the answer in the first array. */
+const PREFIX_PROBLEMS = new Set([
+  'remove-duplicates-from-sorted-array',
+  'remove-duplicates-from-sorted-array-ii',
+  'remove-element',
+]);
+
+/**
+ * Builds a runnable program from a starter-style solution. Programs that
+ * already read stdin or define their own main are returned untouched.
+ */
+export function prepareProgram(language: string, code: string, stdin: string, problemSlug = ''): PreparedProgram {
+  const untouched: PreparedProgram = { code, stdin, lineOffset: 0 };
+  const family = languageFamily(language);
+  if (!family || isStandalone(family, code)) {
+    return family === 'java' ? { ...untouched, code: code.replace(/\bpublic(\s+class\s+Solution\b)/, '      $1') } : untouched;
+  }
+
+  const input = parseJudgeInput(stdin);
+  const design = designClass(input.args, code);
+  const functions = family === 'python' ? findPythonFunctions(code) : family === 'go' ? findGoFunctions(code) : findBraceFunctions(code);
+  const entry = design ? null : selectEntryPoint(functions, preferredNames(problemSlug), input.args.length);
+  if (!design && !entry) return untouched;
+  // Outside a problem, a plain script that merely defines helpers should run as written.
+  if (entry && !entry.owner && !problemSlug && (family === 'python' || family === 'javascript')) return untouched;
+
+  const usesNodes = /\b(TreeNode|ListNode)\b/.test(code) || /\.(left|right|next)\b/.test(code);
+  const kinds = entry ? entry.parameters.map((parameter, index) => parameterKind(parameter, index, code, family, usesNodes)) : [];
+  let args = input.args;
+  let cycle = -1;
+  if (input.names.join() === 'head,pos' && entry?.parameters.length === 1) {
+    cycle = Number(args[1]);
+    args = args.slice(0, 1);
+  }
+  const request = JSON.stringify([
+    design ? 'design' : 'call',
+    args,
+    kinds,
+    entry ? returnKind(entry, code, family) : '',
+    PREFIX_PROBLEMS.has(problemSlug) ? 1 : 0,
+    cycle,
+  ]);
+  const build = { python: buildPython, javascript: buildJavaScript, java: buildJava, go: buildGo, cpp: buildCpp }[family];
+  return { ...build(code, entry, design, input.args), stdin: request };
+}
+
+type Family = 'python' | 'javascript' | 'java' | 'go' | 'cpp';
+
+function languageFamily(language: string): Family | null {
+  if (['python', 'python3', 'py'].includes(language)) return 'python';
+  if (['javascript', 'js'].includes(language)) return 'javascript';
+  if (['cpp', 'c++'].includes(language)) return 'cpp';
+  if (['go', 'golang'].includes(language)) return 'go';
+  return language === 'java' ? 'java' : null;
+}
+
+function isStandalone(family: Family, code: string): boolean {
+  const source = maskSource(code, family === 'python' ? 'python' : 'c-like');
+  switch (family) {
+    case 'python':
+      return /\bsys\.stdin\b|\bopen\(\s*0|(?<![\w.])(?<!def )input\s*\(/.test(source);
+    case 'javascript':
+      return /\bprocess\.stdin\b|\breadFileSync\b|\breadline\b/.test(source);
+    case 'java':
+      return /\bstatic\s+(?:public\s+|final\s+)*void\s+main\s*\(/.test(source);
+    case 'go':
+      return /^func\s+main\s*\(/m.test(source);
+    default:
+      return /\bmain\s*\(/.test(source);
+  }
+}
+
+function preferredNames(slug: string): string[] {
+  const official = (entryPoints as Record<string, string>)[slug];
+  const fromSlug = slug.replace(/-([a-z0-9])/g, (_match, char: string) => char.toUpperCase());
+  return [official, fromSlug].filter(Boolean);
+}
+
+function designClass(args: unknown[], code: string): string | null {
+  const [operations, parameters] = args;
+  if (args.length !== 2 || !Array.isArray(operations) || !Array.isArray(parameters)) return null;
+  if (operations.length === 0 || operations.length !== parameters.length || !parameters.every(Array.isArray)) return null;
+  const name = operations[0];
+  if (typeof name !== 'string' || !/^[A-Z]\w*$/.test(name)) return null;
+  return new RegExp(`\\b${name}\\b`).test(code) ? name : null;
+}
+
+function nodeKind(type: string): NodeKind {
+  if (/TreeNode/.test(type)) return 'tree';
+  if (/ListNode/.test(type)) return /List\[|list\[|ListNode\s*\[\]|Array\.?</.test(type.replace(/Optional\[ListNode\]/g, 'ListNode')) ? 'lists' : 'list';
+  return '';
+}
+
+function parameterKind(parameter: string, index: number, code: string, family: Family, usesNodes: boolean): NodeKind {
+  if (family !== 'python' && family !== 'javascript') return '';
+  if (family === 'python' && parameter.includes(':')) return nodeKind(parameter.slice(parameter.indexOf(':')));
+  const documented = [...code.matchAll(/@param\s*\{([^}]*)\}/g)];
+  if (documented[index]) return nodeKind(documented[index][1]);
+  if (!usesNodes) return '';
+  const name = parameter.replace(/[=:].*$/, '').trim();
+  if (/^(root\d?|subRoot|tree\d?)$/.test(name)) return 'tree';
+  if (name === 'lists') return 'lists';
+  return /^(head\w?|l[12]|list[12])$/.test(name) ? 'list' : '';
+}
+
+function returnKind(entry: SourceFunction, code: string, family: Family): NodeKind {
+  const type = family === 'javascript' ? code.match(/@returns?\s*\{([^}]*)\}/)?.[1] ?? '' : entry.returnType;
+  if (/^(None|void)\b/.test(type) || !type) return 'void';
+  return nodeKind(type);
+}
+
+/** Declares TreeNode/ListNode when the solution uses them but only has the usual commented-out definition. */
+function missingNodes(code: string, family: Family, kinds: string): NodeName[] {
+  const source = maskSource(code, family === 'python' ? 'python' : 'c-like');
+  return (['TreeNode', 'ListNode'] as const).filter((name) => {
+    const declared = new RegExp(`\\b(?:class|struct|function|type|var|let|const)\\s+${name}\\b`).test(source);
+    return !declared && (kinds === 'always' || new RegExp(`\\b${name}\\b`).test(source));
+  });
+}
+
+type Built = Omit<PreparedProgram, 'stdin'>;
+
+function buildPython(code: string, entry: SourceFunction | null, design: string | null): Built {
+  const target = design ?? (entry?.owner ? `${entry.owner}().${entry.name}` : entry!.name);
+  const future = /^\s*from\s+__future__\b/m.test(code);
+  const nodes = missingNodes(code, 'python', 'always').map((name) => PYTHON_NODES[name]).join('');
+  const prelude = future ? '' : PYTHON_PRELUDE + nodes;
+  return {
+    code: `${prelude}${code}\n${future ? nodes : ''}${PYTHON_HARNESS.replace('__CF_ENTRY__', () => target)}`,
+    lineOffset: countLines(prelude),
+  };
+}
+
+function buildJavaScript(code: string, entry: SourceFunction | null, design: string | null): Built {
+  const nodes = missingNodes(code, 'javascript', 'always').map((name) => JAVASCRIPT_NODES[name]).join('');
+  const call = entry?.owner ? `new ${entry.owner}().${entry.name}` : entry?.name ?? 'undefined';
+  return {
+    code: `${code}\n${nodes}${JAVASCRIPT_HARNESS.replace('__CF_CLASS__', () => design ?? 'Object').replace('__CF_CALL__', () => call)}`,
+    lineOffset: 0,
+  };
+}
+
+function buildJava(code: string, entry: SourceFunction | null, design: string | null): Built {
+  const source = code.replace(/^(\s*)public(\s+(?:final\s+)?class\b)/gm, '$1      $2').replace(/^\s*package\s+[^;]+;/, '');
+  const nodes = missingNodes(code, 'java', '').map((name) => JAVA_NODES[name]).join('');
+  const harness = JAVA_HARNESS
+    .replace('__CF_CLASS__', () => design ?? entry?.owner ?? 'Solution')
+    .replace('__CF_METHOD__', () => entry?.name ?? '');
+  return { code: `${JAVA_PRELUDE}${source}\n${nodes}${harness}`, lineOffset: 0 };
+}
+
+function buildGo(code: string, entry: SourceFunction | null, design: string | null): Built {
+  const imports = new Map<string, string>();
+  const blank = (text: string) => text.replace(/[^\n]/g, '');
+  const body = code
+    .replace(/^\s*package\s+\w+[^\n]*/, blank)
+    .replace(/^import\s*\(([\s\S]*?)\)/gm, (match, group: string) => {
+      for (const item of group.matchAll(/(?:([\w.]+)\s+)?"([^"]+)"/g)) imports.set(item[2], item[1] ?? '');
+      return blank(match);
+    })
+    .replace(/^import\s+(?:([\w.]+)\s+)?"([^"]+)"[^\n]*/gm, (match, alias: string | undefined, path: string) => {
+      imports.set(path, alias ?? '');
+      return blank(match);
+    });
+  const source = maskSource(body, 'c-like');
+  const uses = (name: string) => new RegExp(`\\b${name}\\.[A-Z]`).test(source);
+  // Go rejects unused imports, which would fail a correct answer over the starter's own import block.
+  for (const [path, alias] of imports) {
+    if (!alias || (alias !== '_' && alias !== '.')) {
+      if (!uses(alias || path.split('/').pop()!)) imports.delete(path);
+    }
+  }
+  for (const [name, path] of Object.entries(GO_AUTO_IMPORTS)) {
+    const shadowed = new RegExp(`\\b${name}\\s*(?::=|,)|\\bvar\\s+${name}\\b`).test(source);
+    if (uses(name) && !imports.has(path) && !shadowed) imports.set(path, '');
+  }
+  const importLine = [...imports].map(([path, alias]) => `${alias} "${path}"`.trim()).concat(GO_IMPORTS).join('; ');
+  const nodes = missingNodes(code, 'go', '').map((name) => GO_NODES[name]).join('');
+  const target = design ? 'Constructor' : entry!.name;
+  return {
+    code: `package main; import (${importLine});${body}\n${nodes}${GO_HARNESS.replace('__CF_ENTRY__', () => target)}`,
+    lineOffset: 0,
+  };
+}
+
+function buildCpp(code: string, entry: SourceFunction | null, design: string | null, args: unknown[]): Built {
+  const nodes = missingNodes(code, 'cpp', '');
+  const usesNode = (name: NodeName) => new RegExp(`\\b${name}\\b`).test(maskSource(code, 'c-like'));
+  const namespace = /\bstd::|\busing\s+namespace\s+std\b/.test(code) ? '' : 'using namespace std;\n';
+  const nodeIo = (['TreeNode', 'ListNode'] as const).filter(usesNode).map((name) => CPP_NODE_IO[name]).join('');
+  const main = design ? cppDesignMain(code, design, args) : cppCallMain(entry!);
+  return {
+    code: `#include <bits/stdc++.h>\n${namespace}${nodes.map((name) => CPP_NODES[name]).join('')}#line 1\n${code}\n${CPP_HARNESS
+      .replace('__CF_NODE_IO__', () => nodeIo)
+      .replace('__CF_MAIN__', () => main)}`,
+    lineOffset: 0,
+  };
+}
+
+function cppCallMain(entry: SourceFunction): string {
+  const self = entry.owner ? `${entry.owner} __cf_self;` : '__cf_free __cf_self;';
+  const target = entry.owner ? `&${entry.owner}::${entry.name}` : `&${entry.name}`;
+  return `    ${self}\n    __cf_call(__cf_out, __cf_self, ${target}, __cf_args, true, __cf_with_prefix);`;
+}
+
+function cppDesignMain(code: string, name: string, args: unknown[]): string {
+  const source = maskSource(code, 'c-like');
+  const body = source.slice(Math.max(0, source.search(new RegExp(`\\b(?:class|struct)\\s+${name}\\b`))));
+  const parameters = splitParameters(body.match(new RegExp(`(?<![~\\w])${name}\\s*\\(([^)]*)\\)`))?.[1] ?? '');
+  const types = parameters.map((parameter) => parameter.replace(/=.*$/, '').replace(/\b\w+\s*$/, '').trim() || parameter);
+  const values = types.map(
+    (type, index) => `    auto __cf_p${index} = __cf_io<typename std::decay<${type}>::type>::from(__cf_args[1].items[0].items.at(${index}));`,
+  );
+  const methods = [...new Set((args[0] as string[]).slice(1))].filter((method) => /^\w+$/.test(method));
+  return [
+    ...values,
+    `    ${name}* __cf_self = new ${name}(${types.map((_type, index) => `__cf_p${index}`).join(', ')});`,
+    '    __cf_out << "[null";',
+    '    for (size_t i = 1; i < __cf_args[0].items.size(); i++) {',
+    '        const std::string& op = __cf_args[0].items[i].text; const auto& values = __cf_args[1].items[i].items; __cf_out << \',\'; (void)values;',
+    ...methods.map((method) => `        if (op == "${method}") { __cf_call(__cf_out, *__cf_self, &${name}::${method}, values, false, false); continue; }`),
+    '    }',
+    '    __cf_out << "]";',
+  ].join('\n').replace(/new (\w+)\(\);/, 'new $1();');
+}
+
+function countLines(text: string): number {
+  return (text.match(/\n/g) ?? []).length;
+}

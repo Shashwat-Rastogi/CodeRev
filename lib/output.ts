@@ -35,10 +35,81 @@ function collectionTokens(value: string): string[] | null {
     : null;
 }
 
-/** Compares LeetCode-style collection output with whitespace-separated output. */
-export function outputsEquivalent(actual: string, expected: string): boolean {
-  const normalizedActual = normalizeOutput(actual);
-  const normalizedExpected = normalizeOutput(expected);
+export interface ComparisonProblem {
+  slug: string;
+  statement: string;
+}
+
+/** Problems whose inner groups (triplets, subsets, anagram groups) are also unordered. */
+const UNORDERED_GROUPS = new Set([
+  '3sum', '4sum', 'group-anagrams', 'subsets', 'subsets-ii', 'combinations', 'combination-sum', 'combination-sum-ii', 'combination-sum-iii',
+]);
+
+/** Accepts results in any order where the problem statement allows it. */
+const UNORDERED_RESULTS = new Set([
+  'two-sum', 'concatenated-words', 'pacific-atlantic-water-flow', 'word-search-ii', 'find-all-duplicates-in-an-array',
+  'majority-element-ii', 'expression-add-operators', 'word-ladder-ii', 'find-duplicate-subtrees', 'permutations', 'permutations-ii',
+]);
+
+function allowsAnyOrder(problem?: ComparisonProblem): boolean {
+  if (!problem) return false;
+  return UNORDERED_GROUPS.has(problem.slug) || UNORDERED_RESULTS.has(problem.slug) ||
+    /\b(?:in any order|order of the (?:output|answer|result)[^.]*(?:does not|doesn't) matter)/i.test(problem.statement);
+}
+
+function parseJson(value: string): { value: unknown } | null {
+  try {
+    return { value: JSON.parse(value) };
+  } catch {
+    return null;
+  }
+}
+
+function deepEqual(actual: unknown, expected: unknown): boolean {
+  if (typeof actual === 'number' && typeof expected === 'number') {
+    if (Number.isInteger(actual) && Number.isInteger(expected)) return actual === expected;
+    return Math.abs(actual - expected) <= 1e-5 * Math.max(1, Math.abs(expected));
+  }
+  if (Array.isArray(actual) && Array.isArray(expected)) {
+    return actual.length === expected.length && actual.every((item, index) => deepEqual(item, expected[index]));
+  }
+  return actual === expected;
+}
+
+function sortBySerialization(items: unknown[]): unknown[] {
+  return [...items].sort((a, b) => {
+    const left = JSON.stringify(a);
+    const right = JSON.stringify(b);
+    return left < right ? -1 : left > right ? 1 : 0;
+  });
+}
+
+/** Compares a program's output with the expected answer, structurally when both are JSON values. */
+export function outputsEquivalent(actual: string, expected: string, problem?: ComparisonProblem): boolean {
+  const actualJson = parseJson(actual.trim());
+  const expectedJson = parseJson(expected.trim());
+  if (actualJson && expectedJson) {
+    if (deepEqual(actualJson.value, expectedJson.value)) return true;
+    if (Array.isArray(actualJson.value) && Array.isArray(expectedJson.value)) {
+      if (!allowsAnyOrder(problem)) return false;
+      const group = (items: unknown[]) => sortBySerialization(
+        UNORDERED_GROUPS.has(problem!.slug) ? items.map((item) => (Array.isArray(item) ? sortBySerialization(item) : item)) : items,
+      );
+      return deepEqual(group(actualJson.value), group(expectedJson.value));
+    }
+  }
+  if (problem?.slug === 'remove-element') {
+    const sorted = (value: string) => value.replace(/\[(.*)\]/, (_match, items: string) => `[${items.split(',').map((item) => item.trim()).sort().join(',')}]`);
+    if (sorted(actual.trim()) === sorted(expected.trim())) return true;
+  }
+  // Programs that print a bare string still match a quoted expected value.
+  const unquote = (parsed: { value: unknown } | null, raw: string) => (typeof parsed?.value === 'string' ? parsed.value : raw);
+  const actualText = unquote(actualJson, actual);
+  const expectedText = unquote(expectedJson, expected);
+  if (actualText === expectedText) return true;
+
+  const normalizedActual = normalizeOutput(actualText);
+  const normalizedExpected = normalizeOutput(expectedText);
   if (normalizedActual === normalizedExpected) return true;
 
   const actualTokens = collectionTokens(normalizedActual);

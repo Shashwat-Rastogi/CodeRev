@@ -12,12 +12,16 @@ jobs:
   backup:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # Must be at least the server's major version, or pg_dump refuses to run.
+      POSTGRES_IMAGE: postgres:18
 
     steps:
       - name: Check backup secret configuration
         id: check_secret
         env:
           DATABASE_BACKUP_URL: ${{ secrets.DATABASE_BACKUP_URL }}
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
         run: |
           if [ -z "${DATABASE_BACKUP_URL}" ]; then
             if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
@@ -28,35 +32,45 @@ jobs:
             echo "has_secret=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          # Anyone signed in to GitHub can download artifacts of a public repository, and the
+          # dump holds emails and password hashes, so never continue without encryption.
+          if [ "${#BACKUP_ENCRYPTION_PASSPHRASE}" -lt 20 ]; then
+            echo "::error::BACKUP_ENCRYPTION_PASSPHRASE is missing or shorter than 20 characters. Add it under Settings -> Secrets and variables -> Actions and keep a copy somewhere safe: backups cannot be restored without it."
+            exit 1
+          fi
           echo "has_secret=true" >> "$GITHUB_OUTPUT"
 
-      - name: Create PostgreSQL 17 custom backup and verify TOC
+      - name: Create, verify and encrypt the backup
         if: steps.check_secret.outputs.has_secret == 'true'
         env:
           DATABASE_BACKUP_URL: ${{ secrets.DATABASE_BACKUP_URL }}
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
         run: |
           mkdir -p "${GITHUB_WORKSPACE}/backups"
           docker run --rm \
             -e DATABASE_BACKUP_URL="$DATABASE_BACKUP_URL" \
             -v "${GITHUB_WORKSPACE}/backups:/backups" \
-            postgres:17 \
+            "$POSTGRES_IMAGE" \
             sh -eu -c '
               pg_dump "$DATABASE_BACKUP_URL" --format=custom --no-owner --no-acl --file=/backups/coderev-backup.dump
               pg_restore --list /backups/coderev-backup.dump > /backups/coderev-backup.toc
               test -s /backups/coderev-backup.dump
               test -s /backups/coderev-backup.toc
             '
-          gzip -f "${GITHUB_WORKSPACE}/backups/coderev-backup.dump"
-          test -s "${GITHUB_WORKSPACE}/backups/coderev-backup.dump.gz"
-          echo "Backup verified with $(wc -l < "${GITHUB_WORKSPACE}/backups/coderev-backup.toc") TOC entries."
+          cd "${GITHUB_WORKSPACE}/backups"
+          echo "Backup verified with $(wc -l < coderev-backup.toc) TOC entries."
+          openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt \
+            -pass env:BACKUP_ENCRYPTION_PASSPHRASE \
+            -in coderev-backup.dump -out "${RUNNER_TEMP}/coderev-backup.dump.enc"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 \
+            -pass env:BACKUP_ENCRYPTION_PASSPHRASE \
+            -in "${RUNNER_TEMP}/coderev-backup.dump.enc" | cmp - coderev-backup.dump
 
-      - name: Upload compressed backup artifact
+      - name: Upload encrypted backup artifact
         if: steps.check_secret.outputs.has_secret == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: coderev-db-backup-${{ github.run_id }}
-          path: |
-            backups/coderev-backup.dump.gz
-            backups/coderev-backup.toc
+          path: ${{ runner.temp }}/coderev-backup.dump.enc
           retention-days: 30
           if-no-files-found: error

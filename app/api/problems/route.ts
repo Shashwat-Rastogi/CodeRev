@@ -73,17 +73,17 @@ export async function GET(request: NextRequest) {
 
     if (search) {
       whereClause.OR = [
-        { title: { contains: search } },
-        { statement: { contains: search } },
+        { title: { contains: search, mode: 'insensitive' } },
+        { statement: { contains: search, mode: 'insensitive' } },
       ];
     }
 
     if (topic) {
-      whereClause.topicTags = { contains: topic };
+      whereClause.topicTags = { contains: topic, mode: 'insensitive' };
     }
 
     if (company) {
-      whereClause.companyTags = { contains: company };
+      whereClause.companyTags = { contains: company, mode: 'insensitive' };
     }
 
     if (userId && (solved === 'true' || solved === 'false')) {

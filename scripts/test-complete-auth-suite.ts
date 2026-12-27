@@ -114,6 +114,7 @@ async function runCompleteAuthMasterSuite() {
       email: user.email,
       name: user.name,
       role: user.role,
+      tokenVersion: user.tokenVersion,
     });
     const session = verifyToken(token);
     assert(Boolean(session && session.userId === user.id), 'JWT session token issued & verified successfully');

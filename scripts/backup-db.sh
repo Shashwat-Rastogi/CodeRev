@@ -37,7 +37,7 @@ if [ -z "$TARGET_URL" ]; then
 fi
 
 if ! command -v pg_dump >/dev/null 2>&1 || ! command -v pg_restore >/dev/null 2>&1; then
-  echo "Error: pg_dump and pg_restore (PostgreSQL 17 client recommended) must be installed and on PATH." >&2
+  echo "Error: pg_dump and pg_restore (same major version as the server or newer) must be installed and on PATH." >&2
   exit 1
 fi
 

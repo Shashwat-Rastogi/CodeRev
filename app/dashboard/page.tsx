@@ -364,7 +364,6 @@ export default function DashboardPage() {
           user={data.user}
           solved={data.solved}
           accuracy={data.accuracy}
-          avgTime={data.avgTime}
         />
       </motion.div>
 

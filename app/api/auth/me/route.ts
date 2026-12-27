@@ -1,19 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getRequestToken, verifyToken } from '@/lib/auth';
+import { getSessionFromRequest } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   try {
-    const token = getRequestToken(req);
-
-    if (!token) {
-      return NextResponse.json({ user: null });
-    }
-
-    const payload = verifyToken(token);
-    if (!payload || !payload.userId) {
+    const payload = getSessionFromRequest(req);
+    if (!payload?.userId) {
       return NextResponse.json({ user: null });
     }
 
@@ -25,14 +19,16 @@ export async function GET(req: NextRequest) {
         email: true,
         role: true,
         createdAt: true,
+        tokenVersion: true,
       },
     });
 
-    if (!user) {
+    if (!user || user.tokenVersion !== (payload.tokenVersion ?? 0)) {
       return NextResponse.json({ user: null });
     }
 
-    return NextResponse.json({ user });
+    const { tokenVersion: _tokenVersion, ...profile } = user;
+    return NextResponse.json({ user: profile });
   } catch (error: unknown) {
     console.error('Error in /api/auth/me:', error);
     return NextResponse.json({ user: null });

@@ -34,6 +34,9 @@ const TOPICS = [
   'System Design & Microservices',
 ];
 
+const INTERVIEW_SECONDS = 45 * 60;
+const ACTIVE_SESSION_KEY = 'coderev_active_interview_session';
+
 interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
@@ -72,29 +75,34 @@ export default function MockInterviewPage() {
   const [isStarting, setIsStarting] = useState<boolean>(false);
   const [isSending, setIsSending] = useState<boolean>(false);
   const [isEvaluating, setIsEvaluating] = useState<boolean>(false);
-  const [actionError, setActionError] = useState<{ action: 'start' | 'evaluate'; message: string } | null>(null);
+  const [actionError, setActionError] = useState<{ action: 'start' | 'message' | 'evaluate'; message: string } | null>(null);
 
   const [evalReport, setEvalReport] = useState<EvaluationReport | null>(null);
   const [showEvalModal, setShowEvalModal] = useState<boolean>(false);
 
-  // Timer: 45 Minutes (2700 seconds)
-  const [timeLeft, setTimeLeft] = useState<number>(2700);
+  const [timeLeft, setTimeLeft] = useState<number>(INTERVIEW_SECONDS);
   const [timerActive, setTimerActive] = useState<boolean>(false);
 
   const chatEndRef = useRef<HTMLDivElement>(null);
   const requestControllersRef = useRef<Set<AbortController>>(new Set());
   const evaluationDialogRef = useDialogAccessibility(showEvalModal, () => setShowEvalModal(false));
 
-  const restoreSessionById = async (id: string) => {
+  const restoreSessionById = async (id: string, showCompleted = true) => {
     const res = await fetch(`/api/ai/mock-interview?sessionId=${encodeURIComponent(id)}`);
-    if (!res.ok) return;
+    if (!res.ok) {
+      if (res.status === 404) window.localStorage.removeItem(ACTIVE_SESSION_KEY);
+      throw new Error('Could not open that interview. Please try again.');
+    }
     const data = await res.json();
     const s = data?.session;
     if (!s) return;
-    setSessionId(s.id);
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem('coderev_active_interview_session', s.id);
+    const isCompleted = s.status === 'COMPLETED';
+    if (isCompleted && !showCompleted) {
+      window.localStorage.removeItem(ACTIVE_SESSION_KEY);
+      return;
     }
+    setSessionId(s.id);
+    if (!isCompleted) window.localStorage.setItem(ACTIVE_SESSION_KEY, s.id);
     setSelectedCompany(s.company || 'Google');
     setSelectedTopic(s.topic || 'Arrays & Hashing');
     setProblemId(s.problemId || '');
@@ -103,25 +111,48 @@ export default function MockInterviewPage() {
     setCode(s.code || '');
     setMessages(Array.isArray(s.messages) ? s.messages : []);
     setSessionStatus(s.status || 'IN_PROGRESS');
-    if (s.evaluation) {
-      setEvalReport(s.evaluation);
-    }
+    setEvalReport(s.evaluation || null);
+    setShowEvalModal(Boolean(s.evaluation));
+    setActionError(null);
+    // The clock keeps running while the page is closed.
+    const elapsed = Math.floor((Date.now() - new Date(s.createdAt).getTime()) / 1000);
+    setTimeLeft(isCompleted ? 0 : Math.min(INTERVIEW_SECONDS, Math.max(0, INTERVIEW_SECONDS - elapsed)));
+    setTimerActive(!isCompleted);
     setStage('interview');
   };
 
-  useEffect(() => {
+  const openPastSession = (id: string) => {
+    setActionError(null);
+    restoreSessionById(id).catch((error: unknown) => {
+      showToast(error instanceof Error ? error.message : 'Could not open that interview.', 'error');
+    });
+  };
+
+  const loadPastSessions = () => {
     fetch('/api/ai/mock-interview?limit=5')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (Array.isArray(data?.sessions)) {
-          setPastSessions(data.sessions);
-        }
+        if (Array.isArray(data?.sessions)) setPastSessions(data.sessions);
       })
       .catch(() => undefined);
+  };
 
-    const savedId = typeof window !== 'undefined' ? window.localStorage.getItem('coderev_active_interview_session') : null;
-    if (!savedId) return;
-    void restoreSessionById(savedId);
+  const leaveInterview = () => {
+    window.localStorage.removeItem(ACTIVE_SESSION_KEY);
+    setShowEvalModal(false);
+    setTimerActive(false);
+    setActionError(null);
+    setEvalReport(null);
+    setSessionId(null);
+    setSessionStatus('NOT_STARTED');
+    setStage('setup');
+    loadPastSessions();
+  };
+
+  useEffect(() => {
+    loadPastSessions();
+    const savedId = window.localStorage.getItem(ACTIVE_SESSION_KEY);
+    if (savedId) restoreSessionById(savedId, false).catch(() => undefined);
   }, []);
 
   useEffect(() => () => {
@@ -170,16 +201,19 @@ export default function MockInterviewPage() {
         const data = await res.json();
         setSessionId(data.sessionId || null);
         if (data.sessionId && typeof window !== 'undefined') {
-          window.localStorage.setItem('coderev_active_interview_session', data.sessionId);
+          window.localStorage.setItem(ACTIVE_SESSION_KEY, data.sessionId);
         }
         setSessionStatus(data.status || 'IN_PROGRESS');
+        setEvalReport(null);
+        setInputMessage('');
+        setCode('');
         setProblemId(data.problemId || '');
         setProblemTitle(data.problemTitle || `Technical Interview (${selectedCompany})`);
         setMessages([{ role: 'assistant', content: data.message }]);
         setStage('interview');
-        setTimeLeft(2700);
+        setTimeLeft(INTERVIEW_SECONDS);
         setTimerActive(true);
-        showToast(`Matched with Senior Staff Interviewer for ${selectedCompany}!`, 'success');
+        showToast(`Your ${selectedCompany} style interview has started.`, 'success');
       } else {
         const errData = await res.json().catch(() => null);
         const msg = errData?.error || 'Failed to initialize interview session';
@@ -200,9 +234,18 @@ export default function MockInterviewPage() {
   };
 
   const sendCandidateMessage = async () => {
-    if (!inputMessage.trim() || isSending) return;
+    if (!inputMessage.trim() || isSending || sessionStatus === 'COMPLETED') return;
 
-    const newMsgs: ChatMessage[] = [...messages, { role: 'user', content: inputMessage }];
+    const previousMessages = messages;
+    const draft = inputMessage;
+    const newMsgs: ChatMessage[] = [...messages, { role: 'user', content: draft }];
+    // An answer that did not reach the interviewer goes back into the input box.
+    const failToSend = (message: string) => {
+      setMessages(previousMessages);
+      setInputMessage(draft);
+      setActionError({ action: 'message', message });
+    };
+    setActionError(null);
     setMessages(newMsgs);
     setInputMessage('');
     setIsSending(true);
@@ -232,17 +275,11 @@ export default function MockInterviewPage() {
         setMessages((prev) => [...prev, { role: 'assistant', content: data.message }]);
       } else {
         const errData = await res.json().catch(() => null);
-        setActionError({
-          action: 'evaluate',
-          message: errData?.error || 'Could not send message. Please sign in or try again.',
-        });
+        failToSend(errData?.error || 'Could not send message. Please sign in or try again.');
       }
     } catch (err) {
       if (!controller.signal.aborted) {
-        setActionError({
-          action: 'evaluate',
-          message: err instanceof Error ? err.message : 'Unable to reach interview coach.',
-        });
+        failToSend('Could not reach the interviewer. Check your connection and send again.');
       }
     } finally {
       requestControllersRef.current.delete(controller);
@@ -280,6 +317,7 @@ export default function MockInterviewPage() {
         const data: EvaluationReport = await res.json();
         setEvalReport(data);
         setSessionStatus('COMPLETED');
+        window.localStorage.removeItem(ACTIVE_SESSION_KEY);
         setShowEvalModal(true);
         showToast('Interview Scorecard Ready!', 'success');
       } else {
@@ -293,6 +331,7 @@ export default function MockInterviewPage() {
       if (!controller.signal.aborted) {
         console.error('Error evaluating interview:', err);
         const msg = 'Error generating evaluation report';
+        setSessionStatus('IN_PROGRESS');
         setActionError({ action: 'evaluate', message: msg });
         showToast(msg, 'error');
       }
@@ -301,6 +340,8 @@ export default function MockInterviewPage() {
       if (!controller.signal.aborted) setIsEvaluating(false);
     }
   };
+
+  const isCompleted = sessionStatus === 'COMPLETED';
 
   return (
     <motion.div
@@ -400,7 +441,7 @@ export default function MockInterviewPage() {
               {isStarting ? (
                 <>
                   <Loader2 className="w-5 h-5 animate-spin fill-slate-950" />
-                  <span>Matching with Staff Interviewer...</span>
+                  <span>Preparing your interview...</span>
                 </>
               ) : (
                 <>
@@ -433,7 +474,7 @@ export default function MockInterviewPage() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => void restoreSessionById(ps.id)}
+                      onClick={() => openPastSession(ps.id)}
                       className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 font-semibold transition"
                     >
                       {ps.status === 'COMPLETED' ? 'View' : 'Resume'}
@@ -460,11 +501,20 @@ export default function MockInterviewPage() {
             {/* Timer */}
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-amber-400 font-mono text-xs font-bold">
               <Clock className="w-4 h-4" />
-              <span>{formatTime(timeLeft)}</span>
+              <span>{isCompleted ? 'Completed' : timeLeft === 0 ? 'Time is up' : formatTime(timeLeft)}</span>
             </div>
 
+            <div className="flex items-center gap-2">
             <button
-              onClick={evaluateInterview}
+              type="button"
+              onClick={leaveInterview}
+              disabled={isEvaluating}
+              className="px-3 py-1.5 rounded-lg border border-slate-700 text-xs font-semibold text-slate-300 hover:text-white transition disabled:opacity-50"
+            >
+              {isCompleted ? 'New Interview' : 'Leave'}
+            </button>
+            <button
+              onClick={isCompleted ? () => setShowEvalModal(true) : evaluateInterview}
               disabled={isEvaluating}
               className="flex items-center gap-2 px-4 py-1.5 bg-amber-400 hover:bg-amber-300 text-[#08080a] text-xs font-bold rounded-lg shadow transition disabled:opacity-50"
             >
@@ -473,11 +523,12 @@ export default function MockInterviewPage() {
               ) : (
                 <Award className="w-4 h-4 fill-slate-950" />
               )}
-              <span>End & Submit Scorecard</span>
+              <span>{isCompleted ? 'View Scorecard' : 'End & Get Scorecard'}</span>
             </button>
+            </div>
           </header>
 
-          {actionError?.action === 'evaluate' && (
+          {actionError && actionError.action !== 'start' && (
             <div
               role="alert"
               className="mx-3 sm:mx-6 mt-3 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 flex flex-wrap items-center justify-between gap-3 text-xs text-rose-300"
@@ -486,15 +537,17 @@ export default function MockInterviewPage() {
                 <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
                 <span>{actionError.message}</span>
               </div>
-              <button
-                type="button"
-                onClick={evaluateInterview}
-                disabled={isEvaluating}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#08080a] font-bold text-xs transition"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                <span>Retry Evaluation</span>
-              </button>
+              {actionError.action === 'evaluate' && (
+                <button
+                  type="button"
+                  onClick={evaluateInterview}
+                  disabled={isEvaluating}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#08080a] font-bold text-xs transition"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Retry Evaluation</span>
+                </button>
+              )}
             </div>
           )}
 
@@ -504,7 +557,7 @@ export default function MockInterviewPage() {
             <div className="min-h-[420px] lg:min-h-0 lg:col-span-5 flex flex-col h-full border-b lg:border-b-0 lg:border-r border-slate-800 bg-slate-900/30 overflow-hidden">
               <div className="p-3 bg-slate-950 border-b border-slate-800 text-xs font-bold text-slate-300 flex items-center gap-2">
                 <Bot className="w-4 h-4 text-amber-300" />
-                <span>Senior Staff Engineer Interviewer</span>
+                <span>AI Interviewer</span>
               </div>
 
               {/* Chat Feed */}
@@ -564,12 +617,15 @@ export default function MockInterviewPage() {
                     type="text"
                     value={inputMessage}
                     onChange={(e) => setInputMessage(e.target.value)}
-                    placeholder="Speak to interviewer or explain logic..."
+                    disabled={isCompleted}
+                    maxLength={10_000}
+                    placeholder={isCompleted ? 'This interview is finished.' : 'Explain your approach to the interviewer...'}
                     className="flex-1 bg-[#111115] border border-white/10 rounded-lg px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-400"
                   />
                   <button
                     type="submit"
-                    disabled={isSending || !inputMessage.trim()}
+                    aria-label="Send message"
+                    disabled={isSending || isEvaluating || isCompleted || !inputMessage.trim()}
                     className="p-2.5 bg-amber-400 hover:bg-amber-300 text-[#08080a] font-bold rounded-lg shadow transition disabled:opacity-50"
                   >
                     <Send className="w-4 h-4 fill-slate-950" />
@@ -636,7 +692,7 @@ export default function MockInterviewPage() {
                     Interview Evaluation Scorecard
                   </h2>
                   <p className="text-xs text-slate-400">
-                    {selectedCompany} Senior Software Engineer Track
+                    {selectedCompany} practice interview, scored by AI
                   </p>
                 </div>
               </div>
@@ -745,7 +801,7 @@ export default function MockInterviewPage() {
             {/* Modal Footer */}
             <div className="p-4 bg-slate-950 border-t border-slate-800 flex justify-end gap-3">
               <button
-                onClick={() => setStage('setup')}
+                onClick={leaveInterview}
                 className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white rounded-lg transition"
               >
                 Start New Interview

@@ -161,7 +161,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
         setExecuteResult(data);
       } else {
         setExecuteResult({
-          verdict: 'Runtime Error',
+          verdict: 'Not Judged',
           stdout: '',
           stderr: data.error || 'Execution failed',
           executionTime: 0,
@@ -170,7 +170,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
       }
     } catch (err: unknown) {
       setExecuteResult({
-        verdict: 'Runtime Error',
+        verdict: 'Not Judged',
         stdout: '',
         stderr: err instanceof Error ? err.message : 'Execution error',
         executionTime: 0,
@@ -234,7 +234,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
         }
       } else {
         setSubmissionResult({
-          verdict: 'Runtime Error',
+          verdict: 'Not Judged',
           passedCount: 0,
           totalCount: 0,
           executionTime: 0,
@@ -250,7 +250,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
       }
     } catch (err: unknown) {
       setSubmissionResult({
-        verdict: 'Runtime Error',
+        verdict: 'Not Judged',
         passedCount: 0,
         totalCount: 0,
         executionTime: 0,

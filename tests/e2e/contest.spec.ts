@@ -4,6 +4,7 @@ import {
   cleanupTestUserByEmail,
   ensureActiveTestContest,
   registerAndAuthenticateUser,
+  setMonacoCode,
 } from './helpers';
 
 test('user can register for an active contest, submit Python solution, and update scoreboard', async ({
@@ -19,10 +20,7 @@ test('user can register for an active contest, submit Python solution, and updat
 
     const contestHeading = page.getByRole('heading', { name: contestSetup.contestTitle });
     await expect(contestHeading).toBeVisible();
-    const contestCard = page.locator('div', { has: contestHeading }).filter({
-      has: page.getByRole('link', { name: /enter contest/i }),
-    }).first();
-    await contestCard.getByRole('link', { name: /enter contest/i }).click();
+    await page.locator(`a[href="/contests/${contestSetup.contestId}"]`, { hasText: /enter contest/i }).click();
 
     await page.waitForURL(new RegExp(`/contests/${contestSetup.contestId}`));
     await expect(page.getByRole('heading', { name: contestSetup.contestTitle })).toBeVisible();
@@ -39,7 +37,7 @@ test('user can register for an active contest, submit Python solution, and updat
     await expect(page.getByText('Registered', { exact: true })).toBeVisible();
 
     await page.getByRole('button', { name: /live arena code editor/i }).click();
-    await page.getByLabel('Contest solution code').fill(TWO_SUM_PYTHON_SOLUTION);
+    await setMonacoCode(page, TWO_SUM_PYTHON_SOLUTION);
 
     const submitPromise = page.waitForResponse(
       (res) => res.url().includes(`/api/contests/${contestSetup.contestId}/submit`),
