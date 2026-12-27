@@ -13,7 +13,7 @@
 | Revision Deck & Spaced Repetition (`AGAIN`/`HARD`/`GOOD`/`EASY` + Notes) | `VERIFIED` | Migration `20261225030000_add_revision_notes` applied to local Postgres & Neon `staging`; tested via `test-batch2-core-loop.ts`. |
 | Server-Side Admin Guard & Battle Room Judge Scoring | `VERIFIED` | Tested via `test-batch1-security.ts` (9/9) and `test:room-integrity` (3/3). |
 | Upstash Redis Rate Limits & Daily Quotas | `VERIFIED` | Tested via `test-rate-limits-redis.ts` and `test-batch1-security.ts`. |
-| Algorithm Visualizers (75 Scenes / 600 Frames) | `VERIFIED` | `verify:visualizers` and `verify-frame-rendering.ts` passed with 0 exceptions. |
+| Algorithm Visualizers (75 Lessons / 806 Steps, 10 Lab Algorithms) | `VERIFIED` | `verify:visualizers` checks every answer against an independent solver; `test:visualizer-layout` draws every step. |
 | Dual Theme System (`Classic` & `Amber`) | `VERIFIED` | Verified on Landing, Problem Editor, and Dashboard (`capture-theme-previews.js`); secondary routes still use default surface tokens pending rollout approval. |
 | Public Topic SEO Pages (`/topics/[slug]` + Sitemap) | `IMPLEMENTED_NOT_VERIFIED` | Created `lib/topics.ts`, `app/topics/[slug]/page.tsx`, and updated `app/sitemap.ts`; pending final build + Preview verification in this run. |
 | Guided Onboarding Flow & Shareable Progress Reports (`/share/[token]`) | `NOT_IMPLEMENTED` | Scoped in `docs/IMPLEMENTATION_PLAN.md` Phases 7 & 9; deferred to avoid unrequested schema/scope bloat before core Preview verification. |

@@ -2,7 +2,7 @@
 
 | Component | Status | Evidence |
 |---|---|---|
-| Visualizers | `VERIFIED` | `scripts/test-v3-visualizers.ts` (10 core algorithms), `verify:visualizers` (75), `verify-frame-rendering.ts` (600 frames) |
+| Visualizers | `VERIFIED` | `scripts/test-v3-visualizers.ts` (10 core algorithms), `verify:visualizers` (75 lessons and 10 lab algorithms against independent solvers), `test:visualizer-layout` (806 steps) |
 | Intelligence | `VERIFIED` | `scripts/test-diagnosis-benchmark.ts` (50/50, 100% accuracy) |
 | Dashboard | `VERIFIED` | `scripts/test-batch2-core-loop.ts`, `scripts/test-phase1-auth.ts` |
 | Revision Deck | `VERIFIED` | `npm run test:revision-learning`, `scripts/test-batch2-core-loop.ts` |
