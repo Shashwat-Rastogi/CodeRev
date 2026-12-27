@@ -6,7 +6,7 @@ import { sendVerificationEmail } from '@/lib/email';
 import { checkRateLimitAsync, rateLimitByKeyAsync } from '@/lib/rateLimit';
 import { logger } from '@/lib/logger';
 import { isEmailOtpEnabled } from '@/lib/features';
-import { invalidRequestResponse, readJsonObject } from '@/lib/request';
+import { invalidRequestResponse, isEmailAddress, readJsonObject } from '@/lib/request';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
     }
 
     const cleanEmail = email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) || cleanEmail.length > 254) {
+    if (!isEmailAddress(cleanEmail)) {
       return NextResponse.json({ error: 'Please enter a valid email address' }, { status: 400 });
     }
 
@@ -76,6 +76,16 @@ export async function POST(req: NextRequest) {
       );
       if (cooldown) return cooldown;
     }
+
+    // Stops anyone from flooding a stranger's inbox from many addresses.
+    const inboxLimit = await rateLimitByKeyAsync(
+      crypto.createHash('sha256').update(cleanEmail).digest('hex'),
+      'auth:send-code:inbox',
+      8,
+      60 * 60 * 1000,
+      'Too many codes were requested for this email. Please try again in an hour.',
+    );
+    if (inboxLimit) return inboxLimit;
 
     // Prevent repeated sends for the same email and purpose. This is deliberately
     // database-backed so it still works when requests land on different instances.

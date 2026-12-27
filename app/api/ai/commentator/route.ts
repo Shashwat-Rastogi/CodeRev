@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { callFreeModel, hasFreeModelProvider, MODELS } from '@/lib/freemodel';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import { getActiveSession } from '@/lib/auth';
+import { checkDailyQuota } from '@/lib/quota';
 import { prisma } from '@/lib/prisma';
 import { readJsonObject } from '@/lib/request';
 
@@ -244,7 +245,7 @@ function generateNativeFallback(
   }
 
   if (norm === 'SAMPLE_FAILED' || norm === 'RUN_FAILED') {
-    const verdict = executionResult?.verdict || 'Runtime Error';
+    const verdict = cleanText(executionResult?.verdict, 'Runtime Error', 40);
     const options = [
       `DEBUG ALERT! ${leaderName} hit a ${verdict} during sample tests! Debugging boundary conditions now...`,
       `TROUBLESHOOTING: ${leaderName}'s test execution failed (${verdict})! Analyzing test case inputs to patch the bug...`,
@@ -253,7 +254,7 @@ function generateNativeFallback(
   }
 
   if (norm === 'SUBMIT_FAILED') {
-    const verdict = executionResult?.verdict || 'Wrong Answer';
+    const verdict = cleanText(executionResult?.verdict, 'Wrong Answer', 40);
     const options = [
       `CRITICAL BUG! ${leaderName} submitted for "${problemTitle}" but hit ${verdict}! Huge window of opportunity for ${chaserName || 'opponents'}!`,
       `TEST CASE FAILED! ${leaderName}'s submission was rejected (${verdict}). Back to the drawing board!`,
@@ -382,7 +383,9 @@ export async function POST(req: NextRequest) {
     let hypeLevel: HypeLevel = fallback.hypeLevel;
 
     // Call FreeModel guided if configured
-    if (hasFreeModelProvider()) {
+    // Signed-out visitors, and players past their daily share, get the built-in lines: AI calls cost money.
+    const session = hasFreeModelProvider() ? await getActiveSession(req) : null;
+    if (session && (await checkDailyQuota(req, 'ai-commentator', 300)).allowed) {
       try {
         const systemInstruction =
           'You are an elite, high-energy esports shoutcaster broadcasting a competitive coding duel. ' +
@@ -395,7 +398,7 @@ export async function POST(req: NextRequest) {
           `Score lead: ${lead}. Participants: ${participants.length}. Problem: "${problemTitle}". `+
           `Lines of code written: ${linesOfCode}. Code phase: ${codeAnalysis.phase}. Structure: ${codeAnalysis.nonEmptyLineCount} active lines, `+
           `${codeAnalysis.functionCount} functions, ${codeAnalysis.loopCount} loops, ${codeAnalysis.conditionalCount} conditionals. `+
-          `Static issue: ${codeAnalysis.possibleIssue}. Time remaining: ${timeRemainingSeconds !== undefined ? formatClock(timeRemainingSeconds) : 'N/A'}. Test Verdict: ${executionResult?.verdict || 'N/A'}. `+
+          `Static issue: ${codeAnalysis.possibleIssue}. Time remaining: ${timeRemainingSeconds !== undefined ? formatClock(timeRemainingSeconds) : 'N/A'}. Test Verdict: ${cleanText(executionResult?.verdict, 'N/A', 40)}. `+
           `Language: ${language}. Deliver the play-by-play shoutcast line now.`;
 
         const aiResponse = await callFreeModel({

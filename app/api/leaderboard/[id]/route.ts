@@ -4,6 +4,8 @@ import { activeStreak, UNJUDGED_STATUSES } from '@/lib/progress';
 import { getRatingTier } from '@/lib/rating';
 import { callFreeModelJSON } from '@/lib/freemodel';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
+import { getActiveSession } from '@/lib/auth';
+import { checkDailyQuota } from '@/lib/quota';
 import { avatarFor } from '@/lib/avatar';
 
 export const dynamic = 'force-dynamic';
@@ -128,7 +130,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
     const compareId = new URL(request.url).searchParams.get('compare');
     const compare = compareId && compareId !== id && compareId.length <= 64 ? await loadProfile(compareId) : null;
-    const comparison = compare ? await buildComparison(profile, compare) : null;
+    // AI calls cost money, so they need an account and a daily limit. Everyone else gets the computed readout.
+    const useAi = compare && await getActiveSession(request) && (await checkDailyQuota(request, 'ai-compare', 30)).allowed;
+    const comparison = compare
+      ? useAi ? await buildComparison(profile, compare) : fallbackComparison(profile, compare)
+      : null;
     return NextResponse.json({ profile, compare, comparison });
   } catch (error: unknown) {
     console.error('Error fetching public profile:', error);

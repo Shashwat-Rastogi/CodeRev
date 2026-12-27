@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getActiveSession, requireUser } from '@/lib/auth';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
-import { advanceBot, BOT_USER_ID, parseProblemIds, scoreBattle } from '@/lib/battle';
+import { advanceBot, BOT_USER_ID, parseProblemIds, scoreBattle, visibleRoom } from '@/lib/battle';
 import { invalidRequestResponse, readJsonObject } from '@/lib/request';
 
 export const dynamic = 'force-dynamic';
@@ -56,7 +56,7 @@ export async function GET(
       }
     }
 
-    const problemIds = parseProblemIds(room);
+    const problemIds = parseProblemIds(visibleRoom(room));
     const problems = await prisma.problem.findMany({
       where: { id: { in: problemIds } },
       select: {
@@ -83,7 +83,7 @@ export async function GET(
     problems.sort((a, b) => problemIds.indexOf(a.id) - problemIds.indexOf(b.id));
 
     return NextResponse.json({
-      room,
+      room: visibleRoom(room),
       problems,
       solvedProblemIds: solvedIds,
     });

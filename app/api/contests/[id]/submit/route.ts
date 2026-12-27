@@ -7,6 +7,7 @@ import { ExecutionVerdict, isInfrastructureFailureVerdict } from '@/lib/types';
 import { outputsEquivalent } from '@/lib/output';
 import { syncAcceptedProgress } from '@/lib/progress';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
+import { dailyQuotaResponse } from '@/lib/quota';
 import { logger } from '@/lib/logger';
 import { getContestStandings } from '@/lib/contestStandings';
 import { withIdempotency } from '@/lib/idempotency';
@@ -36,6 +37,8 @@ export async function POST(
       return auth.error || NextResponse.json({ error: 'Sign in to submit contest solutions.' }, { status: 401 });
     }
     const session = { userId: auth.user.id, name: auth.user.name };
+    const quotaResponse = await dailyQuotaResponse(request, 'submit', 300, 'Daily submission limit reached. Please try again tomorrow.');
+    if (quotaResponse) return quotaResponse;
 
     const body = await readJsonObject(request);
     const { problemId, language, code } = body;

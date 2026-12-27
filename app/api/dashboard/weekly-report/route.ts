@@ -3,6 +3,7 @@ import { callFreeModelJSON, MODELS } from '@/lib/freemodel';
 import { prisma } from '@/lib/prisma';
 import { activeStreak, UNJUDGED_STATUSES } from '@/lib/progress';
 import { getActiveSession } from '@/lib/auth';
+import { checkDailyQuota } from '@/lib/quota';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import { buildWeeklyReport, type TopicWeek, type WeekActivity, type WeeklyReportResponse } from '@/lib/weeklyReport';
 
@@ -70,7 +71,7 @@ export async function GET(req: NextRequest) {
     };
     const report = buildWeeklyReport(week);
     // There is nothing for the coach to interpret in an empty week.
-    if (week.submissions === 0) return NextResponse.json(report);
+    if (week.submissions === 0 || !(await checkDailyQuota(req, 'ai-weekly', 30)).allowed) return NextResponse.json(report);
 
     const systemInstruction = `You are a coding practice coach. Write short weekly feedback using ONLY the numbers supplied.
 Never mention a topic, habit, speed or result that is not in the data, and never predict a rating change.

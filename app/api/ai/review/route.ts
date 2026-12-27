@@ -5,7 +5,7 @@ import { getTeachingStyle, buildTeachingStylePrefix } from '@/lib/teachingStyles
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import { requireUser } from '@/lib/auth';
 import { dailyQuotaResponse } from '@/lib/quota';
-import { invalidRequestResponse, readJsonObject } from '@/lib/request';
+import { invalidRequestResponse, readJsonObject, requireShortText } from '@/lib/request';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,6 +43,7 @@ export async function POST(request: NextRequest) {
       personality: personalityId,
     } = body;
 
+    requireShortText(body, { problemTitle: 300, problemId: 128, problemSlug: 256, language: 32, verdict: 64 });
     if (!userCode || !userCode.trim()) {
       return NextResponse.json({ error: 'userCode is required' }, { status: 400 });
     }

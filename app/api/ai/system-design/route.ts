@@ -4,7 +4,7 @@ import { getTeachingStyle, buildTeachingStylePrefix } from '@/lib/teachingStyles
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import { requireUser } from '@/lib/auth';
 import { dailyQuotaResponse } from '@/lib/quota';
-import { invalidRequestResponse, readJsonObject } from '@/lib/request';
+import { invalidRequestResponse, readJsonObject, requireShortText } from '@/lib/request';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,6 +34,7 @@ export async function POST(request: NextRequest) {
       personality: personalityId,
     } = body;
 
+    requireShortText(body, { company: 80, topic: 200 });
     if (typeof architectureDoc !== 'string' || !architectureDoc.trim() || typeof company !== 'string' || typeof topic !== 'string') {
       return NextResponse.json({ error: 'architectureDoc is required' }, { status: 400 });
     }

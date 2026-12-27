@@ -76,7 +76,7 @@ function parseValue(raw: string): unknown {
     try {
       return JSON.parse(
         value
-          .replace(/'((?:[^'\\]|\\.)*)'/g, (_match, inner: string) => JSON.stringify(inner))
+          .replace(/'((?:[^'\\]|\\[\s\S]?)*)(?:'|$)/g, (match, inner: string) => (match.length > 1 && match.endsWith("'") ? JSON.stringify(inner) : match))
           .replace(/\bNone\b/g, 'null')
           .replace(/\bTrue\b/g, 'true')
           .replace(/\bFalse\b/g, 'false')

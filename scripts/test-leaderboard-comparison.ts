@@ -1,9 +1,10 @@
 import { NextRequest } from 'next/server';
 import { GET as profileHandler } from '../app/api/leaderboard/[id]/route';
+import { signToken } from '../lib/auth';
 import { prisma } from '../lib/prisma';
 
 async function main() {
-  const users = await prisma.user.findMany({ select: { id: true }, take: 2, orderBy: { createdAt: 'asc' } });
+  const users = await prisma.user.findMany({ select: { id: true, email: true, name: true, role: true, tokenVersion: true }, take: 2, orderBy: { createdAt: 'asc' } });
   if (users.length < 2) throw new Error('Comparison test requires at least two registered users.');
 
   const originalFetch = globalThis.fetch;
@@ -26,11 +27,13 @@ async function main() {
     })) as typeof fetch;
 
     const response = await profileHandler(
-      new NextRequest(`http://localhost:3000/api/leaderboard/${users[0].id}?compare=${users[1].id}`),
+      new NextRequest(`http://localhost:3000/api/leaderboard/${users[0].id}?compare=${users[1].id}`, {
+        headers: { cookie: `codeforge_session=${signToken(users[0])}` },
+      }),
       { params: Promise.resolve({ id: users[0].id }) },
     );
     const data = await response.json();
-    if (response.status !== 200 || !data.compare || !data.comparison?.summary || !Array.isArray(data.comparison.focusAreas)) {
+    if (response.status !== 200 || !data.compare || data.comparison?.summary !== 'The profiles show different practice patterns.' || !Array.isArray(data.comparison.focusAreas)) {
       throw new Error('Profile comparison response is incomplete.');
     }
     console.log('Leaderboard comparison verification passed: metrics and AI readout returned.');

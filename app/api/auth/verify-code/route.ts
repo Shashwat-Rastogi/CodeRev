@@ -61,36 +61,22 @@ export async function POST(req: NextRequest) {
       orderBy: { createdAt: 'desc' },
     });
 
-    const codeMatches = verification && (
+    // Take the code out of the database before checking it. Only one request can remove the
+    // row, so each code allows exactly one guess even when many arrive at the same moment.
+    const taken = verification
+      ? await prisma.emailVerification.deleteMany({ where: { id: verification.id } })
+      : { count: 0 };
+    const codeMatches = verification && taken.count === 1 && (
       verifyVerificationCode(cleanCode, verification.code) ||
       // Legacy records created before hashed OTP storage are short plaintext codes.
       (verification.code.length === 6 && verification.code === cleanCode)
     );
 
     if (!verification || !codeMatches) {
-      // Invalidate the pending code after a failed attempt. This makes a stolen
-      // email address unable to brute-force the six-digit value; the user can
-      // request a fresh code after the resend cooldown.
-      if (verification) {
-        await prisma.emailVerification.delete({ where: { id: verification.id } }).catch(() => undefined);
-      }
       logger.warn('auth.verify_code.invalid', { purpose });
       return NextResponse.json(
         { error: 'Invalid or expired verification code. Please request a new code.' },
         { status: 400 }
-      );
-    }
-
-    // Consume the exact verification row before creating a session or account.
-    // A conditional delete makes concurrent requests single-use even when both
-    // requests read the same valid row before either branch finishes.
-    const consumedVerification = await prisma.emailVerification.deleteMany({
-      where: { id: verification.id },
-    });
-    if (consumedVerification.count !== 1) {
-      return NextResponse.json(
-        { error: 'This verification code has already been used. Please request a new code.' },
-        { status: 400 },
       );
     }
 
@@ -109,7 +95,9 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const finalName = (verification.name || name || cleanEmail.split('@')[0] || 'Coder').trim();
+      // What the person typed next to the code wins over what was sent when the code was
+      // requested, because someone else can request a code for this address first.
+      const finalName = (name?.trim() || verification.name || cleanEmail.split('@')[0] || 'Coder').trim().slice(0, 80);
 
       // Require password — either from the verification record or from the request body
       const rawPassword = password || null;
@@ -119,7 +107,7 @@ export async function POST(req: NextRequest) {
           { status: 400 },
         );
       }
-      const passwordHash = verification.passwordHash || (rawPassword ? hashPassword(rawPassword) : null);
+      const passwordHash = rawPassword ? hashPassword(rawPassword) : verification.passwordHash;
 
       if (!passwordHash) {
         return NextResponse.json(

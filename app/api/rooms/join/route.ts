@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { visibleRoom } from '@/lib/battle';
 import { requireUser } from '@/lib/auth';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import { invalidRequestResponse, readJsonObject } from '@/lib/request';
@@ -44,7 +45,7 @@ export async function POST(req: NextRequest) {
     // Check if user is already in the room
     const alreadyParticipant = room.participants.find(p => p.userId === userId);
     if (alreadyParticipant) {
-      return NextResponse.json({ success: true, roomCode: room.code, room });
+      return NextResponse.json({ success: true, roomCode: room.code, room: visibleRoom(room) });
     }
 
     if (room.status === 'FINISHED') {
@@ -82,7 +83,7 @@ export async function POST(req: NextRequest) {
       success: true,
       roomCode: room.code,
       participantUserId: userId,
-      room: updatedRoom,
+      room: updatedRoom && visibleRoom(updatedRoom),
     });
   } catch (error: unknown) {
     const invalid = invalidRequestResponse(error);

@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { linkOAuthIdentity } from '@/lib/oauthAccount';
 import { hashPassword, setSessionCookie, signToken } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
@@ -161,10 +162,7 @@ export async function GET(req: NextRequest) {
     if (!user) {
       const existing = await prisma.user.findUnique({ where: { email: verifiedEmail } });
       if (existing) {
-        user = await prisma.user.update({
-          where: { id: existing.id },
-          data: { githubId },
-        });
+        user = await linkOAuthIdentity(existing, { githubId });
       } else {
         user = await prisma.$transaction(async (tx) => {
           const created = await tx.user.create({

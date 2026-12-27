@@ -11,12 +11,50 @@ const NOT_FUNCTIONS = new Set([
   'if', 'for', 'while', 'switch', 'catch', 'return', 'sizeof', 'function', 'synchronized', 'constructor', 'new', 'else', 'do', 'main',
 ]);
 
-/** Blanks comments and string contents while keeping every offset and line intact. */
+/** Each kind of comment and string, matched only at the current position. */
+const TOKENS = {
+  python: [/"""[\s\S]*?"""/y, /'''[\s\S]*?'''/y, /"(?:[^"\\\n]|\\.)*"/y, /'(?:[^'\\\n]|\\.)*'/y, /#[^\n]*/y],
+  'c-like': [/\/\*[\s\S]*?\*\//y, /\/\/[^\n]*/y, /"(?:[^"\\\n]|\\.)*"/y, /'(?:[^'\\\n]|\\.)*'/y, /`(?:[^`\\]|\\[\s\S])*`/y],
+};
+const TOKEN_START = { python: /["'#]/g, 'c-like': /["'`/]/g };
+
+/**
+ * Blanks comments and string contents while keeping every offset and line intact.
+ * This runs on untrusted code, so it has to stay linear in the length of that code.
+ */
 export function maskSource(code: string, language: 'python' | 'c-like'): string {
-  const pattern = language === 'python'
-    ? /"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|#[^\n]*/g
-    : /\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`/g;
-  return code.replace(pattern, (match) => match.replace(/[^\n]/g, ' '));
+  const tokens = TOKENS[language];
+  // Once an opener has no closer, later openers of that kind have none either: up to the
+  // end of the line for quoted strings, and up to the end of the file for the rest.
+  const unclosedUntil = tokens.map(() => -1);
+  const start = new RegExp(TOKEN_START[language]);
+  let result = '';
+  let copied = 0;
+  for (let found = start.exec(code); found; found = start.exec(code)) {
+    const at = found.index;
+    for (const [kind, token] of tokens.entries()) {
+      if (at < unclosedUntil[kind]) continue;
+      token.lastIndex = at;
+      const text = token.exec(code)?.[0];
+      if (text !== undefined) {
+        result += code.slice(copied, at) + text.replace(/[^\n]/g, ' ');
+        copied = at + text.length;
+        start.lastIndex = copied;
+        break;
+      }
+      if (!token.source.startsWith(code[at] === '/' ? '\\/' : code[at])) continue;
+      if (code[at] === '`') {
+        unclosedUntil[kind] = code.length;
+      } else if (token.source.includes('[\\s\\S]')) {
+        const opener = language === 'python' ? code[at].repeat(3) : '/*';
+        if (code.startsWith(opener, at)) unclosedUntil[kind] = code.length;
+      } else if (code[at] !== '/') {
+        const lineEnd = code.indexOf('\n', at);
+        unclosedUntil[kind] = lineEnd < 0 ? code.length : lineEnd;
+      }
+    }
+  }
+  return result + code.slice(copied);
 }
 
 export function splitParameters(parameters: string): string[] {
@@ -47,35 +85,60 @@ function readParentheses(source: string, open: number): { body: string; end: num
   return null;
 }
 
+/** The word that ends `text`, ignoring trailing whitespace. */
+function trailingWord(text: string): { word: string; start: number } {
+  const end = text.trimEnd().length;
+  let start = end;
+  while (start > 0 && /[\w$]/.test(text[start - 1])) start -= 1;
+  return { word: text.slice(start, end), start };
+}
+
+/** The class or struct whose body opens right after `statement`. */
+function declaredClass(statement: string): string | null {
+  const tail = statement.slice(Math.max(statement.lastIndexOf('('), statement.lastIndexOf(';')) + 1);
+  return tail.match(/\b(?:class|struct)\s+(\w+)/)?.[1] ?? null;
+}
+
+function withoutIncludes(statement: string): string {
+  const include = statement.lastIndexOf('#include', statement.lastIndexOf('\n'));
+  return include < 0 ? statement : statement.slice(statement.indexOf('\n', include) + 1);
+}
+
+/** Enough text to hold `const name = async function name`. */
+const MAX_ASSIGNMENT_LENGTH = 200;
+
 /** Functions declared at file level or directly inside a class, in C++/Java/JavaScript. */
 export function findBraceFunctions(code: string): SourceFunction[] {
   const source = maskSource(code, 'c-like');
   const functions: SourceFunction[] = [];
   const scopes: Array<string | null> = [];
   let access: 'public' | 'private' = 'public';
-  let statement = '';
+  let statementStart = 0;
 
   for (let i = 0; i < source.length; i += 1) {
     const char = source[i];
     if (char === '{') {
-      const type = statement.match(/\b(?:class|struct)\s+(\w+)[^;(]*$/);
+      const type = declaredClass(source.slice(statementStart, i));
       if (type) access = 'public';
-      scopes.push(type ? type[1] : null);
-      statement = '';
+      scopes.push(type);
+      statementStart = i + 1;
       continue;
     }
     if (char === '}') {
       scopes.pop();
-      statement = '';
+      statementStart = i + 1;
       continue;
     }
     if (char === ';') {
-      statement = '';
+      statementStart = i + 1;
       continue;
     }
-    if (char === ':' && /\b(public|private|protected)\s*$/.test(statement)) {
-      access = /public\s*$/.test(statement) ? 'public' : 'private';
-      statement = '';
+    if (char === ':') {
+      const { word } = trailingWord(source.slice(Math.max(statementStart, i - MAX_ASSIGNMENT_LENGTH), i));
+      if (word === 'public' || word === 'private' || word === 'protected') {
+        access = word === 'public' ? 'public' : 'private';
+        statementStart = i + 1;
+      }
       continue;
     }
     if (char === '(') {
@@ -83,29 +146,28 @@ export function findBraceFunctions(code: string): SourceFunction[] {
       const atDeclarationLevel = scopes.length === 0 || (scopes.length === 1 && owner !== null);
       const group = readParentheses(source, i);
       if (!group) break;
-      const name = statement.match(/([A-Za-z_$][\w$]*)\s*$/)?.[1];
-      const rest = source.slice(group.end);
-      const opensBody = /^\s*(?:const\b|noexcept\b|override\b|throws\s+[\w\s,.]+)*\s*\{/.test(rest);
       if (atDeclarationLevel) {
-        const parameters = splitParameters(group.body);
-        const variable = statement.match(/(?:const|let|var)\s+([\w$]+)\s*=\s*(?:async\s*)?(?:function\s*[\w$]*\s*)?$/)?.[1];
+        const rest = source.slice(group.end);
+        const opensBody = /^\s*(?:(?:const|noexcept|override)\b\s*)*(?:throws\s[\w\s,.]*)?\{/.test(rest);
         const isArrow = /^\s*=>/.test(rest);
-        if (variable && (opensBody || isArrow)) {
-          functions.push({ name: variable, parameters, returnType: '', owner });
-        } else if (name && opensBody && !NOT_FUNCTIONS.has(name) && name !== owner && access === 'public' && !/\bprivate\b/.test(statement)) {
-          const returnType = statement
-            .slice(0, statement.length - (statement.match(/[\w$]+\s*$/)?.[0].length ?? 0))
-            .replace(/^[\s\S]*#include[^\n]*\n/, '')
-            .replace(/\b(public|protected|static|final|inline|virtual|function|async)\b/g, '')
-            .trim();
-          functions.push({ name, parameters, returnType, owner });
+        if (opensBody || isArrow) {
+          const statement = source.slice(statementStart, i);
+          const variable = statement.slice(-MAX_ASSIGNMENT_LENGTH)
+            .match(/(?:const|let|var)\s+([\w$]+)\s*=\s*(?:async\s*)?(?:function\s*[\w$]*\s*)?$/)?.[1];
+          const last = trailingWord(statement);
+          const name = last.word.replace(/^\d+/, '');
+          if (variable) {
+            functions.push({ name: variable, parameters: splitParameters(group.body), returnType: '', owner });
+          } else if (name && opensBody && !NOT_FUNCTIONS.has(name) && name !== owner && access === 'public' && !/\bprivate\b/.test(statement)) {
+            const returnType = withoutIncludes(statement.slice(0, last.start))
+              .replace(/\b(public|protected|static|final|inline|virtual|function|async)\b/g, '')
+              .trim();
+            functions.push({ name, parameters: splitParameters(group.body), returnType, owner });
+          }
         }
       }
-      statement += source.slice(i, group.end);
       i = group.end - 1;
-      continue;
     }
-    statement += char;
   }
   return functions;
 }
@@ -126,12 +188,13 @@ export function findPythonFunctions(code: string): SourceFunction[] {
     const open = match.index + match[0].length - 1;
     const group = readParentheses(source, open);
     if (!group) break;
+    pattern.lastIndex = group.end;
     const name = match[3];
     if (name.startsWith('_') || indent > 4) continue;
     // Read annotations from the original text so quoted types such as "TreeNode" survive masking.
     const signature = code.slice(open + 1, group.end - 1).replace(/#[^\n]*/g, '');
     const parameters = splitParameters(signature).filter((parameter) => !/^(self|cls|\*)/.test(parameter));
-    const returnType = code.slice(group.end).match(/^\s*->\s*([^\n]+?)\s*:/)?.[1] ?? '';
+    const returnType = code.slice(group.end).match(/^\s*->([^\n:]+)/)?.[1].trim() ?? '';
     functions.push({ name, parameters, returnType, owner });
   }
   return functions;
@@ -145,6 +208,7 @@ export function findGoFunctions(code: string): SourceFunction[] {
   while ((match = pattern.exec(source))) {
     const group = readParentheses(source, match.index + match[0].length - 1);
     if (!group) break;
+    pattern.lastIndex = group.end;
     if (match[1] === 'main' || match[1] === 'init') continue;
     const returnType = source.slice(group.end).match(/^\s*([^{\n]*)\{/)?.[1].trim() ?? '';
     functions.push({ name: match[1], parameters: splitParameters(group.body), returnType, owner: null });

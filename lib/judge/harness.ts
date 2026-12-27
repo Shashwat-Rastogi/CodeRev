@@ -52,7 +52,8 @@ export function prepareProgram(language: string, code: string, stdin: string, pr
   if (entry && !entry.owner && !problemSlug && (family === 'python' || family === 'javascript')) return untouched;
 
   const usesNodes = /\b(TreeNode|ListNode)\b/.test(code) || /\.(left|right|next)\b/.test(code);
-  const kinds = entry ? entry.parameters.map((parameter, index) => parameterKind(parameter, index, code, family, usesNodes)) : [];
+  const documented = [...code.matchAll(/@param\s*\{([^}@]*)\}/g)].map((match) => match[1]);
+  const kinds = entry ? entry.parameters.map((parameter, index) => parameterKind(parameter, documented[index], family, usesNodes)) : [];
   let args = input.args;
   let cycle = -1;
   if (input.names.join() === 'head,pos' && entry?.parameters.length === 1) {
@@ -118,20 +119,19 @@ function nodeKind(type: string): NodeKind {
   return '';
 }
 
-function parameterKind(parameter: string, index: number, code: string, family: Family, usesNodes: boolean): NodeKind {
+function parameterKind(parameter: string, documentedType: string | undefined, family: Family, usesNodes: boolean): NodeKind {
   if (family !== 'python' && family !== 'javascript') return '';
   if (family === 'python' && parameter.includes(':')) return nodeKind(parameter.slice(parameter.indexOf(':')));
-  const documented = [...code.matchAll(/@param\s*\{([^}]*)\}/g)];
-  if (documented[index]) return nodeKind(documented[index][1]);
+  if (documentedType !== undefined) return nodeKind(documentedType);
   if (!usesNodes) return '';
-  const name = parameter.replace(/[=:].*$/, '').trim();
+  const name = parameter.replace(/[=:][\s\S]*$/, '').trim();
   if (/^(root\d?|subRoot|tree\d?)$/.test(name)) return 'tree';
   if (name === 'lists') return 'lists';
   return /^(head\w?|l[12]|list[12])$/.test(name) ? 'list' : '';
 }
 
 function returnKind(entry: SourceFunction, code: string, family: Family): NodeKind {
-  const type = family === 'javascript' ? code.match(/@returns?\s*\{([^}]*)\}/)?.[1] ?? '' : entry.returnType;
+  const type = family === 'javascript' ? code.match(/@returns?\s*\{([^}@]*)\}/)?.[1] ?? '' : entry.returnType;
   if (/^(None|void)\b/.test(type) || !type) return 'void';
   return nodeKind(type);
 }
@@ -149,7 +149,7 @@ type Built = Omit<PreparedProgram, 'stdin'>;
 
 function buildPython(code: string, entry: SourceFunction | null, design: string | null): Built {
   const target = design ?? (entry?.owner ? `${entry.owner}().${entry.name}` : entry!.name);
-  const future = /^\s*from\s+__future__\b/m.test(code);
+  const future = /^[^\S\n]*from\s+__future__\b/m.test(code);
   const nodes = missingNodes(code, 'python', 'always').map((name) => PYTHON_NODES[name]).join('');
   const prelude = future ? '' : PYTHON_PRELUDE + nodes;
   return {
@@ -168,7 +168,7 @@ function buildJavaScript(code: string, entry: SourceFunction | null, design: str
 }
 
 function buildJava(code: string, entry: SourceFunction | null, design: string | null): Built {
-  const source = code.replace(/^(\s*)public(\s+(?:final\s+)?class\b)/gm, '$1      $2').replace(/^\s*package\s+[^;]+;/, '');
+  const source = code.replace(/^([^\S\n]*)public(\s+(?:final\s+)?class\b)/gm, '$1      $2').replace(/^\s*package\s[^;]+;/, '');
   const nodes = missingNodes(code, 'java', '').map((name) => JAVA_NODES[name]).join('');
   const harness = JAVA_HARNESS
     .replace('__CF_CLASS__', () => design ?? entry?.owner ?? 'Solution')
@@ -182,7 +182,7 @@ function buildGo(code: string, entry: SourceFunction | null, design: string | nu
   const body = code
     .replace(/^\s*package\s+\w+[^\n]*/, blank)
     .replace(/^import\s*\(([\s\S]*?)\)/gm, (match, group: string) => {
-      for (const item of group.matchAll(/(?:([\w.]+)\s+)?"([^"]+)"/g)) imports.set(item[2], item[1] ?? '');
+      for (const item of group.matchAll(/(?:(?<![\w.])([\w.]+)\s+)?"([^"]+)"/g)) imports.set(item[2], item[1] ?? '');
       return blank(match);
     })
     .replace(/^import\s+(?:([\w.]+)\s+)?"([^"]+)"[^\n]*/gm, (match, alias: string | undefined, path: string) => {
@@ -190,7 +190,8 @@ function buildGo(code: string, entry: SourceFunction | null, design: string | nu
       return blank(match);
     });
   const source = maskSource(body, 'c-like');
-  const uses = (name: string) => new RegExp(`\\b${name}\\.[A-Z]`).test(source);
+  // Import paths come from the submitted code, so they never go into a pattern unescaped.
+  const uses = (name: string) => /^\w+$/.test(name) && new RegExp(`\\b${name}\\.[A-Z]`).test(source);
   // Go rejects unused imports, which would fail a correct answer over the starter's own import block.
   for (const [path, alias] of imports) {
     if (!alias || (alias !== '_' && alias !== '.')) {
@@ -233,8 +234,8 @@ function cppCallMain(entry: SourceFunction): string {
 function cppDesignMain(code: string, name: string, args: unknown[]): string {
   const source = maskSource(code, 'c-like');
   const body = source.slice(Math.max(0, source.search(new RegExp(`\\b(?:class|struct)\\s+${name}\\b`))));
-  const parameters = splitParameters(body.match(new RegExp(`(?<![~\\w])${name}\\s*\\(([^)]*)\\)`))?.[1] ?? '');
-  const types = parameters.map((parameter) => parameter.replace(/=.*$/, '').replace(/\b\w+\s*$/, '').trim() || parameter);
+  const parameters = splitParameters(body.match(new RegExp(`(?<![~\\w])${name}\\s*\\(([^()]*)\\)`))?.[1] ?? '');
+  const types = parameters.map((parameter) => parameter.replace(/=[\s\S]*$/, '').replace(/\b\w+\s*$/, '').trim() || parameter);
   const values = types.map(
     (type, index) => `    auto __cf_p${index} = __cf_io<typename std::decay<${type}>::type>::from(__cf_args[1].items[0].items.at(${index}));`,
   );

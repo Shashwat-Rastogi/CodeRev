@@ -3,6 +3,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { safeLocalPath } from '@/lib/safePath';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '@/context/AuthContext';
 import { isEmailOtpEnabled } from '@/lib/features';
@@ -29,7 +30,7 @@ function LoginPageInner() {
   const { user, login, sendCode, verifyCode, resetPassword } = useAuth();
   const searchParams = useSearchParams();
   const nextPath = searchParams.get('next');
-  const safeNextPath = nextPath?.startsWith('/') && !nextPath.startsWith('//') ? nextPath : '/dashboard';
+  const safeNextPath = safeLocalPath(nextPath, '/dashboard');
 
   // Redirect to dashboard if already authenticated
   useEffect(() => {

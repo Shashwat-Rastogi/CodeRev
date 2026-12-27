@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { hashPassword, setSessionCookie, signToken, verifyVerificationCode } from '@/lib/auth';
 import { checkRateLimitAsync } from '@/lib/rateLimit';
 import { isEmailOtpEnabled } from '@/lib/features';
-import { invalidRequestResponse, readJsonObject } from '@/lib/request';
+import { invalidRequestResponse, isEmailAddress, readJsonObject } from '@/lib/request';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
     const cleanEmail = email.trim().toLowerCase();
     const cleanCode = code.trim();
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) || cleanEmail.length > 254) {
+    if (!isEmailAddress(cleanEmail)) {
       return NextResponse.json({ error: 'Please enter a valid email address' }, { status: 400 });
     }
 
@@ -64,28 +64,21 @@ export async function POST(req: NextRequest) {
       orderBy: { createdAt: 'desc' },
     });
 
-    const codeMatches = verification && (
+    // Take the code out of the database before checking it. Only one request can remove the
+    // row, so each code allows exactly one guess even when many arrive at the same moment.
+    const taken = verification
+      ? await prisma.emailVerification.deleteMany({ where: { id: verification.id } })
+      : { count: 0 };
+    const codeMatches = verification && taken.count === 1 && (
       verifyVerificationCode(cleanCode, verification.code) ||
+      // Legacy records created before hashed OTP storage are short plaintext codes.
       (verification.code.length === 6 && verification.code === cleanCode)
     );
 
     if (!verification || !codeMatches) {
-      if (verification) {
-        await prisma.emailVerification.delete({ where: { id: verification.id } }).catch(() => undefined);
-      }
       return NextResponse.json(
         { error: 'Invalid or expired password reset code. Please request a new code.' },
         { status: 400 }
-      );
-    }
-
-    const consumedVerification = await prisma.emailVerification.deleteMany({
-      where: { id: verification.id },
-    });
-    if (consumedVerification.count !== 1) {
-      return NextResponse.json(
-        { error: 'This password reset code has already been used. Please request a new code.' },
-        { status: 400 },
       );
     }
 

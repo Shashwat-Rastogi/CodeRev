@@ -6,7 +6,7 @@ import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import { buildTutorFallbackReply } from '@/lib/tutorFallback';
 import { getActiveSession } from '@/lib/auth';
 import { dailyQuotaResponse } from '@/lib/quota';
-import { invalidRequestResponse, readJsonObject } from '@/lib/request';
+import { invalidRequestResponse, readJsonObject, requireShortText } from '@/lib/request';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,6 +26,7 @@ export async function POST(request: NextRequest) {
       personality: personalityId,
     } = body;
 
+    requireShortText(body, { problemTitle: 300, problemStatement: 30_000, problemId: 128, problemSlug: 256, language: 32 });
     if (!Array.isArray(messages) || messages.length > 60) {
       return NextResponse.json({ error: 'messages must be an array with at most 60 entries' }, { status: 400 });
     }
