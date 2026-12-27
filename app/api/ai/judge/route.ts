@@ -3,7 +3,7 @@ import { callFreeModelJSONWithMeta, hasFreeModelProvider, hasGeminiProvider, MOD
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import { getActiveSession } from '@/lib/auth';
 import { dailyQuotaResponse } from '@/lib/quota';
-import { invalidRequestResponse, readJsonObject } from '@/lib/request';
+import { invalidRequestResponse, readJsonObject, requireShortText } from '@/lib/request';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,6 +42,18 @@ export interface JudgeReport {
   optimizedSnippet?: string;
 }
 
+/** Verdicts only: full program output could make a single AI request very large. */
+function summarizeTests(results: JudgeRequestBody['testResults']) {
+  const summary = (item: TestResultItem) => ({ passed: item?.passed === true, verdict: String(item?.verdict ?? item?.status ?? '').slice(0, 40) });
+  if (Array.isArray(results)) return results.slice(0, 100).map(summary);
+  if (!results) return undefined;
+  return {
+    passedCount: Number(results.passedCount) || undefined,
+    totalCount: Number(results.totalCount) || undefined,
+    verdict: String(results.verdict ?? '').slice(0, 40),
+  };
+}
+
 function evaluateAlgorithmicCode(body: JudgeRequestBody): JudgeReport {
   const code = body.code || '';
   const language = (body.language || 'cpp').toLowerCase();
@@ -77,7 +89,7 @@ function evaluateAlgorithmicCode(body: JudgeRequestBody): JudgeReport {
   let timeComplexity = 'O(N)';
   let timeScore = 88;
 
-  const hasNestedLoops = /(for|while)[\s\S]*?(for|while)/i.test(code) || /for.*\{[\s\S]*?for/i.test(code);
+  const hasNestedLoops = /(for|while)[\s\S]*?(for|while)/i.test(code);
   const hasTripleNestedLoops = /(for|while)[\s\S]*?(for|while)[\s\S]*?(for|while)/i.test(code);
   const hasSorting = /sort\(|\.sort\(|Arrays\.sort|quickSort|mergeSort|priority_queue|heapq/i.test(code);
   const hasBinarySearch = /binary_search|lower_bound|upper_bound|mid\s*=|high\s*-|low\s*\+/i.test(code);
@@ -107,7 +119,7 @@ function evaluateAlgorithmicCode(body: JudgeRequestBody): JudgeReport {
   let spaceComplexity = 'O(1)';
   let spaceScore = 95;
 
-  const hasMatrixOr2DArray = /vector\s*<\s*vector|new\s+int\[.*\]\[.*\]|Array\(.*\)\.fill\(.*Array/i.test(code);
+  const hasMatrixOr2DArray = /vector\s*<\s*vector|new\s+int\[[^[\]\n]*\]\[|Array\([^()\n]*\)\.fill\([^()\n]*Array/i.test(code);
   const hasAuxiliaryDS = /vector<|new\s+Array|map<|set<|unordered_map|dict\(|list\(|Set\(|Map\(/i.test(code);
   const escapedTitle = problemTitle.replace(/\s+/g, '').slice(0, 80).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const recursionPattern = escapedTitle
@@ -127,9 +139,9 @@ function evaluateAlgorithmicCode(body: JudgeRequestBody): JudgeReport {
   }
 
   // 4. Edge Case Resilience evaluation
-  const hasNullCheck = /null|undefined|nullptr|None|len\(.*\)\s*==\s*0|\.empty\(\)|\.length\s*===\s*0|n\s*==\s*0/i.test(code);
+  const hasNullCheck = /null|undefined|nullptr|None|len\([^()\n]*\)\s*==\s*0|\.empty\(\)|\.length\s*===\s*0|n\s*==\s*0/i.test(code);
   const hasBoundsCheck = /<=?\s*0|>=\s*0|INT_MIN|INT_MAX|Infinity|SIZE_MAX|numeric_limits/i.test(code);
-  const hasBaseCase = /if\s*\(.*?\)\s*return/i.test(code);
+  const hasBaseCase = /if\s*\([^\n]{0,200}?\)\s{0,40}return/i.test(code);
 
   let edgeCaseScore = 75;
   if (hasNullCheck) edgeCaseScore += 10;
@@ -213,6 +225,7 @@ export async function POST(req: NextRequest) {
     const limitResponse = await rateLimitResponseAsync(req, 'ai:judge', 20, 60 * 1000);
     if (limitResponse) return limitResponse;
     const body: JudgeRequestBody = await readJsonObject(req);
+    requireShortText(body as Record<string, unknown>, { language: 32, problemStatement: 30_000 });
     if (typeof body.code === 'string' && body.code.length > 100_000) {
       return NextResponse.json({ error: 'Code exceeds the 100KB limit' }, { status: 413 });
     }
@@ -247,9 +260,9 @@ export async function POST(req: NextRequest) {
           problemDescription: body.problemDescription || body.problemStatement || '',
           language: body.language || 'cpp',
           code: body.code || '',
-          executionTime: body.executionTime,
-          memoryUsed: body.memoryUsed,
-          testResults: body.testResults,
+          executionTime: Number(body.executionTime) || undefined,
+          memoryUsed: Number(body.memoryUsed) || undefined,
+          testResults: summarizeTests(body.testResults),
         });
 
         const providerResponse = await callFreeModelJSONWithMeta<JudgeReport>({

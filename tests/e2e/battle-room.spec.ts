@@ -43,7 +43,9 @@ test('user can create a SQUAD battle room, start battle, submit Accepted solutio
     await setBattleRoomProblemToTwoSum(createdRoomCode);
     await page.reload();
 
-    await expect(page.getByRole('button', { name: /Q1\.\s*Two Sum/i })).toBeVisible();
+    // Nobody, the host included, may read the problems before the battle starts.
+    await expect(page.getByText('The problems appear when the host starts the battle.')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Two Sum/i })).toHaveCount(0);
 
     const startPromise = page.waitForResponse(
       (res) => res.url().includes(`/api/rooms/${createdRoomCode}`) && res.request().method() === 'POST',
@@ -52,6 +54,7 @@ test('user can create a SQUAD battle room, start battle, submit Accepted solutio
     const startRes = await startPromise;
     expect(startRes.ok()).toBeTruthy();
     await expect(page.getByRole('button', { name: /start battle/i })).toBeHidden();
+    await expect(page.getByRole('button', { name: /Q1\.\s*Two Sum/i })).toBeVisible();
 
     await page.getByLabel('Contest programming language').selectOption('python');
     await setMonacoCode(page, TWO_SUM_PYTHON_SOLUTION);

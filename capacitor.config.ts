@@ -11,7 +11,7 @@ const config: CapacitorConfig = {
     cleartext: serverUrl.startsWith('http://'),
   },
   android: {
-    allowMixedContent: true,
+    allowMixedContent: serverUrl.startsWith('http://'),
   },
 };
 

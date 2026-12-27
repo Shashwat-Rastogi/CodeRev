@@ -714,7 +714,7 @@ export default function BattleRoomPage() {
               </div>
             </div>
           ) : (
-            <div className="p-8 text-center text-slate-500 text-xs">No active problem selected</div>
+            <div className="p-8 text-center text-slate-500 text-xs">{room.status === 'WAITING' ? 'The problems appear when the host starts the battle.' : 'No active problem selected'}</div>
           )}
         </div>
 

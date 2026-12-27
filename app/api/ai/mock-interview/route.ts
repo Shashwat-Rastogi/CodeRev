@@ -8,7 +8,7 @@ import { getActiveSession } from '@/lib/auth';
 import { dailyQuotaResponse } from '@/lib/quota';
 import { prisma } from '@/lib/prisma';
 import { EvaluationReport, isValidEvaluationReport } from '@/lib/mockInterview';
-import { invalidRequestResponse, readJsonObject } from '@/lib/request';
+import { invalidRequestResponse, readJsonObject, requireShortText } from '@/lib/request';
 
 export type { EvaluationReport };
 export const dynamic = 'force-dynamic';
@@ -103,6 +103,7 @@ export async function POST(request: NextRequest) {
       personality: personalityId,
     } = body;
 
+    requireShortText(body, { problemTitle: 300, problemId: 128, problemSlug: 256, language: 32, difficulty: 32 });
     if (!['start', 'message', 'evaluate'].includes(action)) {
       return NextResponse.json({ error: 'Invalid action parameter' }, { status: 400 });
     }

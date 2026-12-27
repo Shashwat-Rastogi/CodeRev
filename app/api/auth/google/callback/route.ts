@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { askForPassword, linkOAuthIdentity, type OAuthIdentity } from '@/lib/oauthAccount';
 import { hashPassword, setSessionCookie, signToken } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
@@ -132,10 +133,9 @@ export async function GET(req: NextRequest) {
       const existing = await prisma.user.findUnique({ where: { email } });
       if (existing) {
         // Link Google account to existing email user
-        user = await prisma.user.update({
-          where: { id: existing.id },
-          data: { googleId: profile.sub },
-        });
+        const identity: OAuthIdentity = { provider: 'google', providerId: profile.sub };
+        user = await linkOAuthIdentity(existing, identity);
+        if (!user) return askForPassword(baseUrl, existing, identity);
       } else {
         // Create new user
         user = await prisma.$transaction(async (tx) => {

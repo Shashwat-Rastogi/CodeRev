@@ -28,6 +28,11 @@ export function parseProblemIds(room: Battle): string[] {
   return Array.isArray(parsed) ? parsed.map(String) : [];
 }
 
+/** The room as clients may see it: the problems stay secret until the battle starts. */
+export function visibleRoom<T extends { status: string; problemIds: string }>(room: T): T {
+  return room.status === 'WAITING' ? { ...room, problemIds: '[]' } : room;
+}
+
 /** Totals a player's accepted solutions in this battle. Safe to repeat, because nothing is incremented. */
 export async function scoreBattle(db: Prisma.TransactionClient, room: Battle, userId: string) {
   const startedAt = room.startedAt ?? room.createdAt;

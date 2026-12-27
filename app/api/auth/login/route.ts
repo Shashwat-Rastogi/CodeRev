@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { verifyPassword, setSessionCookie, signToken } from '@/lib/auth';
+import { hashPassword, verifyPassword, setSessionCookie, signToken } from '@/lib/auth';
 import { checkRateLimitAsync, rateLimitByKeyAsync } from '@/lib/rateLimit';
 import { logger } from '@/lib/logger';
-import { invalidRequestResponse, readJsonObject } from '@/lib/request';
+import { invalidRequestResponse, isEmailAddress, readJsonObject } from '@/lib/request';
 
 export const dynamic = 'force-dynamic';
+
+/** Checked when no account matches, so response time does not reveal which emails have one. */
+let decoyHash: string | undefined;
 
 export async function POST(req: NextRequest) {
   try {
@@ -31,7 +34,7 @@ export async function POST(req: NextRequest) {
     }
 
     const cleanEmail = email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) || password.length > 128) {
+    if (!isEmailAddress(cleanEmail) || password.length > 128) {
       return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 });
     }
 
@@ -50,6 +53,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (!user) {
+      verifyPassword(password, (decoyHash ??= hashPassword(crypto.randomUUID())));
       logger.warn('auth.login.failed', { reason: 'user_not_found' });
       return NextResponse.json(
         { error: 'Invalid email or password' },

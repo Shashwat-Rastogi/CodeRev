@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
-import { BOT_USER_ID } from '@/lib/battle';
+import { BOT_USER_ID, visibleRoom } from '@/lib/battle';
 import { requireUser } from '@/lib/auth';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import { invalidRequestResponse, readJsonObject } from '@/lib/request';
@@ -121,7 +121,7 @@ export async function POST(req: NextRequest) {
       success: true,
       roomCode: room.code,
       participantUserId: userId,
-      room,
+      room: visibleRoom(room),
     });
   } catch (error: unknown) {
     const invalid = invalidRequestResponse(error);

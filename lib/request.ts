@@ -7,6 +7,11 @@ const TEXT_FIELDS = [
   'code', 'userCode', 'language', 'verdict', 'difficulty',
 ];
 
+/** Checks the length first: the pattern alone takes minutes on a megabyte-long address. */
+export function isEmailAddress(value: string): boolean {
+  return value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
 export class InvalidRequestError extends Error {}
 
 /** Reads a JSON object body. Anything that is not one is the caller's mistake, not a server error. */
@@ -32,6 +37,16 @@ export async function readJsonObject(request: Request) {
   }
   // Routes check the remaining fields they use.
   return body as any;
+}
+
+/** Rejects free-text fields that are not text or are longer than a real request needs. */
+export function requireShortText(fields: Record<string, unknown>, limits: Record<string, number>): void {
+  for (const [field, limit] of Object.entries(limits)) {
+    const value = fields[field];
+    if (value === undefined || value === null) continue;
+    if (typeof value !== 'string') throw new InvalidRequestError(`${field} must be text.`);
+    if (value.length > limit) throw new InvalidRequestError(`${field} must be at most ${limit} characters.`);
+  }
 }
 
 export function invalidRequestResponse(error: unknown): NextResponse | null {

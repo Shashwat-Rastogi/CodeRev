@@ -4,15 +4,12 @@
  * boundaries in textual answers.
  */
 export function normalizeOutput(value: string): string {
-  const normalized = value
-    .replace(/\r\n/g, '\n')
-    .replace(/[ \t]+$/gm, '')
-    .trim()
-    .replace(/\s*,\s*/g, ',')
-    .replace(/\[\s+/g, '[')
-    .replace(/\s+\]/g, ']')
-    .replace(/\{\s+/g, '{')
-    .replace(/\s+\}/g, '}');
+  // One pass over each run of whitespace: programs can print megabytes of blanks.
+  const normalized = value.trim().replace(/\s+/g, (blank, offset: number, text: string) => {
+    if (',[{'.includes(text[offset - 1]) || ',]}'.includes(text[offset + blank.length])) return '';
+    const lastLine = blank.lastIndexOf('\n') + 1;
+    return blank.slice(0, lastLine).replace(/[^\n]/g, '') + blank.slice(lastLine);
+  });
   const tokens = collectionTokens(normalized);
   const numericCollection = tokens?.every((token) => /^[-+]?\d+(?:\.\d+)?$/.test(token));
   if (tokens && (/[\[\]{},]/.test(normalized) || numericCollection)) {
@@ -99,7 +96,7 @@ export function outputsEquivalent(actual: string, expected: string, problem?: Co
     }
   }
   if (problem?.slug === 'remove-element') {
-    const sorted = (value: string) => value.replace(/\[(.*)\]/, (_match, items: string) => `[${items.split(',').map((item) => item.trim()).sort().join(',')}]`);
+    const sorted = (value: string) => value.replace(/\[([^[\]]*)\]/, (_match, items: string) => `[${items.split(',').map((item) => item.trim()).sort().join(',')}]`);
     if (sorted(actual.trim()) === sorted(expected.trim())) return true;
   }
   // Programs that print a bare string still match a quoted expected value.

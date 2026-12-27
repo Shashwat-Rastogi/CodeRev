@@ -18,6 +18,18 @@ function clientAddress(request: NextRequest): string {
   return vercelAddress || forwardedAddress || realIp || 'local-client';
 }
 
+/** Drops finished windows first, then the oldest ones, so a flood cannot reset everyone's limits at once. */
+function makeRoom(now: number): void {
+  if (buckets.size < MAX_BUCKETS) return;
+  for (const [key, bucket] of buckets) {
+    if (bucket.resetAt <= now) buckets.delete(key);
+  }
+  for (const key of buckets.keys()) {
+    if (buckets.size < MAX_BUCKETS) return;
+    buckets.delete(key);
+  }
+}
+
 export function checkRateLimit(
   request: NextRequest,
   scope: string,
@@ -29,12 +41,7 @@ export function checkRateLimit(
   const existing = buckets.get(key);
 
   if (!existing || existing.resetAt <= now) {
-    if (buckets.size >= MAX_BUCKETS) {
-      for (const [bucketKey, bucket] of buckets) {
-        if (bucket.resetAt <= now) buckets.delete(bucketKey);
-      }
-      if (buckets.size >= MAX_BUCKETS) buckets.clear();
-    }
+    makeRoom(now);
     buckets.set(key, { count: 1, resetAt: now + windowMs });
     return { allowed: true, retryAfter: Math.ceil(windowMs / 1000) };
   }
@@ -157,6 +164,7 @@ export async function rateLimitByKeyAsync(
   const now = Date.now();
   const existing = buckets.get(key);
   if (!existing || existing.resetAt <= now) {
+    makeRoom(now);
     buckets.set(key, { count: 1, resetAt: now + windowMs });
     return null;
   }

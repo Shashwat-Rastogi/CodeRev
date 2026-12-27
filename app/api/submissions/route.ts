@@ -8,6 +8,7 @@ import { advanceRevisionOnAccepted, learnFromFailedAttempt, MistakeCategory } fr
 import { outputsEquivalent } from '@/lib/output';
 import { syncAcceptedProgress } from '@/lib/progress';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
+import { dailyQuotaResponse } from '@/lib/quota';
 import { logger } from '@/lib/logger';
 import { withIdempotency } from '@/lib/idempotency';
 import { invalidRequestResponse, readJsonObject } from '@/lib/request';
@@ -51,6 +52,8 @@ export async function POST(request: NextRequest) {
       return auth.error || NextResponse.json({ error: 'Sign in to submit code and save progress.' }, { status: 401 });
     }
     const activeUserId = auth.user.id;
+    const quotaResponse = await dailyQuotaResponse(request, 'submit', 300, 'Daily submission limit reached. Please try again tomorrow.');
+    if (quotaResponse) return quotaResponse;
 
     return await withIdempotency(request, `submissions:${activeUserId}`, async () => {
     // Fetch problem and all test cases
