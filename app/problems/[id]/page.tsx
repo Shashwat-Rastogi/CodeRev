@@ -12,15 +12,16 @@ import {
   Copy,
   Check,
   ChevronLeft,
-  Clock,
-  Cpu,
   Sparkles,
   RefreshCw,
 } from 'lucide-react';
-import EditorWorkspace from '@/components/editor/EditorWorkspace';
+import EditorWorkspace, { RestoreRequest } from '@/components/editor/EditorWorkspace';
 import ProgressiveHints from '@/components/guidance/ProgressiveHints';
 import { ProblemVisualizer } from '@/components/problems/ProblemVisualizer';
 import { DifficultyBadge } from '@/components/ui/DifficultyBadge';
+import { FocusModeToggle } from '@/components/ui/FocusModeToggle';
+import { SubmissionHistory } from '@/components/problems/SubmissionHistory';
+import { useFocusMode } from '@/hooks/useFocusMode';
 import { Problem, Submission } from '@/lib/types';
 import { ProblemMarkdown } from '@/components/ui/ProblemMarkdown';
 
@@ -43,6 +44,10 @@ export default function ProblemDetailPage() {
   const [editorLanguage, setEditorLanguage] = useState<string>('cpp');
   const [latestMistake, setLatestMistake] = useState<{ verdict: string; pattern: string; mistakeCategory?: string } | null>(null);
   const workspaceRef = useRef<HTMLDivElement | null>(null);
+
+  const [restoreRequest, setRestoreRequest] = useState<RestoreRequest | null>(null);
+  const [focusMode, toggleFocusMode] = useFocusMode();
+  const [solvedNow, setSolvedNow] = useState<boolean>(false);
 
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
 
@@ -192,6 +197,9 @@ export default function ProblemDetailPage() {
     );
   }
 
+  // Once solved, the answer key is no longer a spoiler.
+  const hideSpoilers = focusMode && !solvedNow;
+
   const getDifficultyBadge = (difficulty: string) => {
     return <DifficultyBadge difficulty={difficulty} />;
   };
@@ -209,19 +217,22 @@ export default function ProblemDetailPage() {
           </Link>
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <h1 className="text-sm sm:text-base font-bold text-white tracking-tight truncate">{problem.title}</h1>
-            {getDifficultyBadge(problem.difficulty)}
+            {!hideSpoilers && getDifficultyBadge(problem.difficulty)}
           </div>
         </div>
 
-        <div className="hidden lg:flex items-center gap-2 shrink-0">
-          {problem.topicTags.map((tag) => (
-            <span
-              key={tag}
-              className="px-2 py-0.5 text-[11px] font-medium rounded bg-slate-900 text-slate-300 border border-slate-800"
-            >
-              {tag}
-            </span>
-          ))}
+        <div className="flex items-center gap-2 shrink-0">
+          <FocusModeToggle enabled={focusMode} onToggle={toggleFocusMode} />
+          <div className="hidden lg:flex items-center gap-2 shrink-0">
+            {!hideSpoilers && problem.topicTags.map((tag) => (
+              <span
+                key={tag}
+                className="px-2 py-0.5 text-[11px] font-medium rounded bg-slate-900 text-slate-300 border border-slate-800"
+              >
+                {tag}
+              </span>
+            ))}
+          </div>
         </div>
       </header>
 
@@ -414,68 +425,16 @@ export default function ProblemDetailPage() {
 
             {/* TAB 3: SUBMISSIONS */}
             {activeLeftTab === 'submissions' && (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-xs uppercase tracking-wider text-slate-400 font-bold font-sans">
-                    Submission History
-                  </h3>
-                  <button
-                    onClick={() => void fetchSubmissions()}
-                    className="text-xs text-amber-300 hover:underline font-semibold"
-                  >
-                    Refresh
-                  </button>
-                </div>
-
-                {isLoadingSubmissions ? (
-                  <div className="py-8 text-center text-slate-500 text-xs">
-                    Loading submissions...
-                  </div>
-                ) : submissions.length === 0 ? (
-                  <div className="py-8 text-center text-slate-500 text-xs">
-                    No submissions recorded yet for this problem.
-                  </div>
-                ) : (
-                  <div className="space-y-2.5">
-                    {submissions.map((sub) => (
-                      <div
-                        key={sub.id}
-                        className="p-3 bg-slate-900 border border-slate-800 rounded-xl flex items-center justify-between text-xs"
-                      >
-                        <div className="space-y-1">
-                          <div
-                            className={`font-bold ${
-                              sub.status === 'Accepted'
-                                ? 'text-emerald-400'
-                                : 'text-rose-400'
-                            }`}
-                          >
-                            {sub.status}
-                          </div>
-                          <div className="text-[11px] text-slate-500">
-                            Language: {sub.language} | {new Date(sub.createdAt).toLocaleString()}
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-3 text-slate-400">
-                          {sub.executionTime !== null && sub.executionTime !== undefined && (
-                            <div className="flex items-center gap-1">
-                              <Clock className="w-3.5 h-3.5 text-amber-300" />
-                              <span>{sub.executionTime}s</span>
-                            </div>
-                          )}
-                          {sub.memory !== null && sub.memory !== undefined && (
-                            <div className="flex items-center gap-1">
-                              <Cpu className="w-3.5 h-3.5 text-stone-400" />
-                              <span>{sub.memory} MB</span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+              <SubmissionHistory
+                submissions={submissions}
+                isLoading={isLoadingSubmissions}
+                onRefresh={() => void fetchSubmissions()}
+                onRestore={(submission) => setRestoreRequest({
+                  id: Date.now(),
+                  code: submission.code,
+                  language: submission.language,
+                })}
+              />
             )}
 
             {/* TAB 4: EDITORIAL */}
@@ -532,13 +491,17 @@ export default function ProblemDetailPage() {
             problemTitle={problem.title}
             problemStatement={problem.statement}
             codeTemplates={problem.codeTemplates || []}
+            problemSlug={problem.slug}
+            problemConstraints={problem.constraints}
             sampleTestCases={problem.testCases || []}
+            restoreRequest={restoreRequest}
             onCodeStateChange={(nextCode, nextLang) => {
               setEditorCode(nextCode);
               setEditorLanguage(nextLang);
             }}
             onMistakeDetected={setLatestMistake}
             onSubmissionSuccess={() => {
+              setSolvedNow(true);
               fetchSubmissions();
             }}
           />

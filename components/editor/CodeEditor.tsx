@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import Editor, { BeforeMount, loader, OnMount } from '@monaco-editor/react';
 import { useTheme } from '@/context/ThemeContext';
 
@@ -36,6 +36,11 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
 }) => {
   const editorRef = useRef<Parameters<OnMount>[0] | null>(null);
   const { theme } = useTheme();
+  // The shortcuts below are registered once, so they read the current handlers from here.
+  const handlersRef = useRef({ onRun, onSubmit });
+  useEffect(() => {
+    handlersRef.current = { onRun, onSubmit };
+  }, [onRun, onSubmit]);
 
   const handleBeforeMount: BeforeMount = (monaco) => {
     monaco.editor.defineTheme('coderev-amber', {
@@ -64,18 +69,19 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   const handleEditorDidMount: OnMount = (editor, monaco) => {
     editorRef.current = editor;
 
-    // Keybindings: Cmd+Enter / Ctrl+Enter for Run Code
-    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
-      if (onRun) onRun();
+    // Actions belong to this editor. addCommand would take the shortcut over in every editor on the page.
+    editor.addAction({
+      id: 'coderev-run',
+      label: 'Run Code',
+      keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter],
+      run: () => handlersRef.current.onRun?.(),
     });
-
-    // Keybindings: Cmd+Shift+Enter / Ctrl+Shift+Enter for Submit
-    editor.addCommand(
-      monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.Enter,
-      () => {
-        if (onSubmit) onSubmit();
-      }
-    );
+    editor.addAction({
+      id: 'coderev-submit',
+      label: 'Submit',
+      keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.Enter],
+      run: () => handlersRef.current.onSubmit?.(),
+    });
   };
 
   const monacoLanguage = MONACO_LANG_MAP[language.toLowerCase()] || 'python';

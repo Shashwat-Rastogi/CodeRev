@@ -17,7 +17,9 @@ import {
 import { Problem } from '@/lib/types';
 import { ProblemListSkeleton } from '@/components/ui/Skeletons';
 import { DifficultyBadge } from '@/components/ui/DifficultyBadge';
+import { FocusModeToggle } from '@/components/ui/FocusModeToggle';
 import { useAuth } from '@/context/AuthContext';
+import { useFocusMode } from '@/hooks/useFocusMode';
 
 const TOPIC_OPTIONS = [
   'All Topics',
@@ -46,6 +48,7 @@ const TOPIC_OPTIONS = [
 
 export default function ProblemsPage() {
   const { user } = useAuth();
+  const [focusMode, toggleFocusMode] = useFocusMode();
   const [problems, setProblems] = useState<Problem[]>([]);
   const [solvedIds, setSolvedIds] = useState<Set<string>>(new Set());
   const [total, setTotal] = useState<number>(0);
@@ -192,6 +195,7 @@ export default function ProblemsPage() {
               Practice curated interview problems, diagnose failed runs, and build your spaced-repetition deck.
             </p>
           </div>
+          <FocusModeToggle enabled={focusMode} onToggle={toggleFocusMode} />
         </div>
         {user && recommendedNext && dismissedRecSlug !== recommendedNext.slug && (
           <div className="rounded-xl border theme-border theme-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -339,7 +343,7 @@ export default function ProblemsPage() {
                             {prob.title}
                           </Link>
                           <div className="flex flex-wrap items-center gap-2">
-                            {getDifficultyBadge(prob.difficulty)}
+                            {!focusMode && getDifficultyBadge(prob.difficulty)}
                             {showVisBadge && (
                               <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase theme-accent-badge inline-flex items-center gap-1">
                                 <Sparkles className="w-3 h-3 theme-accent-text" />
@@ -356,7 +360,7 @@ export default function ProblemsPage() {
                           <ChevronRight className="w-3.5 h-3.5" />
                         </Link>
                       </div>
-                      {prob.topicTags.length > 0 && (
+                      {!focusMode && prob.topicTags.length > 0 && (
                         <div className="flex flex-wrap items-center gap-1.5">
                           {prob.topicTags.slice(0, 2).map((tag) => (
                             <span
@@ -388,8 +392,8 @@ export default function ProblemsPage() {
                   <tr>
                     <th className="py-3.5 px-4 w-12 text-center">Status</th>
                     <th className="py-3.5 px-6">Problem Title</th>
-                    <th className="py-3.5 px-4 text-center">Difficulty</th>
-                    <th className="py-3.5 px-6">Topics</th>
+                    {!focusMode && <th className="py-3.5 px-4 text-center">Difficulty</th>}
+                    {!focusMode && <th className="py-3.5 px-6">Topics</th>}
                     <th className="py-3.5 px-4 text-right">Action</th>
                   </tr>
                 </thead>
@@ -432,29 +436,33 @@ export default function ProblemsPage() {
                             </div>
                           </td>
 
-                          {/* Difficulty Badge */}
-                          <td className="py-4 px-4 text-center">
-                            {getDifficultyBadge(prob.difficulty)}
-                          </td>
+                          {!focusMode && (
+                            <>
+                              {/* Difficulty Badge */}
+                              <td className="py-4 px-4 text-center">
+                                {getDifficultyBadge(prob.difficulty)}
+                              </td>
 
-                          {/* Topic Tags */}
-                          <td className="py-4 px-6">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              {prob.topicTags.slice(0, 2).map((tag) => (
-                                <span
-                                  key={tag}
-                                  className="px-2 py-0.5 text-[11px] font-medium rounded-md theme-page-bg theme-muted border theme-border whitespace-nowrap"
-                                >
-                                  {tag}
-                                </span>
-                              ))}
-                              {prob.topicTags.length > 2 && (
-                                <span className="px-1.5 py-0.5 text-[10px] theme-muted font-medium whitespace-nowrap">
-                                  +{prob.topicTags.length - 2}
-                                </span>
-                              )}
-                            </div>
-                          </td>
+                              {/* Topic Tags */}
+                              <td className="py-4 px-6">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  {prob.topicTags.slice(0, 2).map((tag) => (
+                                    <span
+                                      key={tag}
+                                      className="px-2 py-0.5 text-[11px] font-medium rounded-md theme-page-bg theme-muted border theme-border whitespace-nowrap"
+                                    >
+                                      {tag}
+                                    </span>
+                                  ))}
+                                  {prob.topicTags.length > 2 && (
+                                    <span className="px-1.5 py-0.5 text-[10px] theme-muted font-medium whitespace-nowrap">
+                                      +{prob.topicTags.length - 2}
+                                    </span>
+                                  )}
+                                </div>
+                              </td>
+                            </>
+                          )}
 
                           {/* Action CTA */}
                           <td className="py-4 px-4 text-right">
@@ -471,7 +479,7 @@ export default function ProblemsPage() {
                     })
                   ) : (
                     <tr>
-                      <td colSpan={5} className="py-12 text-center text-slate-500 text-sm">
+                      <td colSpan={focusMode ? 3 : 5} className="py-12 text-center text-slate-500 text-sm">
                         No problems found matching your criteria.
                       </td>
                     </tr>

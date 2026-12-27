@@ -213,3 +213,10 @@ export function getFallbackProblemByIdOrSlug(
     createdAt: problem.createdAt || new Date().toISOString(),
   };
 }
+
+/** Catalog fields the pattern drill needs, for when the database is empty or down. */
+export function getFallbackDrillSources() {
+  return loadDataset().map(({ slug, title, statement, constraints, difficulty, editorial }) => ({
+    slug, title, statement, constraints, difficulty, editorial,
+  }));
+}
