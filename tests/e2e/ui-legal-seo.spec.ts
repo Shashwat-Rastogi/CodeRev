@@ -142,3 +142,24 @@ test('footer legal links navigate cleanly and sitemap.xml and robots.txt are val
   expect(robotsTxt).toMatch(/disallow:\s*\/admin\//i);
   expect(robotsTxt).toMatch(/sitemap:\s*https?:\/\/.+\/sitemap\.xml/i);
 });
+
+test('search engines can read public pages from the server HTML', async ({ page }) => {
+  const read = async (path: string) => (await page.request.get(path)).text();
+
+  const problem = await read('/problems/two-sum');
+  expect(problem).toContain('<title>Two Sum (Easy) | CodeRev</title>');
+  expect(problem).toMatch(/<link rel="canonical" href="[^"]+\/problems\/two-sum"/);
+  expect(problem).toContain('Problem Statement</h3>');
+
+  expect(await read('/problems')).toMatch(/<a [^>]*href="\/problems\/[a-z0-9-]+"/);
+  expect(await read('/company/google')).toMatch(/<a [^>]*href="\/problems\/[a-z0-9-]+"/);
+  expect(await read('/company')).toMatch(/<a [^>]*href="\/company\/google"/);
+  expect(await read('/company/system-design')).toMatch(/<link rel="canonical" href="[^"]+\/company\/system-design"/);
+
+  for (const path of ['/problems/no-such-problem', '/login', '/dashboard', '/revision']) {
+    expect(await read(path), `${path} must stay out of search results`).toMatch(/<meta name="robots" content="noindex/);
+  }
+
+  const api = await page.request.get('/api/problems?limit=1');
+  expect(api.headers()['x-robots-tag']).toBe('noindex');
+});

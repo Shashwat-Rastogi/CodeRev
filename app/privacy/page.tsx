@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   title: 'Privacy Policy',
   description:
     'How CodeRev collects, processes, and protects your account information, code submissions, cookies, and telemetry.',
+  alternates: { canonical: '/privacy' },
 };
 
 export default function PrivacyPage() {

@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   title: 'Terms of Service',
   description:
     'Terms governing acceptable use, sandbox execution rules, AI guidance disclaimers, and account termination on CodeRev.',
+  alternates: { canonical: '/terms' },
 };
 
 export default function TermsPage() {

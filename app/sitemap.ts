@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { getSiteUrl } from '@/lib/site';
 import { prisma } from '@/lib/prisma';
 import { DSA_TOPICS } from '@/lib/topics';
 
@@ -18,7 +19,6 @@ const STATIC_ROUTES: Array<{
   { path: '/visualizer', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/pattern-drill', changeFrequency: 'weekly', priority: 0.7 },
   { path: '/mock-interview', changeFrequency: 'weekly', priority: 0.7 },
-  { path: '/revision', changeFrequency: 'daily', priority: 0.7 },
   { path: '/privacy', changeFrequency: 'yearly', priority: 0.3 },
   { path: '/terms', changeFrequency: 'yearly', priority: 0.3 },
   { path: '/account-deletion', changeFrequency: 'yearly', priority: 0.3 },
@@ -36,32 +36,17 @@ const FALLBACK_COMPANY_SLUGS = [
   'flipkart',
 ];
 
-function resolveBaseUrl(): string {
-  const raw =
-    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
-    process.env.APP_URL?.trim() ||
-    'http://localhost:3000';
-  try {
-    return new URL(raw).origin;
-  } catch {
-    return 'http://localhost:3000';
-  }
-}
-
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = resolveBaseUrl();
-  const now = new Date();
+  const baseUrl = getSiteUrl();
 
   const entries: MetadataRoute.Sitemap = [
     ...STATIC_ROUTES.map((route) => ({
       url: `${baseUrl}${route.path}`,
-      lastModified: now,
       changeFrequency: route.changeFrequency,
       priority: route.priority,
     })),
     ...DSA_TOPICS.map((topic) => ({
       url: `${baseUrl}/topics/${topic.slug}`,
-      lastModified: now,
       changeFrequency: 'weekly' as const,
       priority: 0.8,
     })),
@@ -88,7 +73,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     for (const problem of problems) {
       entries.push({
         url: `${baseUrl}/problems/${encodeURIComponent(problem.slug)}`,
-        lastModified: problem.createdAt ?? now,
+        lastModified: problem.createdAt,
         changeFrequency: 'weekly',
         priority: 0.8,
       });
@@ -99,7 +84,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const slug of companySlugs) {
     entries.push({
       url: `${baseUrl}/company/${encodeURIComponent(slug)}`,
-      lastModified: now,
       changeFrequency: 'weekly',
       priority: 0.7,
     });

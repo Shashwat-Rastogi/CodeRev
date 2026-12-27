@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Problems',
+  title: { default: 'Problems', template: '%s | CodeRev' },
   description:
     'Browse curated data structures and algorithms problems, filter by difficulty and topic, and run code in 5 languages.',
   alternates: {

@@ -1,23 +1,14 @@
 import type { MetadataRoute } from 'next';
-
-function resolveBaseUrl(): string {
-  const raw =
-    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
-    process.env.APP_URL?.trim() ||
-    'http://localhost:3000';
-  try {
-    return new URL(raw).origin;
-  } catch {
-    return 'http://localhost:3000';
-  }
-}
+import { getSiteUrl } from '@/lib/site';
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = resolveBaseUrl();
+  const baseUrl = getSiteUrl();
   return {
     rules: {
       userAgent: '*',
-      allow: '/',
+      // Google runs the page's scripts, so it has to reach the public data they load.
+      // next.config.js marks every /api/ response noindex, so the data itself stays out of search.
+      allow: ['/', '/api/problems', '/api/company', '/api/contests', '/api/leaderboard', '/api/pattern-drill'],
       disallow: ['/api/', '/admin/', '/mobile/'],
     },
     sitemap: `${baseUrl}/sitemap.xml`,
