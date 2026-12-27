@@ -9,5 +9,5 @@
 5. **Secrets & Dependencies:** no secrets in the current files or the `.next/static` client bundles; `0` critical/high vulnerabilities in `npm audit` (moderate ones come through build tooling only).
 6. **Server CPU:** The code parser, input conversion, output comparison and email check run in linear time. `npm run test:security` feeds them hostile input with a time limit.
 7. **Cross-site Requests:** `proxy.ts` refuses writes to `/api` that come from another site; `Cross-Origin-Opener-Policy` and `form-action 'self'` are set in `next.config.js`.
-8. **Sign-in:** A login code allows one guess; login takes the same time for known and unknown emails; `next` links stay on this site; the first Google or GitHub link to an existing account replaces the old password and ends its other sessions (`lib/oauthAccount.ts`).
+8. **Sign-in:** A login code allows one guess; login takes the same time for known and unknown emails; `next` links stay on this site; the first Google or GitHub link to an existing password account asks for that password, or a new one that replaces it (`lib/oauthAccount.ts`).
 9. **Battles:** Problems in a battle room are hidden from everyone until the host starts it.

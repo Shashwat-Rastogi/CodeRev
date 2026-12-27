@@ -7,6 +7,7 @@ import './load-env';
 import assert from 'node:assert/strict';
 import { NextRequest } from 'next/server';
 import { POST as commentator } from '../app/api/ai/commentator/route';
+import { POST as linkAccount } from '../app/api/auth/link/route';
 import { POST as login } from '../app/api/auth/login/route';
 import { POST as resetPassword } from '../app/api/auth/reset-password/route';
 import { POST as sendCode } from '../app/api/auth/send-code/route';
@@ -14,10 +15,10 @@ import { POST as verifyCode } from '../app/api/auth/verify-code/route';
 import { GET as compareProfiles } from '../app/api/leaderboard/[id]/route';
 import { GET as readRoom, POST as updateRoom } from '../app/api/rooms/[code]/route';
 import { POST as createRoom } from '../app/api/rooms/create/route';
-import { hashPassword, hashVerificationCode, signToken, verifyPassword } from '../lib/auth';
+import { hashPassword, hashVerificationCode, signToken, verifyPassword, verifyToken } from '../lib/auth';
 import { prepareProgram } from '../lib/judge/harness';
 import { maskSource } from '../lib/judge/source';
-import { linkOAuthIdentity } from '../lib/oauthAccount';
+import { createPendingLink, linkOAuthIdentity, PENDING_LINK_COOKIE, readPendingLink } from '../lib/oauthAccount';
 import { normalizeOutput } from '../lib/output';
 import { prisma } from '../lib/prisma';
 import { isEmailAddress } from '../lib/request';
@@ -147,15 +148,48 @@ async function loginHidesWhichEmailsExist(email: string) {
   assert.ok(unknown > known / 3, `unknown account answered in ${unknown} ms, known in ${known} ms`);
 }
 
-async function firstOAuthLinkRetiresOldPassword() {
-  const planted = await prisma.user.create({
-    data: { email: `security-planted-${stamp}@coderev.test`, name: 'Planted', passwordHash: hashPassword('AttackerPass1!') },
+async function firstOAuthLinkNeedsThePassword() {
+  const link = (cookie: string, body: unknown) =>
+    linkAccount(request('/api/auth/link', { body, headers: { cookie: `${PENDING_LINK_COOKIE}=${cookie}` } }));
+  const register = (name: string) => prisma.user.create({
+    data: { email: `security-${name}-${stamp}@coderev.test`, name, passwordHash: hashPassword('OriginalPass1!') },
   });
-  const linked = await linkOAuthIdentity(planted, { googleId: `google-${stamp}` });
-  assert.ok(!verifyPassword('AttackerPass1!', linked.passwordHash));
-  assert.equal(linked.tokenVersion, planted.tokenVersion + 1);
-  const second = await linkOAuthIdentity(linked, { githubId: `github-${stamp}` });
-  assert.equal(second.tokenVersion, linked.tokenVersion, 'a second provider keeps sessions');
+  const reload = (id: string) => prisma.user.findUniqueOrThrow({ where: { id } });
+
+  const owner = await register('owner');
+  const google = { provider: 'google', providerId: `google-owner-${stamp}` } as const;
+  assert.equal(await linkOAuthIdentity(owner, google), null, 'the provider alone does not open a password account');
+  assert.deepEqual(await reload(owner.id), owner);
+
+  const pending = createPendingLink(owner, google);
+  const [payload, signature] = pending.split('.');
+  const forged = Buffer.from(JSON.stringify({ ...readPendingLink(pending), accountId: 'someone-else' })).toString('base64url');
+  assert.equal(readPendingLink(`${forged}.${signature}`), null);
+  assert.equal(readPendingLink(signToken(owner)), null, 'a session is not a pending link');
+  assert.equal(verifyToken(`oauth-link.${payload}.${signature}`), null, 'a pending link is not a session');
+
+  assert.equal((await link('', { password: 'OriginalPass1!' })).status, 400);
+  assert.equal((await link(pending, { password: 'WrongPass123!' })).status, 401);
+  assert.equal((await link(pending, {})).status, 401);
+  assert.deepEqual(await reload(owner.id), owner);
+  assert.equal((await link(pending, { password: 'OriginalPass1!' })).status, 200);
+  const linked = await reload(owner.id);
+  assert.equal(linked.googleId, google.providerId);
+  assert.equal(linked.passwordHash, owner.passwordHash, 'the owner keeps the password');
+  assert.equal(linked.tokenVersion, owner.tokenVersion, 'the owner stays signed in elsewhere');
+  assert.equal((await link(pending, { newPassword: 'ReplayedPass1!' })).status, 400, 'a pending link works once');
+
+  const second = await linkOAuthIdentity(linked, { provider: 'github', providerId: `github-owner-${stamp}` });
+  assert.equal(second?.passwordHash, owner.passwordHash, 'a second provider needs no password');
+
+  // Somebody else opened the account with this address, so its real owner does not know the password.
+  const planted = await register('planted');
+  const rescue = createPendingLink(planted, { provider: 'github', providerId: `github-planted-${stamp}` });
+  assert.equal((await link(rescue, { newPassword: 'short' })).status, 400);
+  assert.equal((await link(rescue, { newPassword: 'RealOwnerPass1!' })).status, 200);
+  const rescued = await reload(planted.id);
+  assert.ok(verifyPassword('RealOwnerPass1!', rescued.passwordHash));
+  assert.equal(rescued.tokenVersion, planted.tokenVersion + 1, 'the stranger is signed out');
 }
 
 async function strangersCannotSpendAiCredit(userIds: string[]) {
@@ -204,7 +238,7 @@ async function main() {
     await battleProblemsStaySecretUntilStart(user);
     await strangersCannotSpendAiCredit([user.id, other.id]);
     await loginHidesWhichEmailsExist(user.email);
-    await firstOAuthLinkRetiresOldPassword();
+    await firstOAuthLinkNeedsThePassword();
     await inboxCannotBeFlooded();
     await codesAllowOneGuess(user.email);
   } finally {

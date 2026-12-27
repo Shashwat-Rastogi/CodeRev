@@ -53,6 +53,15 @@ export function verifyVerificationCode(code: string, storedHash: string): boolea
   }
 }
 
+/**
+ * Signs a value for one purpose. The colon keeps these signatures apart from session tokens,
+ * whose signed text never contains one, so neither can be used in place of the other.
+ */
+export function signDetached(purpose: string, payload: string): string {
+  if (!JWT_SECRET) throw new Error('JWT_SECRET is required in production');
+  return crypto.createHmac('sha256', JWT_SECRET).update(`${purpose}:${payload}`).digest('base64url');
+}
+
 export interface UserSessionPayload {
   userId: string;
   email: string;

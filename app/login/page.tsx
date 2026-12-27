@@ -93,6 +93,7 @@ function LoginPageInner() {
         google_no_code: 'Google did not return an authorization code.',
         google_missing_profile: 'Could not retrieve Google profile info.',
         google_state_error: 'Security validation failed. Please try again.',
+        link_expired: 'That step expired. Please continue with Google or GitHub again.',
         github_not_configured: 'GitHub login is not configured.',
         github_state_missing: 'GitHub sign-in session expired. Please try again.',
         github_state_invalid: 'GitHub sign-in security validation failed. Please try again.',
