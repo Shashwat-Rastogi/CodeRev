@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Inter, JetBrains_Mono, Lexend, Space_Grotesk } from 'next/font/google';
+import { Analytics } from '@vercel/analytics/next';
 import { MotionConfig } from 'framer-motion';
 import './globals.css';
 import { ToastProvider } from '@/components/ui/Toast';
@@ -96,6 +97,7 @@ export default function RootLayout({
             </MotionConfig>
           </AuthProvider>
         </ThemeProvider>
+        <Analytics />
       </body>
     </html>
   );
