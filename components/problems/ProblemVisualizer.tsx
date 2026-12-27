@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Check, ChevronLeft, ChevronRight, Copy, Pause, Play, RotateCcw, Sparkles, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Copy, Pause, Play, RotateCcw, Sparkles } from 'lucide-react';
 import visualizerData from '@/public/data/visualizers.json';
 import { getLesson } from '@/lib/visualizers/lessons';
 import { nextStepQuestion } from '@/lib/visualizers/practice';
@@ -72,19 +72,21 @@ function LessonPlayer({ lesson, title, embedded }: { lesson: Lesson; title: stri
   const [mode, setMode] = useState<'concept' | 'practice'>('concept');
   const [speed, setSpeed] = useState(1600);
   const [copied, setCopied] = useState(false);
-  /** Practice answers by step. */
-  const [answers, setAnswers] = useState<Record<number, number>>({});
+  /** Practice choices by step, in the order they were tried. */
+  const [answers, setAnswers] = useState<Record<number, number[]>>({});
   const [furthest, setFurthest] = useState(0);
   const stripRef = useRef<HTMLDivElement>(null);
+  const feedbackRef = useRef<HTMLDivElement>(null);
 
   const current = frames[step];
   const phaseOf = (index: number) => frames[index].state.find((item) => item.label === 'phase')?.value || `step ${index + 1}`;
   const frameKey = `${lesson.slug}:${step}:${phaseOf(step)}:${current.codeLine}`;
   const practising = mode === 'practice';
   const question = practising ? nextStepQuestion(frames, lesson.code, step) : undefined;
-  const answer = answers[step];
+  const tried = answers[step] || [];
+  const solved = question !== undefined && tried.includes(question.correctIndex);
   const answered = Object.entries(answers);
-  const correct = answered.filter(([at, choice]) => nextStepQuestion(frames, lesson.code, Number(at))?.correctIndex === choice).length;
+  const firstTry = answered.filter(([at, choices]) => nextStepQuestion(frames, lesson.code, Number(at))?.correctIndex === choices[0]).length;
 
   const goTo = (index: number) => {
     const target = Math.max(0, Math.min(last, index));
@@ -131,6 +133,12 @@ function LessonPlayer({ lesson, title, embedded }: { lesson: Lesson; title: stri
     const chip = strip?.children[step] as HTMLElement | undefined;
     if (strip && chip) strip.scrollTo({ left: chip.offsetLeft - strip.clientWidth / 2 + chip.clientWidth / 2, behavior: 'smooth' });
   }, [step]);
+
+  // The answer appears under the options, which can be below the fold in a short window.
+  const attempts = tried.length;
+  useEffect(() => {
+    if (attempts) feedbackRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [attempts, step]);
 
   const actions = useRef({ jump, togglePlay, reset, step });
   useEffect(() => { actions.current = { jump, togglePlay, reset, step }; });
@@ -189,9 +197,11 @@ function LessonPlayer({ lesson, title, embedded }: { lesson: Lesson; title: stri
   const tutor = <VisualizerTutor currentFrame={current} problemTitle={title} step={step} totalSteps={frames.length} frameKey={frameKey} />;
 
   return (
-    <div className={`overflow-hidden rounded-xl border border-white/10 bg-[#0b0b0e] font-mono text-slate-200 ${embedded ? '' : 'lg:grid lg:h-full lg:min-h-[600px] lg:grid-cols-[minmax(0,1fr)_360px]'}`}>
-      <section aria-label={`${title} walkthrough`} className="flex min-h-0 min-w-0 flex-col gap-2.5 p-3 sm:p-4">
-        <header className="flex flex-wrap items-start justify-between gap-3">
+    <div className={`overflow-hidden rounded-xl border border-white/10 bg-[#0b0b0e] font-mono text-slate-200 ${embedded ? '' : 'lg:grid lg:h-full lg:min-h-[420px] lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[minmax(0,1fr)]'}`}>
+      <section aria-label={`${title} walkthrough`} className="flex min-h-0 min-w-0 flex-col">
+        {/* Everything but the controls scrolls, so a short window never hides an answer or the buttons. */}
+        <div tabIndex={embedded ? undefined : 0} role="group" aria-label="Current step" className={`flex min-w-0 flex-col gap-2.5 p-3 pb-0 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-400/50 sm:p-4 sm:pb-0 ${embedded ? '' : 'lg:min-h-0 lg:flex-1 lg:overflow-y-auto'}`}>
+        <header className="flex shrink-0 flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="font-sans text-lg font-bold tracking-tight text-white sm:text-xl">{title}{pattern && <span className="ml-2 text-xs font-normal text-slate-400">{patternNames[pattern]}</span>}</h2>
             <p className="mt-0.5 font-sans text-xs text-slate-400">{lesson.focus}.</p>
@@ -224,10 +234,13 @@ function LessonPlayer({ lesson, title, embedded }: { lesson: Lesson; title: stri
           })}
         </div>
 
-        <div className={`rounded-xl border border-white/10 bg-[#08080a] ${embedded ? 'h-[380px]' : 'h-[360px] lg:h-auto lg:min-h-[260px] lg:flex-1'}`}>
+        {/* While practising on a wide screen the question sits beside the drawing, so both stay visible. */}
+        <div className={`flex min-w-0 flex-col gap-2.5 ${embedded ? '' : `lg:flex-1 lg:shrink-0 ${practising ? 'xl:flex-row' : ''}`}`}>
+        <div className={`min-w-0 rounded-xl border border-white/10 bg-[#08080a] ${embedded ? 'h-[380px]' : `h-[360px] lg:h-[320px] lg:shrink-0 lg:grow ${practising ? 'xl:h-[clamp(320px,50vh,560px)] xl:shrink xl:basis-0' : ''}`}`}>
           <VisualizerScene frame={current} />
         </div>
 
+        <div className={`flex min-w-0 shrink-0 flex-col gap-2.5 ${practising && !embedded ? 'xl:w-[420px]' : ''}`}>
         <div className="flex shrink-0 flex-wrap gap-1.5 text-[11px]">
           {current.state.filter((item) => item.label !== 'phase').map((item) => (
             <span key={item.label} className="max-w-full break-words rounded border border-slate-700/60 bg-slate-900 px-2 py-0.5"><span className="text-slate-400">{item.label} </span><span className="font-semibold text-amber-300">{item.value}</span></span>
@@ -246,36 +259,43 @@ function LessonPlayer({ lesson, title, embedded }: { lesson: Lesson; title: stri
               <p className="text-xs font-bold text-slate-200">{question.question}</p>
               <div className="mt-2 grid gap-1.5">
                 {question.options.map((option, index) => {
-                  const shown = answer !== undefined;
-                  const right = shown && index === question.correctIndex;
-                  const wrong = shown && index === answer && !right;
+                  const right = solved && index === question.correctIndex;
+                  const wrong = tried.includes(index) && !right;
                   return (
                     <button
                       key={option}
                       type="button"
-                      disabled={shown}
-                      onClick={() => setAnswers((value) => ({ ...value, [step]: index }))}
-                      className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-1.5 text-left font-mono text-xs transition ${right ? 'border-teal-400 bg-teal-900/40 text-teal-100' : wrong ? 'border-rose-400 bg-rose-900/30 text-rose-100' : 'border-white/10 bg-[#111115] text-slate-200 hover:enabled:border-amber-400/50 disabled:opacity-50'}`}
+                      disabled={solved || wrong}
+                      onClick={() => setAnswers((value) => ({ ...value, [step]: [...(value[step] || []), index] }))}
+                      className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-1.5 text-left font-mono text-xs transition ${right ? 'border-teal-400 bg-teal-900/40 text-teal-100' : wrong ? 'border-rose-400/60 bg-rose-900/20 text-rose-100' : 'border-white/10 bg-[#111115] text-slate-200 hover:enabled:border-amber-400/50 disabled:opacity-50'}`}
                     >
                       <span className="min-w-0 break-words">{option}</span>
-                      {right && <Check className="h-4 w-4 shrink-0" aria-label="Correct answer" />}
-                      {wrong && <X className="h-4 w-4 shrink-0" aria-label="Your answer, incorrect" />}
+                      {right && <span className="flex shrink-0 items-center gap-1 font-sans font-semibold"><Check className="h-4 w-4" aria-hidden="true" /> Correct</span>}
+                      {wrong && <span className="shrink-0 font-sans font-semibold">Not this one</span>}
                     </button>
                   );
                 })}
               </div>
-              {answer !== undefined && (
-                <div role="status" className="mt-2 flex items-start justify-between gap-3 text-xs">
-                  <p className="text-slate-300"><strong className={answer === question.correctIndex ? 'text-teal-300' : 'text-rose-300'}>{answer === question.correctIndex ? 'Correct.' : 'Not this time.'}</strong> {question.explanation}</p>
-                  <button type="button" onClick={() => jump(step + 1)} className="shrink-0 rounded-lg bg-amber-400 px-3 py-1.5 font-bold text-[#08080a] hover:bg-amber-300">Continue</button>
-                </div>
-              )}
+              <div ref={feedbackRef} role="status" className="text-xs">
+                {solved ? (
+                  <div className="mt-2 flex items-start justify-between gap-3">
+                    <p className="text-slate-300"><strong className="text-teal-300">That&apos;s it.</strong> {question.explanation}</p>
+                    <button type="button" onClick={() => jump(step + 1)} className="shrink-0 rounded-lg bg-amber-400 px-3 py-1.5 font-bold text-[#08080a] hover:bg-amber-300">Continue</button>
+                  </div>
+                ) : tried.length > 0 && (
+                  <p className="mt-2 text-amber-200">That line is not the next one. Try another.</p>
+                )}
+              </div>
             </div>
           )}
-          {practising && answered.length > 0 && <p className="mt-2 text-xs text-slate-400">{correct} of {answered.length} right</p>}
+          {practising && answered.length > 0 && <p className="mt-2 text-xs text-slate-400">{firstTry} of {answered.length} right on the first try</p>}
         </div>
 
-        <footer className="flex shrink-0 flex-wrap items-center gap-2.5 font-sans">
+        </div>
+        </div>
+        </div>
+
+        <footer className="flex shrink-0 flex-wrap items-center gap-2.5 p-3 font-sans sm:px-4">
           <button type="button" aria-label="Reset visualization" title="Reset (R)" onClick={reset} className={iconButton}><RotateCcw className="h-4 w-4" /></button>
           <button type="button" aria-label="Previous visualization step" title="Previous step (←)" disabled={step === 0} onClick={() => jump(step - 1)} className={iconButton}><ChevronLeft className="h-4 w-4" /></button>
           {!practising && (

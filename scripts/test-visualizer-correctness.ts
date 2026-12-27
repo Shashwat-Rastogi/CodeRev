@@ -306,6 +306,8 @@ for (const item of lessons) {
         run.frames.forEach((_, i) => {
           const question = nextStepQuestion(run.frames, item.code, i);
           if (i < run.frames.length - 1 && (!question || question.options.length < 2 || !question.options[question.correctIndex].startsWith(`${run.frames[i + 1].codeLine}.`))) failures.push(`${item.slug}, step ${i + 1}: broken practice question`);
+          // A loop or condition check runs on the way to the next step, so it is not a fair wrong answer.
+          if (question && item.slug !== 'same-tree' && question.options.some((option, k) => k !== question.correctIndex && option.endsWith(':'))) failures.push(`${item.slug}, step ${i + 1}: a check line is offered as a wrong answer`);
         });
         if (key(item.run(input)) !== key(run)) failures.push(`${item.slug}: two runs differ`);
       }
