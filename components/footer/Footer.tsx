@@ -92,6 +92,11 @@ export const Footer: React.FC = () => {
                 3-Level Progressive Hints
               </Link>
             </li>
+            <li>
+              <Link href="/app" className="hover:text-amber-300 transition">
+                Get the App
+              </Link>
+            </li>
           </ul>
         </div>
 

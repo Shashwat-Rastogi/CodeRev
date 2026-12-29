@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f1117" />
+    <meta name="robots" content="noindex" />
+    <title>You are offline | CodeRev</title>
+    <style>
+      body { margin: 0; min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: 24px; box-sizing: border-box; background: #0f1117; color: #e8eaf0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; text-align: center; }
+      main { max-width: 340px; }
+      svg { width: 72px; height: 72px; }
+      h1 { font-size: 24px; margin: 20px 0 8px; }
+      p { margin: 0 0 24px; color: #a3aab9; line-height: 1.6; }
+      button { min-height: 48px; padding: 0 28px; border: 0; border-radius: 10px; background: #f5b83d; color: #0f1117; font: inherit; font-weight: 700; cursor: pointer; }
+      button:focus-visible { outline: 2px solid #f5b83d; outline-offset: 3px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#08080a" /><path d="m18 22 10 10-10 10" fill="none" stroke="#fbbf24" stroke-linecap="round" stroke-linejoin="round" stroke-width="6" /><path d="M34 44h12" fill="none" stroke="#f59e0b" stroke-linecap="round" stroke-width="6" /></svg>
+      <h1>You are offline</h1>
+      <p>CodeRev needs the internet to load problems and run your code. This page reloads by itself when you are back online.</p>
+      <button type="button" onclick="location.reload()">Try again</button>
+    </main>
+    <script>addEventListener('online', function () { location.reload(); });</script>
+  </body>
+</html>
