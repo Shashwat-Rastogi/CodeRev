@@ -20,6 +20,8 @@ export interface PreparedProgram {
   stdin: string;
   /** Lines added above the user's code, used to correct reported line numbers. */
   lineOffset: number;
+  /** Python only: the expression that names the user's function or class. */
+  entry?: string;
 }
 
 type NodeKind = 'tree' | 'list' | 'lists' | 'void' | '';
@@ -155,6 +157,7 @@ function buildPython(code: string, entry: SourceFunction | null, design: string 
   return {
     code: `${prelude}${code}\n${future ? nodes : ''}${PYTHON_HARNESS.replace('__CF_ENTRY__', () => target)}`,
     lineOffset: countLines(prelude),
+    entry: target,
   };
 }
 

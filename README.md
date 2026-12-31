@@ -15,6 +15,10 @@ private battle rooms in one focused developer workspace.
 - Animated visualizers with synchronized commentary for 75 algorithm scenarios.
 - Pattern drill that hides the title, tags, and difficulty and asks which technique fits.
 - "Break My Code" random testing that finds an input where a solution and a brute force disagree.
+- "Defend Your Code": one small thing in an accepted solution is changed, and its author finds an input that breaks it.
+- "My Mistakes": repeated mistakes, found by comparing failed code with the code that later passed.
+- "Catch the Bug": programs that pass their example but hold one wrong line, in Python and C++.
+- "First Wrong Step": the exact line where a failing Python solution first goes wrong.
 - Autosaved drafts, reusable past submissions, and a full export of submitted code.
 - Focus mode that hides difficulty and topic tags while practicing.
 - Company preparation banks and system-design interview practice.

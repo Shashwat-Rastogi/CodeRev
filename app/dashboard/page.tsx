@@ -274,8 +274,8 @@ export default function DashboardPage() {
           <div className="rounded-xl border theme-border theme-card p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-bold theme-text">Repeated Mistake Patterns</h2>
-              <Link href="/revision" className="text-xs font-semibold theme-accent-text hover:underline">
-                Open Deck
+              <Link href="/mistakes" className="text-xs font-semibold theme-accent-text hover:underline">
+                See each mistake
               </Link>
             </div>
             {(data.repeatedMistakes || []).length === 0 ? (

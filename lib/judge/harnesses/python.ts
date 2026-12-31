@@ -1,11 +1,8 @@
-/** Python 3.8+ driver. `__CF_ENTRY__` is replaced with an expression for the callable or class. */
-export const PYTHON_HARNESS = String.raw`
-
-def __cf_main():
-    import sys, json
-    sys.setrecursionlimit(20000)
-    mode, args, kinds, returns, prefix, cycle = json.loads(sys.stdin.read())
-
+/**
+ * Converts arguments, calls the solution and formats its answer. Goes inside a function that already
+ * holds `sys`, `json` and the request: mode, args, kinds, returns, prefix and cycle.
+ */
+export const PYTHON_CALL = String.raw`
     def build_tree(values):
         if not isinstance(values, list): values = [values]
         if not values or values[0] is None: return None
@@ -53,22 +50,33 @@ def __cf_main():
 
     def show(value): return json.dumps(plain(value), separators=(',', ':'), ensure_ascii=False)
 
-    target = __CF_ENTRY__
-    if mode == 'design':
-        operations, parameters = args
-        instance = target(*parameters[0]); results = [None]
-        for name, values in zip(operations[1:], parameters[1:]):
-            results.append(plain(getattr(instance, name)(*values)))
-        print(show(results)); return
-    if len(kinds) == 1 and len(args) > 1: args = [args]
-    if len(args) < len(kinds): sys.exit('Input has %d value(s) but the function takes %d.' % (len(args), len(kinds)))
-    if kinds: args = args[:len(kinds)]
-    args = [convert(value, kinds[i] if i < len(kinds) else '') for i, value in enumerate(args)]
-    result = target(*args)
-    if prefix and isinstance(result, int): print('%d, nums = %s' % (result, show(args[0][:result])))
-    elif result is None and returns in ('tree', 'list'): print('[]')
-    elif result is None and returns == 'void' and args: print(show(args[0]) if args[0] is not None else '[]')
-    else: print(show(result))
+    def answer(target, args):
+        if mode == 'design':
+            operations, parameters = args
+            instance = target(*parameters[0]); results = [None]
+            for name, values in zip(operations[1:], parameters[1:]):
+                results.append(plain(getattr(instance, name)(*values)))
+            return show(results)
+        if len(kinds) == 1 and len(args) > 1: args = [args]
+        if len(args) < len(kinds): sys.exit('Input has %d value(s) but the function takes %d.' % (len(args), len(kinds)))
+        if kinds: args = args[:len(kinds)]
+        args = [convert(value, kinds[i] if i < len(kinds) else '') for i, value in enumerate(args)]
+        result = target(*args)
+        if prefix and isinstance(result, int): return '%d, nums = %s' % (result, show(args[0][:result]))
+        if result is None and returns in ('tree', 'list'): return '[]'
+        if result is None and returns == 'void' and args: return show(args[0]) if args[0] is not None else '[]'
+        return show(result)
+`;
+
+/** Python 3.8+ driver. `__CF_ENTRY__` is replaced with an expression for the callable or class. */
+export const PYTHON_HARNESS = String.raw`
+
+def __cf_main():
+    import sys, json
+    sys.setrecursionlimit(20000)
+    mode, args, kinds, returns, prefix, cycle = json.loads(sys.stdin.read())
+${PYTHON_CALL}
+    print(answer(__CF_ENTRY__, args))
 
 __cf_main()
 `;

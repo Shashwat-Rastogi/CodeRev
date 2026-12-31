@@ -8,16 +8,17 @@ datasource db {
 }
 
 model User {
-  id           String   @id @default(uuid())
-  email        String   @unique
-  googleId     String?  @unique
-  githubId     String?  @unique
+  id           String    @id @default(uuid())
+  email        String    @unique
+  googleId     String?   @unique
+  githubId     String?   @unique
   name         String
   passwordHash String
-  role         String   @default("USER") // USER, ADMIN
-  tokenVersion Int      @default(0)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  role         String    @default("USER") // USER, ADMIN
+  tokenVersion Int       @default(0)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  defenses     Defense[]
 }
 
 model Problem {
@@ -41,6 +42,7 @@ model Problem {
   contestProblems ContestProblem[]
   companyProblems CompanyProblem[]
   revisionCards   RevisionCard[]
+  defenses        Defense[]
 
   @@index([difficulty, createdAt])
 }
@@ -202,20 +204,20 @@ model RoomParticipant {
 }
 
 model RevisionCard {
-  id                 String    @id @default(uuid())
-  userId             String    @default("guest")
+  id                 String                  @id @default(uuid())
+  userId             String                  @default("guest")
   problemId          String
-  problem            Problem   @relation(fields: [problemId], references: [id], onDelete: Cascade)
-  pattern            String    @default("General DSA")
-  keyTakeaway        String    @default("Review key logic and optimal time complexity.")
-  timeComplexity     String    @default("O(N)")
-  spaceComplexity    String    @default("O(1)")
-  interval           Int       @default(1)
-  easeFactor         Float     @default(2.5)
-  repetitions        Int       @default(0)
-  dueDate            DateTime  @default(now())
+  problem            Problem                 @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  pattern            String                  @default("General DSA")
+  keyTakeaway        String                  @default("Review key logic and optimal time complexity.")
+  timeComplexity     String                  @default("O(N)")
+  spaceComplexity    String                  @default("O(1)")
+  interval           Int                     @default(1)
+  easeFactor         Float                   @default(2.5)
+  repetitions        Int                     @default(0)
+  dueDate            DateTime                @default(now())
   lastReviewedAt     DateTime?
-  failureCount       Int       @default(0)
+  failureCount       Int                     @default(0)
   lastFailureType    String?
   lastError          String?
   lastFailedInput    String?
@@ -223,7 +225,7 @@ model RevisionCard {
   lastActualOutput   String?
   notes              String?
   learnedAt          DateTime?
-  createdAt          DateTime  @default(now())
+  createdAt          DateTime                @default(now())
   reviewHistory      RevisionReviewHistory[]
 
   @@unique([userId, problemId])
@@ -281,5 +283,36 @@ model MockInterviewSession {
   completedAt    DateTime?
 
   @@index([userId, createdAt])
+  @@index([userId, status])
+}
+
+/// One round of "Defend Your Code": an accepted solution with one small change hidden in it.
+model Defense {
+  id              String    @id @default(uuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  problemId       String
+  problem         Problem   @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  language        String
+  originalCode    String
+  changedCode     String
+  changeKind      String
+  changeLine      Int
+  changeBefore    String
+  changeAfter     String
+  /// What the changed code gives for the first example, for the prediction step.
+  sampleOutput    String
+  status          String    @default("ATTACK") // ATTACK, PREDICT, PASSED, FAILED
+  attemptsLeft    Int
+  hintUsed        Boolean   @default(false)
+  breakingInput   String?
+  predictInput    String?
+  predictTarget   String? // own or changed: whose output is asked for
+  predictExpected String?
+  createdAt       DateTime  @default(now())
+  expiresAt       DateTime
+  finishedAt      DateTime?
+
+  @@index([userId, problemId, createdAt])
   @@index([userId, status])
 }
