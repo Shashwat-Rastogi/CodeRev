@@ -4,7 +4,8 @@
  *   npm run catalog:rewrite             update leetcode400.json and the tutor corpus
  *   npm run catalog:rewrite -- --check  fail if either file is out of date
  *
- * The examples are also the test cases, so a new example must be checked against a working
+ * An `@example` is also a test case. A `@show` is only displayed, for questions that cannot be
+ * graded automatically. A `@test` is a test case that is not displayed. Test cases are the only thing that grades an answer, so a new example must be checked against a working
  * solution (scripts/verify-catalog-judging.ts). Code templates and editorials are not touched.
  */
 import fs from 'node:fs';
@@ -18,32 +19,38 @@ const rewritesDir = path.join(__dirname, 'rewrites');
 const datasetPath = path.join(root, 'prisma/seedData/leetcode400.json');
 const corpusPath = path.join(root, 'prisma/seedData/freemodel-question-corpus.jsonl');
 
+const display = ({ input, expectedOutput, explanation }: TestCase) => [
+  `**Input:** ${input}`,
+  `**Output:** ${expectedOutput}`,
+  ...(explanation ? [`**Explanation:** ${explanation}`] : []),
+].join('\n');
+
 function parseEntry(entry: string): [string, Rewrite] {
   const [slug, ...lines] = entry.split('\n');
-  const [body, ...sections] = lines.join('\n').split(/^@(?=(?:input|output|constraints|example)\b)/m);
+  const [body, ...sections] = lines.join('\n').split(/^@(?=(?:input|output|constraints|example|show|test)\b)/m);
+  const shown: string[] = [];
   const rewrite: Rewrite = { statement: body.trim(), inputFormat: '', outputFormat: '', constraints: '', testCases: [] };
   for (const section of sections) {
     const [, kind, text] = section.match(/^(\w+)\s+([\s\S]*)$/)!;
     if (kind === 'input') rewrite.inputFormat = text.trim();
     if (kind === 'output') rewrite.outputFormat = text.trim();
     if (kind === 'constraints') rewrite.constraints = text.trim();
-    if (kind === 'example') {
+    if (kind === 'show' && !text.includes('\n=> ')) shown.push(text.trim());
+    else if (kind === 'example' || kind === 'show' || kind === 'test') {
       const match = text.trim().match(/^([\s\S]+?)\n=> (.+)(?:\n([\s\S]+))?$/);
       if (!match) throw new Error(`${slug}: cannot read example "${text.trim()}"`);
-      rewrite.testCases.push({ input: match[1], expectedOutput: match[2], isSample: true, ...(match[3] ? { explanation: match[3].trim() } : {}) });
+      const example = { input: match[1], expectedOutput: match[2], isSample: kind !== 'test', ...(match[3] ? { explanation: match[3].trim() } : {}) };
+      if (kind !== 'test') shown.push(display(example));
+      if (kind !== 'show') rewrite.testCases.push(example);
     }
   }
-  if (!rewrite.statement || !rewrite.inputFormat || !rewrite.outputFormat || !rewrite.constraints || rewrite.testCases.length === 0) {
+  if (!rewrite.statement || !rewrite.inputFormat || !rewrite.outputFormat || !rewrite.constraints || shown.length === 0) {
     throw new Error(`${slug}: a section is missing`);
   }
-  const examples = rewrite.testCases.map(({ input, expectedOutput, explanation }, index) => [
-    `**Example ${index + 1}:**`,
-    '',
-    `**Input:** ${input}`,
-    `**Output:** ${expectedOutput}`,
-    ...(explanation ? [`**Explanation:** ${explanation}`] : []),
-  ].join('\n'));
-  rewrite.statement = [rewrite.statement, ...examples].join('\n\n');
+  rewrite.statement = [
+    rewrite.statement,
+    ...shown.map((example, index) => `**Example ${index + 1}:**\n\n${example}`),
+  ].join('\n\n');
   return [slug.trim(), rewrite];
 }
 
@@ -71,7 +78,7 @@ const corpus = fs.readFileSync(corpusPath, 'utf8').trim().split('\n').map((line)
     `Input format:\n${text.inputFormat}`,
     `Output format:\n${text.outputFormat}`,
     `Constraints:\n${text.constraints}`,
-    `Sample cases:\n${samples.map((test, index) => `Example ${index + 1}: ${test.input} -> ${test.expectedOutput}`).join('\n')}`,
+    ...(samples.length ? [`Sample cases:\n${samples.map((test, index) => `Example ${index + 1}: ${test.input} -> ${test.expectedOutput}`).join('\n')}`] : []),
   ].join('\n\n');
   Object.assign(entry.canonical, text, {
     samples: samples.map(({ input, expectedOutput, explanation }) => ({ input, expectedOutput, explanation: explanation ?? null })),
