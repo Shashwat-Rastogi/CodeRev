@@ -4,10 +4,10 @@
     "frontendId": 1,
     "title": "Two Sum",
     "slug": "two-sum",
-    "statement": "Given an array of integers `nums` and an integer `target`, return indices of the two numbers such that they add up to `target`.\n\nYou may assume that each input would have exactly one solution, and you may not use the same element twice.\n\nYou can return the answer in any order.\n\n**Example 1:**\n\n**Input:** nums = [2,7,11,15], target = 9\n**Output:** [0,1]\nExplanation: Because nums[0] + nums[1] == 9, we return [0, 1].\n\n**Example 2:**\n\n**Input:** nums = [3,2,4], target = 6\n**Output:** [1,2]\n\n**Example 3:**\n\n**Input:** nums = [3,3], target = 6\n**Output:** [0,1]",
-    "inputFormat": "Function arguments consisting of: array of integers `nums`, integer `target`.",
-    "outputFormat": "Return an array / list containing the result elements.",
-    "constraints": "- `2 <= nums.length <= 10^4`\n\n- `-`10^9` <= nums[i] <= 10^9`\n\n- `-`10^9` <= target <= 10^9`\n\n- **Only one valid answer exists.**",
+    "statement": "You have a list of integers `nums` and a number `target`. Somewhere in the list, two entries at different positions add up to exactly `target`. Find where they are and return their two indices.\n\nEvery input has exactly one such pair. The two indices can come back in any order.\n\n**Example 1:**\n\n**Input:** nums = [4,11,6,1], target = 7\n**Output:** [2,3]\n**Explanation:** The values at index 2 and index 3 are 6 and 1, and 6 + 1 = 7.\n\n**Example 2:**\n\n**Input:** nums = [12,3,8,-5], target = 7\n**Output:** [0,3]\n**Explanation:** 12 + (-5) = 7.\n\n**Example 3:**\n\n**Input:** nums = [5,5], target = 10\n**Output:** [0,1]\n**Explanation:** The values are equal, but they sit at different positions, so both can be used.",
+    "inputFormat": "An integer array `nums` and an integer `target`.",
+    "outputFormat": "An array holding the two indices.",
+    "constraints": "- `2 <= nums.length <= 10^4`\n- `-10^9 <= nums[i] <= 10^9`\n- `-10^9 <= target <= 10^9`\n- Exactly one pair of positions gives the target.",
     "difficulty": "EASY",
     "topicTags": [
       "Arrays & Hashing"
@@ -27,20 +27,22 @@
     "memoryLimit": 256,
     "testCases": [
       {
-        "input": "nums = [2,7,11,15], target = 9",
+        "input": "nums = [4,11,6,1], target = 7",
+        "expectedOutput": "[2,3]",
+        "isSample": true,
+        "explanation": "The values at index 2 and index 3 are 6 and 1, and 6 + 1 = 7."
+      },
+      {
+        "input": "nums = [12,3,8,-5], target = 7",
+        "expectedOutput": "[0,3]",
+        "isSample": true,
+        "explanation": "12 + (-5) = 7."
+      },
+      {
+        "input": "nums = [5,5], target = 10",
         "expectedOutput": "[0,1]",
         "isSample": true,
-        "explanation": "Because nums[0] + nums[1] == 9, we return [0, 1]."
-      },
-      {
-        "input": "nums = [3,2,4], target = 6",
-        "expectedOutput": "[1,2]",
-        "isSample": true
-      },
-      {
-        "input": "nums = [3,3], target = 6",
-        "expectedOutput": "[0,1]",
-        "isSample": true
+        "explanation": "The values are equal, but they sit at different positions, so both can be used."
       }
     ],
     "codeTemplates": {
@@ -56,10 +58,10 @@
     "frontendId": 2,
     "title": "Add Two Numbers",
     "slug": "add-two-numbers",
-    "statement": "You are given two non-empty linked lists representing two non-negative integers. The digits are stored in reverse order, and each of their nodes contains a single digit. Add the two numbers and return the sum as a linked list.\n\nYou may assume the two numbers do not contain any leading zero, except the number 0 itself.\n\n**Example 1:**\n\n**Input:** l1 = [2,4,3], l2 = [5,6,4]\n**Output:** [7,0,8]\nExplanation: 342 + 465 = 807.\n\n**Example 2:**\n\n**Input:** l1 = [0], l2 = [0]\n**Output:** [0]\n\n**Example 3:**\n\n**Input:** l1 = [9,9,9,9,9,9,9], l2 = [9,9,9,9]\n**Output:** [8,9,9,9,0,0,0,1]",
-    "inputFormat": "Function arguments consisting of: head node pointer of a Singly Linked List `l1`, head node pointer of a Singly Linked List `l2`.",
-    "outputFormat": "Return the head node pointer of the modified Linked List.",
-    "constraints": "- The number of nodes in each linked list is in the range `[1, 100]`.\n\n- `0 <= Node.val <= 9`\n\n- It is guaranteed that the list represents a number that does not have leading zeros.",
+    "statement": "Two whole numbers are each saved as a linked list, one digit per node, starting from the ones digit. For example, 861 is saved as `1 -> 6 -> 8`.\n\nAdd the numbers and return the total as a linked list in the same backwards format.\n\nBoth lists have at least one node. Neither number has extra zeros in front, and the number 0 is a single node holding `0`.\n\n**Example 1:**\n\n**Input:** l1 = [1,6,8], l2 = [4,7]\n**Output:** [5,3,9]\n**Explanation:** The lists stand for 861 and 74, and 861 + 74 = 935.\n\n**Example 2:**\n\n**Input:** l1 = [0], l2 = [6,3]\n**Output:** [6,3]\n**Explanation:** 0 + 36 = 36.\n\n**Example 3:**\n\n**Input:** l1 = [9,9,9], l2 = [1]\n**Output:** [0,0,0,1]\n**Explanation:** 999 + 1 = 1000, so the answer has one more digit than either input.",
+    "inputFormat": "The heads of two linked lists, `l1` and `l2`.",
+    "outputFormat": "The head of a linked list holding the digits of the sum, ones digit first.",
+    "constraints": "- Each list has between 1 and 100 nodes.\n- `0 <= Node.val <= 9`\n- Neither number has leading zeros, apart from 0 itself.",
     "difficulty": "MEDIUM",
     "topicTags": [
       "Linked List"
@@ -78,20 +80,22 @@
     "memoryLimit": 256,
     "testCases": [
       {
-        "input": "l1 = [2,4,3], l2 = [5,6,4]",
-        "expectedOutput": "[7,0,8]",
+        "input": "l1 = [1,6,8], l2 = [4,7]",
+        "expectedOutput": "[5,3,9]",
         "isSample": true,
-        "explanation": "342 + 465 = 807."
+        "explanation": "The lists stand for 861 and 74, and 861 + 74 = 935."
       },
       {
-        "input": "l1 = [0], l2 = [0]",
-        "expectedOutput": "[0]",
-        "isSample": true
+        "input": "l1 = [0], l2 = [6,3]",
+        "expectedOutput": "[6,3]",
+        "isSample": true,
+        "explanation": "0 + 36 = 36."
       },
       {
-        "input": "l1 = [9,9,9,9,9,9,9], l2 = [9,9,9,9]",
-        "expectedOutput": "[8,9,9,9,0,0,0,1]",
-        "isSample": true
+        "input": "l1 = [9,9,9], l2 = [1]",
+        "expectedOutput": "[0,0,0,1]",
+        "isSample": true,
+        "explanation": "999 + 1 = 1000, so the answer has one more digit than either input."
       }
     ],
     "codeTemplates": {
@@ -107,10 +111,10 @@
     "frontendId": 3,
     "title": "Longest Substring Without Repeating Characters",
     "slug": "longest-substring-without-repeating-characters",
-    "statement": "Given a string `s`, find the length of the longest substring without repeating characters.\n\n**Example 1:**\n**Input:** s = \"abcabcbb\"\n**Output:** 3\n**Explanation:** The answer is \"abc\", with a length of 3.\n\n**Example 2:**\n**Input:** s = \"bbbbb\"\n**Output:** 1\n\n**Example 3:**\n**Input:** s = \"pwwkew\"\n**Output:** 3\n**Explanation:** The answer is \"wke\", with a length of 3.",
-    "inputFormat": "A single input string `s`.",
-    "outputFormat": "Return a string representing the calculated result.",
-    "constraints": "- 1 <= N <= `10^5`\nAll inputs fit in standard bounds.",
+    "statement": "Look at every unbroken run of characters inside the string `s`. How long is the longest run in which no character appears twice? Return that length.\n\n**Example 1:**\n\n**Input:** s = \"zoology\"\n**Output:** 4\n**Explanation:** The run \"logy\" has four different characters. Any longer run contains \"o\" twice.\n\n**Example 2:**\n\n**Input:** s = \"7777\"\n**Output:** 1\n\n**Example 3:**\n\n**Input:** s = \"a1b2a1\"\n**Output:** 4\n**Explanation:** \"a1b2\" works, and so do \"1b2a\" and \"b2a1\". All of them have length 4.",
+    "inputFormat": "A string `s`.",
+    "outputFormat": "An integer, the length of the longest run with no repeated character.",
+    "constraints": "- `1 <= s.length <= 10^5`\n- `s` can contain letters, digits, symbols and spaces.",
     "difficulty": "MEDIUM",
     "topicTags": [
       "Sliding Window"
@@ -128,19 +132,21 @@
     "memoryLimit": 256,
     "testCases": [
       {
-        "input": "s = \"abcabcbb\"",
-        "expectedOutput": "3",
-        "isSample": true
+        "input": "s = \"zoology\"",
+        "expectedOutput": "4",
+        "isSample": true,
+        "explanation": "The run \"logy\" has four different characters. Any longer run contains \"o\" twice."
       },
       {
-        "input": "s = \"bbbbb\"",
+        "input": "s = \"7777\"",
         "expectedOutput": "1",
         "isSample": true
       },
       {
-        "input": "s = \"pwwkew\"",
-        "expectedOutput": "3",
-        "isSample": true
+        "input": "s = \"a1b2a1\"",
+        "expectedOutput": "4",
+        "isSample": true,
+        "explanation": "\"a1b2\" works, and so do \"1b2a\" and \"b2a1\". All of them have length 4."
       }
     ],
     "codeTemplates": {
@@ -156,10 +162,10 @@
     "frontendId": 4,
     "title": "Median of Two Sorted Arrays",
     "slug": "median-of-two-sorted-arrays",
-    "statement": "Given two sorted arrays `nums1` and `nums2` of size `m` and `n` respectively, return the median of the two sorted arrays.\n\nThe overall run time complexity should be `O(log (m+n))`.\n\n**Example 1:**\n\n**Input:** nums1 = [1,3], nums2 = [2]\n**Output:** 2.00000\nExplanation: merged array = [1,2,3] and median is 2.\n\n**Example 2:**\n\n**Input:** nums1 = [1,2], nums2 = [3,4]\n**Output:** 2.50000\nExplanation: merged array = [1,2,3,4] and median is (2 + 3) / 2 = 2.5.",
-    "inputFormat": "Function arguments consisting of: array of integers `nums1`, array of integers `nums2`.",
-    "outputFormat": "Return a double/float number accurate within 10^-5 precision.",
-    "constraints": "- `nums1.length == m`\n\n- `nums2.length == n`\n\n- `0 <= m <= 1000`\n\n- `0 <= n <= 1000`\n\n- `1 <= m + n <= 2000`\n\n- `-`10^6` <= nums1[i], nums2[i] <= 10^6`",
+    "statement": "The arrays `nums1` and `nums2` are each sorted from smallest to largest. Imagine pouring both into one sorted array, and return the median of that array.\n\nIf the combined array has an odd number of values, the median is the middle one. If it has an even number, the median is the average of the two middle values.\n\nYour solution should run in `O(log(m + n))` time, where `m` and `n` are the lengths of the two arrays.\n\n**Example 1:**\n\n**Input:** nums1 = [2,7,9], nums2 = [4]\n**Output:** 5.5\n**Explanation:** Together the values are 2, 4, 7, 9. The middle two are 4 and 7, and their average is 5.5.\n\n**Example 2:**\n\n**Input:** nums1 = [-3,0], nums2 = [5]\n**Output:** 0\n**Explanation:** Together the values are -3, 0, 5, and 0 is in the middle.\n\n**Example 3:**\n\n**Input:** nums1 = [], nums2 = [6,8]\n**Output:** 7\n**Explanation:** One array can be empty. The average of 6 and 8 is 7.",
+    "inputFormat": "Two sorted integer arrays, `nums1` and `nums2`.",
+    "outputFormat": "The median as a decimal number, accurate to within 10^-5.",
+    "constraints": "- `0 <= nums1.length <= 1000`\n- `0 <= nums2.length <= 1000`\n- `1 <= nums1.length + nums2.length <= 2000`\n- `-10^6 <= nums1[i], nums2[i] <= 10^6`\n- `nums1` and `nums2` are sorted in ascending order.",
     "difficulty": "HARD",
     "topicTags": [
       "Binary Search"
@@ -176,16 +182,22 @@
     "memoryLimit": 256,
     "testCases": [
       {
-        "input": "nums1 = [1,3], nums2 = [2]",
-        "expectedOutput": "2",
+        "input": "nums1 = [2,7,9], nums2 = [4]",
+        "expectedOutput": "5.5",
         "isSample": true,
-        "explanation": "merged array = [1,2,3] and median is 2."
+        "explanation": "Together the values are 2, 4, 7, 9. The middle two are 4 and 7, and their average is 5.5."
       },
       {
-        "input": "nums1 = [1,2], nums2 = [3,4]",
-        "expectedOutput": "2.5",
+        "input": "nums1 = [-3,0], nums2 = [5]",
+        "expectedOutput": "0",
         "isSample": true,
-        "explanation": "merged array = [1,2,3,4] and median is (2 + 3) / 2 = 2.5."
+        "explanation": "Together the values are -3, 0, 5, and 0 is in the middle."
+      },
+      {
+        "input": "nums1 = [], nums2 = [6,8]",
+        "expectedOutput": "7",
+        "isSample": true,
+        "explanation": "One array can be empty. The average of 6 and 8 is 7."
       }
     ],
     "codeTemplates": {
@@ -201,10 +213,10 @@
     "frontendId": 5,
     "title": "Longest Palindromic Substring",
     "slug": "longest-palindromic-substring",
-    "statement": "Given a string `s`, return the longest palindromic substring in `s`.\n\n**Example 1:**\n\n**Input:** s = \"babad\"\n**Output:** \"bab\"\nExplanation: \"aba\" is also a valid answer.\n\n**Example 2:**\n\n**Input:** s = \"cbbd\"\n**Output:** \"bb\"",
-    "inputFormat": "A single input string `s`.",
-    "outputFormat": "Return a string representing the calculated result.",
-    "constraints": "- `1 <= s.length <= 1000`\n\n- `s` consist of only digits and English letters.",
+    "statement": "A palindrome reads the same forwards and backwards. Find the longest unbroken piece of the string `s` that is a palindrome, and return that piece.\n\nWhen several palindromes share the greatest length, each of them is a correct answer.\n\n**Example 1:**\n\n**Input:** s = \"xlevelq\"\n**Output:** \"level\"\n\n**Example 2:**\n\n**Input:** s = \"noonish\"\n**Output:** \"noon\"\n**Explanation:** A palindrome can have an even number of characters.\n\n**Example 3:**\n\n**Input:** s = \"aaaa\"\n**Output:** \"aaaa\"\n**Explanation:** The whole string is a palindrome.",
+    "inputFormat": "A string `s`.",
+    "outputFormat": "A string, the longest palindrome found inside `s`.",
+    "constraints": "- `1 <= s.length <= 1000`\n- `s` contains only English letters and digits.",
     "difficulty": "MEDIUM",
     "topicTags": [
       "1D Dynamic Programming"
@@ -221,15 +233,21 @@
     "memoryLimit": 256,
     "testCases": [
       {
-        "input": "s = \"babad\"",
-        "expectedOutput": "\"bab\"",
-        "isSample": true,
-        "explanation": "\"aba\" is also a valid answer."
+        "input": "s = \"xlevelq\"",
+        "expectedOutput": "\"level\"",
+        "isSample": true
       },
       {
-        "input": "s = \"cbbd\"",
-        "expectedOutput": "\"bb\"",
-        "isSample": true
+        "input": "s = \"noonish\"",
+        "expectedOutput": "\"noon\"",
+        "isSample": true,
+        "explanation": "A palindrome can have an even number of characters."
+      },
+      {
+        "input": "s = \"aaaa\"",
+        "expectedOutput": "\"aaaa\"",
+        "isSample": true,
+        "explanation": "The whole string is a palindrome."
       }
     ],
     "codeTemplates": {
@@ -245,10 +263,10 @@
     "frontendId": 6,
     "title": "Zigzag Conversion",
     "slug": "zigzag-conversion",
-    "statement": "The string `\"PAYPALISHIRING\"` is written in a zigzag pattern on a given number of rows like this: (you may want to display this pattern in a fixed font for better legibility)\n\nP   A   H   N\nA P L S I I G\nY   I   R\n\nAnd then read line by line: `\"PAHNAPLSIIGYIR\"`\n\nWrite the code that will take a string and make this conversion given a number of rows:\n\nstring convert(string s, int numRows);\n\nExample 1:\n\nInput: s = \"PAYPALISHIRING\", numRows = 3\nOutput: \"PAHNAPLSIIGYIR\"\n\nExample 2:\n\nInput: s = \"PAYPALISHIRING\", numRows = 4\nOutput: \"PINALSIGYAHRPI\"\nExplanation: P     I    N\nA   L S  I G\nY A   H R\nP     I\n\nExample 3:\n\nInput: s = \"A\", numRows = 1\nOutput: \"A\"",
-    "inputFormat": "Function arguments consisting of: string `s`, integer `numRows`.",
-    "outputFormat": "Return a string representing the calculated result.",
-    "constraints": "- `1 <= s.length <= 1000`\n\n- `s` consists of English letters (lower-case and upper-case), `','` and `'.'`.\n\n- `1 <= numRows <= 1000`",
+    "statement": "Write the characters of `s` one at a time onto `numRows` horizontal rows. Begin on the top row and move down one row per character. After reaching the bottom row, move up one row per character until you are back at the top, then go down again. Keep bouncing like this until the string runs out.\n\nNow read each row from left to right, starting with the top row, and join the rows together. Return the string you get.\n\nWith only one row, every character lands on it and the string stays the same.\n\n**Example 1:**\n\n**Input:** s = \"CODEREVIEW\", numRows = 3\n**Output:** \"CREOEEIWDV\"\n**Explanation:** The top row collects \"CRE\", the middle row \"OEEIW\" and the bottom row \"DV\".\n\n**Example 2:**\n\n**Input:** s = \"VISUALIZER\", numRows = 4\n**Output:** \"VIILZSAEUR\"\n**Explanation:** From top to bottom, the rows are \"VI\", \"ILZ\", \"SAE\" and \"UR\".\n\n**Example 3:**\n\n**Input:** s = \"HELLO\", numRows = 1\n**Output:** \"HELLO\"",
+    "inputFormat": "A string `s` and an integer `numRows`.",
+    "outputFormat": "A string, the rows joined from top to bottom.",
+    "constraints": "- `1 <= s.length <= 1000`\n- `s` contains only upper-case and lower-case English letters, `,` and `.`\n- `1 <= numRows <= 1000`",
     "difficulty": "MEDIUM",
     "topicTags": [
       "Arrays & Hashing"
@@ -264,19 +282,20 @@
     "memoryLimit": 256,
     "testCases": [
       {
-        "input": "s = \"PAYPALISHIRING\", numRows = 3",
-        "expectedOutput": "\"PAHNAPLSIIGYIR\"",
-        "isSample": true
-      },
-      {
-        "input": "s = \"PAYPALISHIRING\", numRows = 4",
-        "expectedOutput": "\"PINALSIGYAHRPI\"",
+        "input": "s = \"CODEREVIEW\", numRows = 3",
+        "expectedOutput": "\"CREOEEIWDV\"",
         "isSample": true,
-        "explanation": "P     I    N\nA   L S  I G\nY A   H R\nP     I"
+        "explanation": "The top row collects \"CRE\", the middle row \"OEEIW\" and the bottom row \"DV\"."
       },
       {
-        "input": "s = \"A\", numRows = 1",
-        "expectedOutput": "\"A\"",
+        "input": "s = \"VISUALIZER\", numRows = 4",
+        "expectedOutput": "\"VIILZSAEUR\"",
+        "isSample": true,
+        "explanation": "From top to bottom, the rows are \"VI\", \"ILZ\", \"SAE\" and \"UR\"."
+      },
+      {
+        "input": "s = \"HELLO\", numRows = 1",
+        "expectedOutput": "\"HELLO\"",
         "isSample": true
       }
     ],
@@ -293,9 +312,9 @@
     "frontendId": 7,
     "title": "Reverse Integer",
     "slug": "reverse-integer",
-    "statement": "Given a signed 32-bit integer `x`, return `x` with its digits reversed. If reversing `x` causes the value to go outside the signed 32-bit integer range `[-2^31, 2^31 - 1]`, then return `0`.\n\nAssume the environment does not allow you to store 64-bit integers (signed or unsigned).\n\nExample 1:\n\nInput: x = 123\nOutput: 321\n\nExample 2:\n\nInput: x = -123\nOutput: -321\n\nExample 3:\n\nInput: x = 120\nOutput: 21",
-    "inputFormat": "A single input integer `x`.",
-    "outputFormat": "Return a single integer representing the calculated value.",
+    "statement": "Flip the order of the digits of the integer `x` and return the new number. A negative number stays negative, and any zeros that end up in front disappear.\n\n`x` fits in a signed 32-bit integer, which covers `-2^31` to `2^31 - 1`. If the flipped number falls outside that range, return `0`.\n\nSolve it as if 64-bit integers, signed or unsigned, did not exist on your machine.\n\n**Example 1:**\n\n**Input:** x = 5048\n**Output:** 8405\n\n**Example 2:**\n\n**Input:** x = -730\n**Output:** -37\n**Explanation:** The minus sign stays, and the zero that moves to the front is dropped.\n\n**Example 3:**\n\n**Input:** x = 1999999999\n**Output:** 0\n**Explanation:** The digits reversed give 9999999991, which is too large for a signed 32-bit integer.",
+    "inputFormat": "An integer `x`.",
+    "outputFormat": "An integer, `x` with its digits reversed, or 0 if that does not fit in 32 bits.",
     "constraints": "- `-2^31 <= x <= 2^31 - 1`",
     "difficulty": "MEDIUM",
     "topicTags": [
@@ -313,19 +332,21 @@
     "memoryLimit": 256,
     "testCases": [
       {
-        "input": "x = 123",
-        "expectedOutput": "321",
+        "input": "x = 5048",
+        "expectedOutput": "8405",
         "isSample": true
       },
       {
-        "input": "x = -123",
-        "expectedOutput": "-321",
-        "isSample": true
+        "input": "x = -730",
+        "expectedOutput": "-37",
+        "isSample": true,
+        "explanation": "The minus sign stays, and the zero that moves to the front is dropped."
       },
       {
-        "input": "x = 120",
-        "expectedOutput": "21",
-        "isSample": true
+        "input": "x = 1999999999",
+        "expectedOutput": "0",
+        "isSample": true,
+        "explanation": "The digits reversed give 9999999991, which is too large for a signed 32-bit integer."
       }
     ],
     "codeTemplates": {
@@ -341,10 +362,10 @@
     "frontendId": 8,
     "title": "String to Integer (atoi)",
     "slug": "string-to-integer-atoi",
-    "statement": "Implement the `myAtoi(string s)` function, which converts a string to a 32-bit signed integer.\n\nThe algorithm for `myAtoi(string s)` is as follows:\n\n- Whitespace: Ignore any leading whitespace (`\" \"`).\n\n- Signedness: Determine the sign by checking if the next character is `'-'` or `'+'`, assuming positivity if neither present.\n\n- Conversion: Read the integer by skipping leading zeros until a non-digit character is encountered or the end of the string is reached. If no digits were read, then the result is 0.\n\n- Rounding: If the integer is out of the 32-bit signed integer range `[-2^31, 2^31 - 1]`, then round the integer to remain in the range. Specifically, integers less than `-2^31` should be rounded to `-2^31`, and integers greater than `2^31 - 1` should be rounded to `2^31 - 1`.\n\nReturn the integer as the final result.\n\n**Example 1:**\n\n**Input:** s = \"42\"\n\n**Output:** 42\n\nExplanation: The underlined characters are what is read in and the caret is the current reader position.\nStep 1: \"42\" (no characters read because there is no leading whitespace)\n         ^\nStep 2: \"42\" (no characters read because there is neither a '-' nor '+')\n         ^\nStep 3: \"42\" (\"42\" is read in)\n           ^\n\n**Example 2:**\n\n**Input:** s = \" -042\"\n\n**Output:** -42\n\nExplanation: Step 1: \"   -042\" (leading whitespace is read and ignored)\n            ^\nStep 2: \"   -042\" ('-' is read, so the result should be negative)\n             ^\nStep 3: \"   -042\" (\"042\" is read in, leading zeros ignored in the result)\n               ^\n\n**Example 3:**\n\n**Input:** s = \"1337c0d3\"\n\n**Output:** 1337\n\nExplanation: Step 1: \"1337c0d3\" (no characters read because there is no leading whitespace)\n         ^\nStep 2: \"1337c0d3\" (no characters read because there is neither a '-' nor '+')\n         ^\nStep 3: \"1337c0d3\" (\"1337\" is read in; reading stops because the next character is a non-digit)\n             ^\n\n**Example 4:**\n\n**Input:** s = \"0-1\"\n\n**Output:** 0\n\nExplanation: Step 1: \"0-1\" (no characters read because there is no leading whitespace)\n         ^\nStep 2: \"0-1\" (no characters read because there is neither a '-' nor '+')\n         ^\nStep 3: \"0-1\" (\"0\" is read in; reading stops because the next character is a non-digit)\n          ^\n\n**Example 5:**\n\n**Input:** s = \"words and 987\"\n\n**Output:** 0\n\nExplanation: Reading stops at the first non-digit character 'w'.",
-    "inputFormat": "A single input string `s`.",
-    "outputFormat": "Return a string representing the calculated result.",
-    "constraints": "- `0 <= s.length <= 200`\n\n- `s` consists of English letters (lower-case and upper-case), digits (`0-9`), `' '`, `'+'`, `'-'`, and `'.'`.",
+    "statement": "Write `myAtoi(s)`, a function that reads a whole number from the start of the string `s` and returns it as a signed 32-bit integer.\n\nWork through the string from left to right:\n\n- Skip any spaces at the beginning.\n- If the next character is `+` or `-`, read that one character as the sign. With no sign, the number is positive.\n- Read digits until you meet something that is not a digit or the string ends. Zeros at the front do not change the value. If there was not a single digit to read, the number is `0`.\n- If the number is below `-2^31`, use `-2^31` instead. If it is above `2^31 - 1`, use `2^31 - 1` instead.\n\nWhatever comes after the digits is ignored.\n\n**Example 1:**\n\n**Input:** s = \"   -0056\"\n**Output:** -56\n**Explanation:** The spaces are skipped, the sign is read, and the zeros in front add nothing.\n\n**Example 2:**\n\n**Input:** s = \"+88 days\"\n**Output:** 88\n**Explanation:** Reading stops at the space after 88.\n\n**Example 3:**\n\n**Input:** s = \"3.9\"\n**Output:** 3\n**Explanation:** The dot is not a digit, so only 3 is read.\n\n**Example 4:**\n\n**Input:** s = \"go 12\"\n**Output:** 0\n**Explanation:** The first character is a letter, so no digits are read.\n\n**Example 5:**\n\n**Input:** s = \"-99999999999\"\n**Output:** -2147483648\n**Explanation:** The number is below the 32-bit range, so the smallest allowed value is returned.",
+    "inputFormat": "A string `s`.",
+    "outputFormat": "An integer, the number read from `s`.",
+    "constraints": "- `0 <= s.length <= 200`\n- `s` contains only English letters, digits, spaces, `+`, `-` and `.`",
     "difficulty": "MEDIUM",
     "topicTags": [
       "Arrays & Hashing"
@@ -358,29 +379,34 @@
     "memoryLimit": 256,
     "testCases": [
       {
-        "input": "s = \"42\"",
-        "expectedOutput": "42",
-        "isSample": true
+        "input": "s = \"   -0056\"",
+        "expectedOutput": "-56",
+        "isSample": true,
+        "explanation": "The spaces are skipped, the sign is read, and the zeros in front add nothing."
       },
       {
-        "input": "s = \" -042\"",
-        "expectedOutput": "-42",
-        "isSample": true
+        "input": "s = \"+88 days\"",
+        "expectedOutput": "88",
+        "isSample": true,
+        "explanation": "Reading stops at the space after 88."
       },
       {
-        "input": "s = \"1337c0d3\"",
-        "expectedOutput": "1337",
-        "isSample": true
+        "input": "s = \"3.9\"",
+        "expectedOutput": "3",
+        "isSample": true,
+        "explanation": "The dot is not a digit, so only 3 is read."
       },
       {
-        "input": "s = \"0-1\"",
+        "input": "s = \"go 12\"",
         "expectedOutput": "0",
-        "isSample": true
+        "isSample": true,
+        "explanation": "The first character is a letter, so no digits are read."
       },
       {
-        "input": "s = \"words and 987\"",
-        "expectedOutput": "0",
-        "isSample": true
+        "input": "s = \"-99999999999\"",
+        "expectedOutput": "-2147483648",
+        "isSample": true,
+        "explanation": "The number is below the 32-bit range, so the smallest allowed value is returned."
       }
     ],
     "codeTemplates": {
@@ -396,9 +422,9 @@
     "frontendId": 9,
     "title": "Palindrome Number",
     "slug": "palindrome-number",
-    "statement": "Given an integer `x`, return `true` if `x` is a palindrome, and `false` otherwise.\n\n**Example 1:**\n\n**Input:** x = 121\n**Output:** true\nExplanation: 121 reads as 121 from left to right and from right to left.\n\n**Example 2:**\n\n**Input:** x = -121\n**Output:** false\nExplanation: From left to right, it reads -121. From right to left, it becomes 121-. Therefore it is not a palindrome.\n\n**Example 3:**\n\n**Input:** x = 10\n**Output:** false\nExplanation: Reads 01 from right to left. Therefore it is not a palindrome.",
-    "inputFormat": "A single input integer `x`.",
-    "outputFormat": "Return boolean `true` if the condition is satisfied; otherwise `false`.",
+    "statement": "Decide whether the integer `x` looks the same when it is read from right to left. Return `true` if it does and `false` if it does not.\n\nA minus sign counts as part of the number.\n\n**Example 1:**\n\n**Input:** x = 4554\n**Output:** true\n\n**Example 2:**\n\n**Input:** x = -33\n**Output:** false\n**Explanation:** Read backwards this is \"33-\", which is different because of the sign.\n\n**Example 3:**\n\n**Input:** x = 250\n**Output:** false\n**Explanation:** Read backwards this is \"052\", which is not the same as \"250\".",
+    "inputFormat": "An integer `x`.",
+    "outputFormat": "`true` if `x` is a palindrome, otherwise `false`.",
     "constraints": "- `-2^31 <= x <= 2^31 - 1`",
     "difficulty": "EASY",
     "topicTags": [
@@ -414,22 +440,21 @@
     "memoryLimit": 256,
     "testCases": [
       {
-        "input": "x = 121",
+        "input": "x = 4554",
         "expectedOutput": "true",
-        "isSample": true,
-        "explanation": "121 reads as 121 from left to right and from right to left."
+        "isSample": true
       },
       {
-        "input": "x = -121",
+        "input": "x = -33",
         "expectedOutput": "false",
         "isSample": true,
-        "explanation": "From left to right, it reads -121. From right to left, it becomes 121-. Therefore it is not a palindrome."
+        "explanation": "Read backwards this is \"33-\", which is different because of the sign."
       },
       {
-        "input": "x = 10",
+        "input": "x = 250",
         "expectedOutput": "false",
         "isSample": true,
-        "explanation": "Reads 01 from right to left. Therefore it is not a palindrome."
+        "explanation": "Read backwards this is \"052\", which is not the same as \"250\"."
       }
     ],
     "codeTemplates": {
@@ -445,10 +470,10 @@
     "frontendId": 10,
     "title": "Regular Expression Matching",
     "slug": "regular-expression-matching",
-    "statement": "Given an input string `s` and a pattern `p`, implement regular expression matching with support for `'.'` and `''` where:\n\n- `'.'` Matches any single character.\n\n- `''` Matches zero or more of the preceding element.\n\nReturn a boolean indicating whether the matching covers the entire input string (not partial).\n\nExample 1:\n\nInput: s = \"aa\", p = \"a\"\nOutput: false\nExplanation: \"a\" does not match the entire string \"aa\".\n\nExample 2:\n\n**Input:** s = \"aa\", p = \"a\"\nOutput: true\nExplanation: '' means zero or more of the preceding element, 'a'. Therefore, by repeating 'a' once, it becomes \"aa\".\n\nExample 3:\n\n**Input:** s = \"ab\", p = \".\"\nOutput: true\nExplanation: \".\" means \"zero or more () of any character (.)\".",
-    "inputFormat": "Function arguments consisting of: string `s`, string `p`.",
-    "outputFormat": "Return boolean `true` if the condition is satisfied; otherwise `false`.",
-    "constraints": "- `1 <= s.length <= 20`\n\n- `1 <= p.length <= 20`\n\n- `s` contains only lowercase English letters.\n\n- `p` contains only lowercase English letters, `'.'`, and `'*'`.\n\n- It is guaranteed for each appearance of the character `'*'`, there will be a previous valid character to match.",
+    "statement": "Check whether the pattern `p` describes the string `s`. Lower-case letters in the pattern stand for themselves, and two symbols have a special meaning:\n\n- `.` stands for any one character.\n- `*` lets the item just before it appear any number of times, including not at all.\n\nThe pattern has to account for all of `s`, from its first character to its last. Return `true` if it does and `false` otherwise.\n\n**Example 1:**\n\n**Input:** s = \"abb\", p = \"ab\"\n**Output:** false\n**Explanation:** The pattern covers \"ab\" but leaves the last \"b\" unmatched.\n\n**Example 2:**\n\n**Input:** s = \"abbb\", p = \"ab*\"\n**Output:** true\n**Explanation:** The star lets \"b\" appear three times.\n\n**Example 3:**\n\n**Input:** s = \"xyz\", p = \"a*xy.\"\n**Output:** true\n**Explanation:** The star lets \"a\" appear zero times, and the dot stands for \"z\".\n\n**Example 4:**\n\n**Input:** s = \"cat\", p = \".*\"\n**Output:** true\n**Explanation:** A dot followed by a star matches any string.",
+    "inputFormat": "A string `s` and a pattern string `p`.",
+    "outputFormat": "`true` if the pattern matches the whole string, otherwise `false`.",
+    "constraints": "- `1 <= s.length <= 20`\n- `1 <= p.length <= 20`\n- `s` contains only lowercase English letters.\n- `p` contains only lowercase English letters, `.` and `*`\n- Every `*` in `p` has a letter or `.` right before it.",
     "difficulty": "HARD",
     "topicTags": [
       "2D Dynamic Programming"
@@ -464,22 +489,28 @@
     "memoryLimit": 256,
     "testCases": [
       {
-        "input": "s = \"aa\", p = \"a\"",
+        "input": "s = \"abb\", p = \"ab\"",
         "expectedOutput": "false",
         "isSample": true,
-        "explanation": "\"a\" does not match the entire string \"aa\"."
+        "explanation": "The pattern covers \"ab\" but leaves the last \"b\" unmatched."
       },
       {
-        "input": "s = \"aa\", p = \"a*\"",
+        "input": "s = \"abbb\", p = \"ab*\"",
         "expectedOutput": "true",
         "isSample": true,
-        "explanation": "'*' means zero or more of the preceding element, 'a'. Therefore, by repeating 'a' once, it becomes \"aa\"."
+        "explanation": "The star lets \"b\" appear three times."
       },
       {
-        "input": "s = \"ab\", p = \".*\"",
+        "input": "s = \"xyz\", p = \"a*xy.\"",
         "expectedOutput": "true",
         "isSample": true,
-        "explanation": "\".*\" means \"zero or more (*) of any character (.)\"."
+        "explanation": "The star lets \"a\" appear zero times, and the dot stands for \"z\"."
+      },
+      {
+        "input": "s = \"cat\", p = \".*\"",
+        "expectedOutput": "true",
+        "isSample": true,
+        "explanation": "A dot followed by a star matches any string."
       }
     ],
     "codeTemplates": {
@@ -495,10 +526,10 @@
     "frontendId": 11,
     "title": "Container With Most Water",
     "slug": "container-with-most-water",
-    "statement": "You are given an integer array `height` of length `n`. There are `n` vertical lines drawn such that the two endpoints of the `i^th` line are `(i, 0)` and `(i, height[i])`.\n\nFind two lines that together with the x-axis form a container, such that the container contains the most water.\n\nReturn the maximum amount of water a container can store.\n\nNotice that you may not slant the container.\n\n**Example 1:**\n\n**Input:** height = [1,8,6,2,5,4,8,3,7]\n**Output:** 49\nExplanation: The above vertical lines are represented by array [1,8,6,2,5,4,8,3,7]. In this case, the max area of water (blue section) the container can contain is 49.\n\n**Example 2:**\n\n**Input:** height = [1,1]\n**Output:** 1",
-    "inputFormat": "A single input array of integers `height`.",
-    "outputFormat": "Return a single integer representing the calculated value.",
-    "constraints": "- `n == height.length`\n\n- `2 <= n <= 10^5`\n\n- `0 <= height[i] <= 10^4`",
+    "statement": "A row of vertical walls stands on flat ground, one step apart. The wall at position `i` has height `height[i]`.\n\nChoose two walls to be the sides of a tank, with the ground as its floor. The tank stays upright, so water rises only as far as the shorter wall, and the walls in between do not get in the way. The amount of water is the distance between the two walls times the height of the shorter one.\n\nReturn the largest amount of water any two walls can hold.\n\n**Example 1:**\n\n**Input:** height = [3,9,4,7,2,6]\n**Output:** 24\n**Explanation:** Use the walls of height 9 and 6. They are 4 steps apart and the shorter one is 6 high, so they hold 4 x 6 = 24.\n\n**Example 2:**\n\n**Input:** height = [5,5]\n**Output:** 5\n\n**Example 3:**\n\n**Input:** height = [0,4,0]\n**Output:** 0\n**Explanation:** Every pair includes a wall of height 0, so no water stays in.",
+    "inputFormat": "An integer array `height`.",
+    "outputFormat": "An integer, the largest amount of water.",
+    "constraints": "- `2 <= height.length <= 10^5`\n- `0 <= height[i] <= 10^4`",
     "difficulty": "MEDIUM",
     "topicTags": [
       "Two Pointers"
@@ -515,15 +546,21 @@
     "memoryLimit": 256,
     "testCases": [
       {
-        "input": "height = [1,8,6,2,5,4,8,3,7]",
-        "expectedOutput": "49",
+        "input": "height = [3,9,4,7,2,6]",
+        "expectedOutput": "24",
         "isSample": true,
-        "explanation": "The above vertical lines are represented by array [1,8,6,2,5,4,8,3,7]. In this case, the max area of water (blue section) the container can contain is 49."
+        "explanation": "Use the walls of height 9 and 6. They are 4 steps apart and the shorter one is 6 high, so they hold 4 x 6 = 24."
       },
       {
-        "input": "height = [1,1]",
-        "expectedOutput": "1",
+        "input": "height = [5,5]",
+        "expectedOutput": "5",
         "isSample": true
+      },
+      {
+        "input": "height = [0,4,0]",
+        "expectedOutput": "0",
+        "isSample": true,
+        "explanation": "Every pair includes a wall of height 0, so no water stays in."
       }
     ],
     "codeTemplates": {
@@ -539,9 +576,9 @@
     "frontendId": 12,
     "title": "Integer to Roman",
     "slug": "integer-to-roman",
-    "statement": "Seven different symbols represent Roman numerals with the following values:\n\n Symbol\n Value\n\n I\n 1\n\n V\n 5\n\n X\n 10\n\n L\n 50\n\n C\n 100\n\n D\n 500\n\n M\n 1000\n\nRoman numerals are formed by appending the conversions of decimal place values from highest to lowest. Converting a decimal place value into a Roman numeral has the following rules:\n\n- If the value does not start with 4 or 9, select the symbol of the maximal value that can be subtracted from the input, append that symbol to the result, subtract its value, and convert the remainder to a Roman numeral.\n\n- If the value starts with 4 or 9 use the subtractive form representing one symbol subtracted from the following symbol, for example, 4 is 1 (`I`) less than 5 (`V`): `IV` and 9 is 1 (`I`) less than 10 (`X`): `IX`. Only the following subtractive forms are used: 4 (`IV`), 9 (`IX`), 40 (`XL`), 90 (`XC`), 400 (`CD`) and 900 (`CM`).\n\n- Only powers of 10 (`I`, `X`, `C`, `M`) can be appended consecutively at most 3 times to represent multiples of 10. You cannot append 5 (`V`), 50 (`L`), or 500 (`D`) multiple times. If you need to append a symbol 4 times use the subtractive form.\n\nGiven an integer, convert it to a Roman numeral.\n\nExample 1:\n\nInput: num = 3749\n\nOutput: \"MMMDCCXLIX\"\n\nExplanation: 3000 = MMM as 1000 (M) + 1000 (M) + 1000 (M)\n 700 = DCC as 500 (D) + 100 (C) + 100 (C)\n  40 = XL as 10 (X) less of 50 (L)\n   9 = IX as 1 (I) less of 10 (X)\nNote: 49 is not 1 (I) less of 50 (L) because the conversion is based on decimal places\n\nExample 2:\n\nInput: num = 58\n\nOutput: \"LVIII\"\n\nExplanation: 50 = L\n 8 = VIII\n\nExample 3:\n\nInput: num = 1994\n\nOutput: \"MCMXCIV\"\n\nExplanation: 1000 = M\n 900 = CM\n  90 = XC\n   4 = IV",
-    "inputFormat": "A single input array of integers `nums`.",
-    "outputFormat": "Return a string representing the calculated result.",
+    "statement": "Write the integer `num` as a Roman numeral. The symbols and their values are:\n\n- `I` is 1\n- `V` is 5\n- `X` is 10\n- `L` is 50\n- `C` is 100\n- `D` is 500\n- `M` is 1000\n\nTake the digits of `num` one at a time, from the largest place to the smallest, write the Roman form of each, and join them. A zero adds nothing.\n\n- For digits 1 to 3, repeat the symbol for 1, 10, 100 or 1000. So 30 is `XXX`.\n- For digits 5 to 8, write the symbol for 5, 50 or 500 once, then add up to three of the smaller symbol. So 70 is `LXX`.\n- For digits 4 and 9, put a smaller symbol in front of a larger one to subtract it. The only forms are `IV` (4), `IX` (9), `XL` (40), `XC` (90), `CD` (400) and `CM` (900).\n\n**Example 1:**\n\n**Input:** num = 2684\n**Output:** \"MMDCLXXXIV\"\n**Explanation:** 2000 is MM, 600 is DC, 80 is LXXX and 4 is IV.\n\n**Example 2:**\n\n**Input:** num = 49\n**Output:** \"XLIX\"\n**Explanation:** 40 is XL and 9 is IX. The form IL is not allowed.\n\n**Example 3:**\n\n**Input:** num = 904\n**Output:** \"CMIV\"\n**Explanation:** 900 is CM, the zero in the tens place adds nothing, and 4 is IV.",
+    "inputFormat": "An integer `num`.",
+    "outputFormat": "A string, the Roman numeral for `num`.",
     "constraints": "- `1 <= num <= 3999`",
     "difficulty": "MEDIUM",
     "topicTags": [
@@ -556,19 +593,22 @@
     "memoryLimit": 256,
     "testCases": [
       {
-        "input": "num = 3749",
-        "expectedOutput": "\"MMMDCCXLIX\"",
-        "isSample": true
+        "input": "num = 2684",
+        "expectedOutput": "\"MMDCLXXXIV\"",
+        "isSample": true,
+        "explanation": "2000 is MM, 600 is DC, 80 is LXXX and 4 is IV."
       },
       {
-        "input": "num = 58",
-        "expectedOutput": "\"LVIII\"",
-        "isSample": true
+        "input": "num = 49",
+        "expectedOutput": "\"XLIX\"",
+        "isSample": true,
+        "explanation": "40 is XL and 9 is IX. The form IL is not allowed."
       },
       {
-        "input": "num = 1994",
-        "expectedOutput": "\"MCMXCIV\"",
-        "isSample": true
+        "input": "num = 904",
+        "expectedOutput": "\"CMIV\"",
+        "isSample": true,
+        "explanation": "900 is CM, the zero in the tens place adds nothing, and 4 is IV."
       }
     ],
     "codeTemplates": {
@@ -584,10 +624,10 @@
     "frontendId": 13,
     "title": "Roman to Integer",
     "slug": "roman-to-integer",
-    "statement": "Roman numerals are represented by seven different symbols: `I`, `V`, `X`, `L`, `C`, `D` and `M`.\n\nSymbol       Value\nI             1\nV             5\nX             10\nL             50\nC             100\nD             500\nM             1000\nFor example, `2` is written as `II` in Roman numeral, just two ones added together. `12` is written as `XII`, which is simply `X + II`. The number `27` is written as `XXVII`, which is `XX + V + II`.\n\nRoman numerals are usually written largest to smallest from left to right. However, the numeral for four is not `IIII`. Instead, the number four is written as `IV`. Because the one is before the five we subtract it making four. The same principle applies to the number nine, which is written as `IX`. There are six instances where subtraction is used:\n\n- `I` can be placed before `V` (5) and `X` (10) to make 4 and 9.\n\n- `X` can be placed before `L` (50) and `C` (100) to make 40 and 90.\n\n- `C` can be placed before `D` (500) and `M` (1000) to make 400 and 900.\n\nGiven a roman numeral, convert it to an integer.\n\n**Example 1:**\n\n**Input:** s = \"III\"\n**Output:** 3\nExplanation: III = 3.\n\n**Example 2:**\n\n**Input:** s = \"LVIII\"\n**Output:** 58\nExplanation: L = 50, V= 5, III = 3.\n\n**Example 3:**\n\n**Input:** s = \"MCMXCIV\"\n**Output:** 1994\nExplanation: M = 1000, CM = 900, XC = 90 and IV = 4.",
-    "inputFormat": "A single input string `s`.",
-    "outputFormat": "Return a single integer representing the calculated value.",
-    "constraints": "- `1 <= s.length <= 15`\n\n- `s` contains only the characters `('I', 'V', 'X', 'L', 'C', 'D', 'M')`.\n\n- It is **guaranteed** that `s` is a valid roman numeral in the range `[1, 3999]`.",
+    "statement": "Work out the value of the Roman numeral `s`. Each letter has a fixed value:\n\n- `I` is 1\n- `V` is 5\n- `X` is 10\n- `L` is 50\n- `C` is 100\n- `D` is 500\n- `M` is 1000\n\nLetters normally run from larger values to smaller ones, and you add them all up. The exception is a smaller letter right before a larger one, which is subtracted instead. That happens in only six pairs: `IV` (4), `IX` (9), `XL` (40), `XC` (90), `CD` (400) and `CM` (900).\n\n**Example 1:**\n\n**Input:** s = \"XXVI\"\n**Output:** 26\n**Explanation:** 10 + 10 + 5 + 1 = 26.\n\n**Example 2:**\n\n**Input:** s = \"CDXLIV\"\n**Output:** 444\n**Explanation:** CD is 400, XL is 40 and IV is 4.\n\n**Example 3:**\n\n**Input:** s = \"MMXXVI\"\n**Output:** 2026\n**Explanation:** MM is 2000, XX is 20 and VI is 6.",
+    "inputFormat": "A string `s` holding a Roman numeral.",
+    "outputFormat": "An integer, the value of the numeral.",
+    "constraints": "- `1 <= s.length <= 15`\n- `s` contains only the letters `I`, `V`, `X`, `L`, `C`, `D` and `M`\n- `s` is always a correctly written numeral for a number from 1 to 3999.",
     "difficulty": "EASY",
     "topicTags": [
       "Arrays & Hashing"
@@ -602,22 +642,22 @@
     "memoryLimit": 256,
     "testCases": [
       {
-        "input": "s = \"III\"",
-        "expectedOutput": "3",
+        "input": "s = \"XXVI\"",
+        "expectedOutput": "26",
         "isSample": true,
-        "explanation": "III = 3."
+        "explanation": "10 + 10 + 5 + 1 = 26."
       },
       {
-        "input": "s = \"LVIII\"",
-        "expectedOutput": "58",
+        "input": "s = \"CDXLIV\"",
+        "expectedOutput": "444",
         "isSample": true,
-        "explanation": "L = 50, V= 5, III = 3."
+        "explanation": "CD is 400, XL is 40 and IV is 4."
       },
       {
-        "input": "s = \"MCMXCIV\"",
-        "expectedOutput": "1994",
+        "input": "s = \"MMXXVI\"",
+        "expectedOutput": "2026",
         "isSample": true,
-        "explanation": "M = 1000, CM = 900, XC = 90 and IV = 4."
+        "explanation": "MM is 2000, XX is 20 and VI is 6."
       }
     ],
     "codeTemplates": {
@@ -633,10 +673,10 @@
     "frontendId": 14,
     "title": "Longest Common Prefix",
     "slug": "longest-common-prefix",
-    "statement": "Write a function to find the longest common prefix string amongst an array of strings.\n\nIf there is no common prefix, return an empty string `\"\"`.\n\n**Example 1:**\n\n**Input:** strs = [\"flower\",\"flow\",\"flight\"]\n**Output:** \"fl\"\n\n**Example 2:**\n\n**Input:** strs = [\"dog\",\"racecar\",\"car\"]\n**Output:** \"\"\nExplanation: There is no common prefix among the input strings.",
-    "inputFormat": "A single input array of strings `strs`.",
-    "outputFormat": "Return a string representing the calculated result.",
-    "constraints": "- `1 <= strs.length <= 200`\n\n- `0 <= strs[i].length <= 200`\n\n- `strs[i]` consists of only lowercase English letters if it is non-empty.",
+    "statement": "Given a list of words `strs`, find the longest piece of text that every word starts with, and return it.\n\nIf the words do not even share a first letter, return an empty string `\"\"`.\n\n**Example 1:**\n\n**Input:** strs = [\"interval\",\"internet\",\"internal\"]\n**Output:** \"inter\"\n\n**Example 2:**\n\n**Input:** strs = [\"tree\",\"graph\",\"queue\"]\n**Output:** \"\"\n**Explanation:** The words start with different letters.\n\n**Example 3:**\n\n**Input:** strs = [\"code\"]\n**Output:** \"code\"\n**Explanation:** With a single word, the whole word is the answer.",
+    "inputFormat": "An array of strings `strs`.",
+    "outputFormat": "A string, the longest shared beginning.",
+    "constraints": "- `1 <= strs.length <= 200`\n- `0 <= strs[i].length <= 200`\n- Words contain only lowercase English letters, and a word can be empty.",
     "difficulty": "EASY",
     "topicTags": [
       "Arrays & Hashing"
@@ -652,15 +692,21 @@
     "memoryLimit": 256,
     "testCases": [
       {
-        "input": "strs = [\"flower\",\"flow\",\"flight\"]",
-        "expectedOutput": "\"fl\"",
+        "input": "strs = [\"interval\",\"internet\",\"internal\"]",
+        "expectedOutput": "\"inter\"",
         "isSample": true
       },
       {
-        "input": "strs = [\"dog\",\"racecar\",\"car\"]",
+        "input": "strs = [\"tree\",\"graph\",\"queue\"]",
         "expectedOutput": "\"\"",
         "isSample": true,
-        "explanation": "There is no common prefix among the input strings."
+        "explanation": "The words start with different letters."
+      },
+      {
+        "input": "strs = [\"code\"]",
+        "expectedOutput": "\"code\"",
+        "isSample": true,
+        "explanation": "With a single word, the whole word is the answer."
       }
     ],
     "codeTemplates": {
@@ -676,10 +722,10 @@
     "frontendId": 15,
     "title": "3Sum",
     "slug": "3sum",
-    "statement": "Given an integer array nums, return all the triplets `[nums[i], nums[j], nums[k]]` such that `i != j`, `i != k`, and `j != k`, and `nums[i] + nums[j] + nums[k] == 0`.\n\nNotice that the solution set must not contain duplicate triplets.\n\nExample 1:\n\nInput: nums = [-1,0,1,2,-1,-4]\nOutput: [[-1,-1,2],[-1,0,1]]\nExplanation: nums[0] + nums[1] + nums[2] = (-1) + 0 + 1 = 0.\nnums[1] + nums[2] + nums[4] = 0 + 1 + (-1) = 0.\nnums[0] + nums[3] + nums[4] = (-1) + 2 + (-1) = 0.\nThe distinct triplets are [-1,0,1] and [-1,-1,2].\nNotice that the order of the output and the order of the triplets does not matter.\n\nExample 2:\n\nInput: nums = [0,1,1]\nOutput: []\nExplanation: The only possible triplet does not sum up to 0.\n\nExample 3:\n\nInput: nums = [0,0,0]\nOutput: [[0,0,0]]\nExplanation: The only possible triplet sums up to 0.",
-    "inputFormat": "A single input array of integers `nums`.",
-    "outputFormat": "Return a 2D array / list of lists containing the resulting elements.",
-    "constraints": "- `3 <= nums.length <= 3000`\n\n- `-`10^5` <= nums[i] <= 10^5`",
+    "statement": "Find every group of three numbers in `nums` that adds up to zero. The three numbers must come from three different positions in the array.\n\nList each group of values only once, even if it can be made from more than one set of positions. Neither the order of the groups nor the order of the numbers inside a group matters.\n\n**Example 1:**\n\n**Input:** nums = [3,-2,-1,4,-2,0]\n**Output:** [[-2,-2,4],[-2,-1,3]]\n**Explanation:** -2 appears at two positions, so it can be used twice with 4. The group -2, -1, 3 can use either of them but is listed once.\n\n**Example 2:**\n\n**Input:** nums = [1,2,3]\n**Output:** []\n**Explanation:** The only possible group adds up to 6.\n\n**Example 3:**\n\n**Input:** nums = [0,0,0,0]\n**Output:** [[0,0,0]]\n**Explanation:** Several sets of positions give three zeros, but the group is listed once.",
+    "inputFormat": "An integer array `nums`.",
+    "outputFormat": "A list of triplets, each holding three integers. The list is empty if there are none.",
+    "constraints": "- `3 <= nums.length <= 3000`\n- `-10^5 <= nums[i] <= 10^5`",
     "difficulty": "MEDIUM",
     "topicTags": [
       "Two Pointers"
@@ -696,22 +742,22 @@
     "memoryLimit": 256,
     "testCases": [
       {
-        "input": "nums = [-1,0,1,2,-1,-4]",
-        "expectedOutput": "[[-1,-1,2],[-1,0,1]]",
+        "input": "nums = [3,-2,-1,4,-2,0]",
+        "expectedOutput": "[[-2,-2,4],[-2,-1,3]]",
         "isSample": true,
-        "explanation": "nums[0] + nums[1] + nums[2] = (-1) + 0 + 1 = 0.\nnums[1] + nums[2] + nums[4] = 0 + 1 + (-1) = 0.\nnums[0] + nums[3] + nums[4] = (-1) + 2 + (-1) = 0.\nThe distinct triplets are [-1,0,1] and [-1,-1,2].\nNotice that the order of the output and the order of the triplets does not matter."
+        "explanation": "-2 appears at two positions, so it can be used twice with 4. The group -2, -1, 3 can use either of them but is listed once."
       },
       {
-        "input": "nums = [0,1,1]",
+        "input": "nums = [1,2,3]",
         "expectedOutput": "[]",
         "isSample": true,
-        "explanation": "The only possible triplet does not sum up to 0."
+        "explanation": "The only possible group adds up to 6."
       },
       {
-        "input": "nums = [0,0,0]",
+        "input": "nums = [0,0,0,0]",
         "expectedOutput": "[[0,0,0]]",
         "isSample": true,
-        "explanation": "The only possible triplet sums up to 0."
+        "explanation": "Several sets of positions give three zeros, but the group is listed once."
       }
     ],
     "codeTemplates": {
@@ -727,10 +773,10 @@
     "frontendId": 16,
     "title": "3Sum Closest",
     "slug": "3sum-closest",
-    "statement": "Given an integer array `nums` of length `n` and an integer `target`, find three integers at distinct indices in `nums` such that the sum is closest to `target`.\n\nReturn the sum of the three integers.\n\nYou may assume that each input would have exactly one solution.\n\nExample 1:\n\nInput: nums = [-1,2,1,-4], target = 1\nOutput: 2\nExplanation: The sum that is closest to the target is 2. (-1 + 2 + 1 = 2).\n\nExample 2:\n\nInput: nums = [0,0,0], target = 1\nOutput: 0\nExplanation: The sum that is closest to the target is 0. (0 + 0 + 0 = 0).",
-    "inputFormat": "Function arguments consisting of: array of integers `nums`, integer `target`.",
-    "outputFormat": "Return an integer representing the requested count or maximum/minimum value.",
-    "constraints": "- `3 <= nums.length <= 500`\n\n- `-1000 <= nums[i] <= 1000`\n\n- `-`10^4` <= target <= 10^4`",
+    "statement": "Pick three numbers from different positions in `nums` so that their sum lands as near as possible to `target`. Return that sum.\n\nEvery input has exactly one closest sum.\n\n**Example 1:**\n\n**Input:** nums = [5,-3,2,8], target = 6\n**Output:** 7\n**Explanation:** -3 + 2 + 8 = 7 is only 1 away from 6. The next best sum is 5 - 3 + 2 = 4, which is 2 away.\n\n**Example 2:**\n\n**Input:** nums = [1,1,1,0], target = -100\n**Output:** 2\n**Explanation:** All sums are far above the target, so the smallest one, 1 + 1 + 0 = 2, is the closest.",
+    "inputFormat": "An integer array `nums` and an integer `target`.",
+    "outputFormat": "An integer, the sum of three numbers that is nearest to `target`.",
+    "constraints": "- `3 <= nums.length <= 500`\n- `-1000 <= nums[i] <= 1000`\n- `-10^4 <= target <= 10^4`",
     "difficulty": "MEDIUM",
     "topicTags": [
       "Two Pointers"
@@ -744,16 +790,16 @@
     "memoryLimit": 256,
     "testCases": [
       {
-        "input": "nums = [-1,2,1,-4], target = 1",
-        "expectedOutput": "2",
+        "input": "nums = [5,-3,2,8], target = 6",
+        "expectedOutput": "7",
         "isSample": true,
-        "explanation": "The sum that is closest to the target is 2. (-1 + 2 + 1 = 2)."
+        "explanation": "-3 + 2 + 8 = 7 is only 1 away from 6. The next best sum is 5 - 3 + 2 = 4, which is 2 away."
       },
       {
-        "input": "nums = [0,0,0], target = 1",
-        "expectedOutput": "0",
+        "input": "nums = [1,1,1,0], target = -100",
+        "expectedOutput": "2",
         "isSample": true,
-        "explanation": "The sum that is closest to the target is 0. (0 + 0 + 0 = 0)."
+        "explanation": "All sums are far above the target, so the smallest one, 1 + 1 + 0 = 2, is the closest."
       }
     ],
     "codeTemplates": {
@@ -769,10 +815,10 @@
     "frontendId": 17,
     "title": "Letter Combinations of a Phone Number",
     "slug": "letter-combinations-of-a-phone-number",
-    "statement": "Given a string containing digits from `2-9` inclusive, return all possible letter combinations that the number could represent. Return the answer in any order.\n\nA mapping of digits to letters (just like on the telephone buttons) is given below. Note that 1 does not map to any letters.\n\nExample 1:\n\nInput: digits = \"23\"\nOutput: [\"ad\",\"ae\",\"af\",\"bd\",\"be\",\"bf\",\"cd\",\"ce\",\"cf\"]\n\nExample 2:\n\nInput: digits = \"2\"\nOutput: [\"a\",\"b\",\"c\"]",
-    "inputFormat": "A single input string `digits`.",
-    "outputFormat": "Return an array of strings representing the result.",
-    "constraints": "- `1 <= digits.length <= 4`\n\n- `digits[i]` is a digit in the range `['2', '9']`.",
+    "statement": "On an old phone keypad, each key from 2 to 9 carries a few letters:\n\n- `2` has a, b, c\n- `3` has d, e, f\n- `4` has g, h, i\n- `5` has j, k, l\n- `6` has m, n, o\n- `7` has p, q, r, s\n- `8` has t, u, v\n- `9` has w, x, y, z\n\nYou are given the keys that were pressed as a string `digits`. Choose one letter from each key, keeping the keys in the order they were pressed, and return every string that can be made this way. The strings can be listed in any order.\n\n**Example 1:**\n\n**Input:** digits = \"46\"\n**Output:** [\"gm\",\"gn\",\"go\",\"hm\",\"hn\",\"ho\",\"im\",\"in\",\"io\"]\n**Explanation:** Each of the 3 letters on key 4 pairs with each of the 3 letters on key 6.\n\n**Example 2:**\n\n**Input:** digits = \"9\"\n**Output:** [\"w\",\"x\",\"y\",\"z\"]",
+    "inputFormat": "A string `digits`.",
+    "outputFormat": "An array of strings, one for each possible choice of letters.",
+    "constraints": "- `1 <= digits.length <= 4`\n- `digits` contains only the characters `2` to `9`",
     "difficulty": "MEDIUM",
     "topicTags": [
       "Backtracking"
@@ -787,13 +833,14 @@
     "memoryLimit": 256,
     "testCases": [
       {
-        "input": "digits = \"23\"",
-        "expectedOutput": "[\"ad\",\"ae\",\"af\",\"bd\",\"be\",\"bf\",\"cd\",\"ce\",\"cf\"]",
-        "isSample": true
+        "input": "digits = \"46\"",
+        "expectedOutput": "[\"gm\",\"gn\",\"go\",\"hm\",\"hn\",\"ho\",\"im\",\"in\",\"io\"]",
+        "isSample": true,
+        "explanation": "Each of the 3 letters on key 4 pairs with each of the 3 letters on key 6."
       },
       {
-        "input": "digits = \"2\"",
-        "expectedOutput": "[\"a\",\"b\",\"c\"]",
+        "input": "digits = \"9\"",
+        "expectedOutput": "[\"w\",\"x\",\"y\",\"z\"]",
         "isSample": true
       }
     ],
@@ -810,10 +857,10 @@
     "frontendId": 18,
     "title": "4Sum",
     "slug": "4sum",
-    "statement": "Given an array `nums` of `n` integers, return an array of all the unique quadruplets `[nums[a], nums[b], nums[c], nums[d]]` such that:\n\n- `0 <= a, b, c, d < n`\n\n- `a`, `b`, `c`, and `d` are distinct.\n\n- `nums[a] + nums[b] + nums[c] + nums[d] == target`\n\nYou may return the answer in any order.\n\nExample 1:\n\nInput: nums = [1,0,-1,0,-2,2], target = 0\nOutput: [[-2,-1,1,2],[-2,0,0,2],[-1,0,0,1]]\n\nExample 2:\n\nInput: nums = [2,2,2,2,2], target = 8\nOutput: [[2,2,2,2]]",
-    "inputFormat": "Function arguments consisting of: array of integers `nums`, integer `target`.",
-    "outputFormat": "Return a 2D array / list of lists containing the resulting elements.",
-    "constraints": "- `1 <= nums.length <= 200`\n\n- `-`10^9` <= nums[i] <= 10^9`\n\n- `-`10^9` <= target <= 10^9`",
+    "statement": "Find every group of four numbers in `nums` that adds up to `target`. The four numbers must come from four different positions in the array.\n\nList each group of values only once, even if it can be made from more than one set of positions. The groups can be returned in any order.\n\n**Example 1:**\n\n**Input:** nums = [3,1,0,-2,2,-1], target = 3\n**Output:** [[-2,0,2,3],[-1,0,1,3]]\n\n**Example 2:**\n\n**Input:** nums = [1,1,1,1,1], target = 4\n**Output:** [[1,1,1,1]]\n**Explanation:** Any four of the five ones work, but they all make the same group.\n\n**Example 3:**\n\n**Input:** nums = [1,2,3], target = 6\n**Output:** []\n**Explanation:** There are fewer than four numbers, so no group can be made.",
+    "inputFormat": "An integer array `nums` and an integer `target`.",
+    "outputFormat": "A list of groups, each holding four integers. The list is empty if there are none.",
+    "constraints": "- `1 <= nums.length <= 200`\n- `-10^9 <= nums[i] <= 10^9`\n- `-10^9 <= target <= 10^9`",
     "difficulty": "MEDIUM",
     "topicTags": [
       "Two Pointers"
@@ -829,14 +876,21 @@
     "memoryLimit": 256,
     "testCases": [
       {
-        "input": "nums = [1,0,-1,0,-2,2], target = 0",
-        "expectedOutput": "[[-2,-1,1,2],[-2,0,0,2],[-1,0,0,1]]",
+        "input": "nums = [3,1,0,-2,2,-1], target = 3",
+        "expectedOutput": "[[-2,0,2,3],[-1,0,1,3]]",
         "isSample": true
       },
       {
-        "input": "nums = [2,2,2,2,2], target = 8",
-        "expectedOutput": "[[2,2,2,2]]",
-        "isSample": true
+        "input": "nums = [1,1,1,1,1], target = 4",
+        "expectedOutput": "[[1,1,1,1]]",
+        "isSample": true,
+        "explanation": "Any four of the five ones work, but they all make the same group."
+      },
+      {
+        "input": "nums = [1,2,3], target = 6",
+        "expectedOutput": "[]",
+        "isSample": true,
+        "explanation": "There are fewer than four numbers, so no group can be made."
       }
     ],
     "codeTemplates": {
@@ -852,10 +906,10 @@
     "frontendId": 19,
     "title": "Remove Nth Node From End of List",
     "slug": "remove-nth-node-from-end-of-list",
-    "statement": "Given the `head` of a linked list, remove the `n^th` node from the end of the list and return its head.\n\nExample 1:\n\nInput: head = [1,2,3,4,5], n = 2\nOutput: [1,2,3,5]\n\nExample 2:\n\nInput: head = [1], n = 1\nOutput: []\n\nExample 3:\n\nInput: head = [1,2], n = 1\nOutput: [1]",
-    "inputFormat": "Function arguments consisting of: head node pointer of a Singly Linked List `head`, integer `n`.",
-    "outputFormat": "Return the head node pointer of the modified Linked List.",
-    "constraints": "- The number of nodes in the list is `sz`.\n\n- `1 <= sz <= 30`\n\n- `0 <= Node.val <= 100`\n\n- `1 <= n <= sz`",
+    "statement": "Take out one node from the linked list that starts at `head`: the one that is number `n` when you count backwards from the last node. The last node is number 1. Return the head of the list that is left.\n\n**Example 1:**\n\n**Input:** head = [6,2,9,4], n = 3\n**Output:** [6,9,4]\n**Explanation:** Counting from the end gives 4, 9, 2, so the node holding 2 is removed.\n\n**Example 2:**\n\n**Input:** head = [8], n = 1\n**Output:** []\n\n**Example 3:**\n\n**Input:** head = [1,7,5], n = 3\n**Output:** [7,5]\n**Explanation:** Here the node to remove is the head itself.",
+    "inputFormat": "The head of a linked list `head` and an integer `n`.",
+    "outputFormat": "The head of the list after the node is removed. An empty list is `[]`.",
+    "constraints": "- The list has between 1 and 30 nodes.\n- `0 <= Node.val <= 100`\n- `n` is at least 1 and no more than the number of nodes.",
     "difficulty": "MEDIUM",
     "topicTags": [
       "Linked List"
@@ -872,19 +926,21 @@
     "memoryLimit": 256,
     "testCases": [
       {
-        "input": "head = [1,2,3,4,5], n = 2",
-        "expectedOutput": "[1,2,3,5]",
-        "isSample": true
+        "input": "head = [6,2,9,4], n = 3",
+        "expectedOutput": "[6,9,4]",
+        "isSample": true,
+        "explanation": "Counting from the end gives 4, 9, 2, so the node holding 2 is removed."
       },
       {
-        "input": "head = [1], n = 1",
+        "input": "head = [8], n = 1",
         "expectedOutput": "[]",
         "isSample": true
       },
       {
-        "input": "head = [1,2], n = 1",
-        "expectedOutput": "[1]",
-        "isSample": true
+        "input": "head = [1,7,5], n = 3",
+        "expectedOutput": "[7,5]",
+        "isSample": true,
+        "explanation": "Here the node to remove is the head itself."
       }
     ],
     "codeTemplates": {
@@ -900,10 +956,10 @@
     "frontendId": 20,
     "title": "Valid Parentheses",
     "slug": "valid-parentheses",
-    "statement": "Given a string `s` containing just the characters `'('`, `')'`, `'{'`, `'}'`, `'['` and `']'`, determine if the input string is valid.\n\nAn input string is valid if:\n\n- Open brackets must be closed by the same type of brackets.\n\n- Open brackets must be closed in the correct order.\n\n- Every close bracket has a corresponding open bracket of the same type.\n\n**Example 1:**\n\n**Input:** s = \"()\"\n\n**Output:** true\n\n**Example 2:**\n\n**Input:** s = \"()[]{}\"\n\n**Output:** true\n\n**Example 3:**\n\n**Input:** s = \"(]\"\n\n**Output:** false\n\n**Example 4:**\n\n**Input:** s = \"([])\"\n\n**Output:** true\n\n**Example 5:**\n\n**Input:** s = \"([)]\"\n\n**Output:** false",
-    "inputFormat": "A single input string `s`.",
-    "outputFormat": "Return boolean `true` if the condition is satisfied; otherwise `false`.",
-    "constraints": "- `1 <= s.length <= 10^4`\n\n- `s` consists of parentheses only `'()[]{}'`.",
+    "statement": "The string `s` is made up only of the brackets `(`, `)`, `{`, `}`, `[` and `]`. Return `true` if the brackets are properly matched and `false` if they are not.\n\nThey are properly matched when:\n\n- each opening bracket is closed later by a bracket of the same shape,\n- each closing bracket has its own opening bracket before it, and\n- pairs never cross, so the bracket opened most recently is always closed first.\n\n**Example 1:**\n\n**Input:** s = \"{[()]}\"\n**Output:** true\n\n**Example 2:**\n\n**Input:** s = \"[](){}\"\n**Output:** true\n\n**Example 3:**\n\n**Input:** s = \"[{]}\"\n**Output:** false\n**Explanation:** The square pair and the curly pair cross each other.\n\n**Example 4:**\n\n**Input:** s = \"((\"\n**Output:** false\n**Explanation:** Neither bracket is ever closed.\n\n**Example 5:**\n\n**Input:** s = \"}{\"\n**Output:** false\n**Explanation:** The first bracket closes something that was never opened.",
+    "inputFormat": "A string `s`.",
+    "outputFormat": "`true` if every bracket is properly matched, otherwise `false`.",
+    "constraints": "- `1 <= s.length <= 10^4`\n- `s` contains only the characters `()[]{}`",
     "difficulty": "EASY",
     "topicTags": [
       "Stack"
@@ -919,29 +975,32 @@
     "memoryLimit": 256,
     "testCases": [
       {
-        "input": "s = \"()\"",
+        "input": "s = \"{[()]}\"",
         "expectedOutput": "true",
         "isSample": true
       },
       {
-        "input": "s = \"()[]{}\"",
+        "input": "s = \"[](){}\"",
         "expectedOutput": "true",
         "isSample": true
       },
       {
-        "input": "s = \"(]\"",
+        "input": "s = \"[{]}\"",
         "expectedOutput": "false",
-        "isSample": true
+        "isSample": true,
+        "explanation": "The square pair and the curly pair cross each other."
       },
       {
-        "input": "s = \"([])\"",
-        "expectedOutput": "true",
-        "isSample": true
-      },
-      {
-        "input": "s = \"([)]\"",
+        "input": "s = \"((\"",
         "expectedOutput": "false",
-        "isSample": true
+        "isSample": true,
+        "explanation": "Neither bracket is ever closed."
+      },
+      {
+        "input": "s = \"}{\"",
+        "expectedOutput": "false",
+        "isSample": true,
+        "explanation": "The first bracket closes something that was never opened."
       }
     ],
     "codeTemplates": {

@@ -22,6 +22,7 @@ const STATIC_ROUTES: Array<{
   { path: '/privacy', changeFrequency: 'yearly', priority: 0.3 },
   { path: '/terms', changeFrequency: 'yearly', priority: 0.3 },
   { path: '/account-deletion', changeFrequency: 'yearly', priority: 0.3 },
+  { path: '/credits', changeFrequency: 'yearly', priority: 0.3 },
   { path: '/contact', changeFrequency: 'yearly', priority: 0.4 },
 ];
 
