@@ -171,7 +171,9 @@ The editorials in `prisma/seedData` come from
 [doocs/leetcode](https://github.com/doocs/leetcode) under
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), with changes, and
 stay under that licence whatever licence the code gets. The site credits them on
-`/credits` and under each editorial.
+`/credits` and under each editorial. To import them again, run
+`npx tsx scripts/catalog/restore-editorials.ts <clone of doocs/leetcode>`. Our own
+corrections are in `scripts/catalog/editorials` and win over the import.
 
 ## Question text
 

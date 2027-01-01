@@ -1,0 +1,33 @@
+from bisect import bisect_right
+
+
+class SummaryRanges:
+    def __init__(self):
+        self.ranges = []  # disjoint [start, end] pairs, sorted by start
+
+    def addNum(self, val: int) -> None:
+        ranges = self.ranges
+        r = bisect_right(ranges, val, key=lambda x: x[0])
+        l = r - 1
+        if l >= 0 and val <= ranges[l][1]:
+            return
+        joins_left = l >= 0 and ranges[l][1] + 1 == val
+        joins_right = r < len(ranges) and ranges[r][0] - 1 == val
+        if joins_left and joins_right:
+            ranges[l][1] = ranges[r][1]
+            ranges.pop(r)
+        elif joins_left:
+            ranges[l][1] = val
+        elif joins_right:
+            ranges[r][0] = val
+        else:
+            ranges.insert(r, [val, val])
+
+    def getIntervals(self) -> list[list[int]]:
+        return [x[:] for x in self.ranges]
+
+
+# Your SummaryRanges object will be instantiated and called as such:
+# obj = SummaryRanges()
+# obj.addNum(val)
+# param_2 = obj.getIntervals()

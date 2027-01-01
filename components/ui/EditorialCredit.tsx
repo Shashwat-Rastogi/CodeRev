@@ -14,7 +14,7 @@ export function EditorialCredit({ editorial }: { editorial?: string | null }) {
       <a href="https://github.com/doocs/leetcode" target="_blank" rel="noreferrer" className={link}>doocs/leetcode</a>
       {' '}under{' '}
       <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer" className={link}>CC BY-SA 4.0</a>
-      , shortened and reformatted.{' '}
+      , shortened, reformatted and partly rewritten.{' '}
       <Link href="/credits" className={link}>Credits</Link>
     </p>
   );

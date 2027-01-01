@@ -1,11 +1,11 @@
 /**
  * Updates problems that already exist in a database to match prisma/seedData/leetcode400.json.
- * Only starter templates, test cases, topic tags and (with --statements) question text change. Accounts,
+ * Only starter templates, test cases, topic tags and (with --statements) question text and editorials change. Accounts,
  * submissions, progress and contests are never touched, and problem ids stay the same.
  *
  *   npm run catalog:sync                          report what would change
  *   npm run catalog:sync -- --apply               save the current rows to backups/, then update
- *   npm run catalog:sync -- --apply --statements  also replace question text
+ *   npm run catalog:sync -- --apply --statements  also replace question text and editorials
  */
 import './load-env';
 import fs from 'node:fs';
@@ -15,7 +15,7 @@ import { prisma } from '../lib/prisma';
 import type { ProblemSeedData } from './dataset-helpers';
 
 const APPLY = process.argv.includes('--apply');
-const TEXT_FIELDS = ['statement', 'inputFormat', 'outputFormat', 'constraints'] as const;
+const TEXT_FIELDS = ['statement', 'inputFormat', 'outputFormat', 'constraints', 'editorial'] as const;
 const STATEMENTS = process.argv.includes('--statements');
 const LANGUAGES = ['python', 'cpp', 'javascript', 'java', 'go'] as const;
 
@@ -32,7 +32,7 @@ async function main() {
   ) as ProblemSeedData[];
   const stored = await prisma.problem.findMany({
     select: {
-      id: true, slug: true, statement: true, inputFormat: true, outputFormat: true, constraints: true, topicTags: true,
+      id: true, slug: true, statement: true, inputFormat: true, outputFormat: true, constraints: true, editorial: true, topicTags: true,
       testCases: { select: { input: true, expectedOutput: true, isSample: true, explanation: true } },
       codeTemplates: { select: { id: true, language: true, code: true } },
     },
@@ -65,7 +65,7 @@ async function main() {
   console.log(`  problems with new tests:     ${replaced.length}`);
   console.log(`  left without automatic judging: ${replaced.filter((change) => change.source.testCases.length === 0).length}`);
   console.log(`  hidden tests being replaced: ${replaced.reduce((sum, change) => sum + change.problem.testCases.filter((test) => !test.isSample).length, 0)}`);
-  if (STATEMENTS) console.log(`  question text changed:       ${changes.filter((change) => change.statement).length}`);
+  if (STATEMENTS) console.log(`  questions or editorials changed: ${changes.filter((change) => change.statement).length}`);
   if (unknown.length) console.log(`Not in the catalog, left alone: ${unknown.map((problem) => problem.slug).join(', ')}`);
   if (absent.length) console.log(`In the catalog but not in this database: ${absent.map((problem) => problem.slug).join(', ')}`);
 
