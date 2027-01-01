@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
 import { Bot, X, Send, Sparkles, User, Loader2, Zap } from 'lucide-react';
+import { ProblemMarkdown } from '@/components/ui/ProblemMarkdown';
 import { TEACHING_STYLE_STORAGE_KEY, getTeachingStyle } from '@/lib/teachingStyles';
 
 interface Message {
@@ -242,10 +243,12 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
                   className={`p-3.5 rounded-2xl max-w-[82%] leading-relaxed ${
                     msg.role === 'user'
                       ? 'bg-amber-400 text-[#08080a] font-medium rounded-tr-none shadow-md'
-                      : 'bg-slate-900 border border-slate-800 text-slate-200 rounded-tl-none whitespace-pre-line shadow'
+                      : 'bg-slate-900 border border-slate-800 text-slate-200 rounded-tl-none min-w-0 break-words shadow'
                   }`}
                 >
-                  {msg.content}
+                  {msg.role === 'assistant'
+                    ? <ProblemMarkdown content={msg.content} size="compact" className="space-y-2 text-xs" />
+                    : msg.content}
                 </div>
 
                 {msg.role === 'user' && (

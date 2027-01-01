@@ -3,7 +3,7 @@
  * their own code is changed, they find an input that breaks it, then predict what the code gives.
  */
 import { Defense, Prisma, PrismaClient, Problem, TestCase } from '@prisma/client';
-import { Mutation, pickMutations } from './mutations';
+import { listMutations, Mutation, pickMutations } from './mutations';
 import { outputsEquivalent } from './output';
 import { executeCode } from './piston';
 import { COUPLED_INPUTS, FieldSpec, generateInput, inferFields } from './stressTest';
@@ -41,6 +41,9 @@ const outcome = (result: PistonResult) => (result.verdict === 'Accepted' ? resul
 /** `expected` is an answer known to be right, so a different right answer also counts as the same. */
 const sameOutcome = (actual: string, expected: string, problem: ProblemWithTests, input: string) =>
   actual === expected || (actual !== CRASH && expected !== CRASH && outputsEquivalent(actual, expected, problem, input));
+
+/** Some solutions, such as a one-line formula, have nothing to change. Known without using the judge. */
+export const canBeChanged = (code: string, language: string) => listMutations(code, language).length > 0;
 
 export interface PreparedChange {
   mutation: Mutation;
@@ -160,6 +163,8 @@ const KIND_NAMES: Record<string, string> = {
   extreme: 'min and max',
   equality: 'an equality check',
   sign: 'adding or subtracting',
+  presence: 'a yes or no check',
+  flag: 'true and false',
 };
 export const describeKind = (kind: string) => KIND_NAMES[kind] ?? 'one small change';
 

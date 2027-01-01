@@ -106,7 +106,7 @@ export default function DefendProblemPage() {
         {loadError ? (
           <div role="alert" className="space-y-4">
             <p>{loadError.message}</p>
-            {loadError.status === 401 && <Link href="/login" className="inline-block rounded-lg theme-btn-primary px-4 py-2 font-bold">Sign in</Link>}
+            {loadError.status === 401 && <Link href={`/login?next=/defend/${slug}`} className="inline-block rounded-lg theme-btn-primary px-4 py-2 font-bold">Sign in</Link>}
           </div>
         ) : (
           <p role="status" className="flex items-center justify-center gap-2 theme-muted"><Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> Loading...</p>

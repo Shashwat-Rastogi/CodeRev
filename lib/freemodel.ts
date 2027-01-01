@@ -49,6 +49,8 @@ export interface FreeModelOptions {
   timeoutMs?: number;
   fallbackText?: string;
   fallbackJson?: unknown;
+  /** Ask the provider for JSON only, without prose or code fences around it. */
+  jsonOnly?: boolean;
 }
 
 export async function callFreeModelTextWithMeta(
@@ -91,6 +93,7 @@ export async function callFreeModelTextWithMeta(
       temperature,
       maxTokens: max_tokens,
       timeoutMs: requestDeadline === null ? GEMINI_TIMEOUT_MS : Math.max(1, requestDeadline - Date.now()),
+      jsonOnly: options.jsonOnly,
     });
     if (geminiText) return { text: geminiText, isFallback: false };
   } catch (error: unknown) {
@@ -158,7 +161,7 @@ export async function callFreeModelText(options: FreeModelOptions): Promise<stri
 
 async function callGeminiText(
   messages: FreeModelMessage[],
-  options: { temperature: number; maxTokens: number; timeoutMs: number },
+  options: { temperature: number; maxTokens: number; timeoutMs: number; jsonOnly?: boolean },
 ): Promise<string> {
   const apiKeys = getGeminiApiKeys();
   if (apiKeys.length === 0) return '';
@@ -187,6 +190,7 @@ async function callGeminiText(
           generationConfig: {
             temperature: options.temperature,
             maxOutputTokens: options.maxTokens,
+            ...(options.jsonOnly ? { responseMimeType: 'application/json' } : {}),
             thinkingConfig: { thinkingLevel: GEMINI_THINKING_LEVEL },
           },
         }),
@@ -212,17 +216,26 @@ async function callGeminiText(
   throw lastError || new Error('All configured Gemini providers failed.');
 }
 
+/** Reads the JSON in a model's reply, also when it put words or a code fence around it. */
+export function parseModelJson(text: string): unknown {
+  const clean = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  try {
+    return JSON.parse(clean);
+  } catch (error: unknown) {
+    const start = clean.search(/[[{]/);
+    const end = start < 0 ? -1 : clean.lastIndexOf(clean[start] === '{' ? '}' : ']');
+    if (end <= start) throw error;
+    return JSON.parse(clean.slice(start, end + 1));
+  }
+}
+
 export async function callFreeModelJSONWithMeta<T = unknown>(
   options: FreeModelOptions,
 ): Promise<{ data: T; isFallback: boolean }> {
-  const { text, isFallback } = await callFreeModelTextWithMeta(options);
+  const { text, isFallback } = await callFreeModelTextWithMeta({ ...options, jsonOnly: true });
 
   try {
-    let clean = text.trim();
-    if (clean.startsWith('```')) {
-      clean = clean.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
-    }
-    return { data: JSON.parse(clean) as T, isFallback };
+    return { data: parseModelJson(text) as T, isFallback };
   } catch (parseError: unknown) {
     const message = parseError instanceof Error ? parseError.message : String(parseError);
     console.error('[FreeModel JSON Parse Error]:', parseError, 'Raw response text:', text);

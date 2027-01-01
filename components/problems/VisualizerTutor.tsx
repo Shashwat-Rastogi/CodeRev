@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import Image from 'next/image';
 import { Bot, User, Send, Sparkles, Loader2 } from 'lucide-react';
+import { ProblemMarkdown } from '@/components/ui/ProblemMarkdown';
 import { getTeachingStyle, TEACHING_STYLE_STORAGE_KEY } from '@/lib/teachingStyles';
 import type { LessonFrame } from '@/lib/visualizers/types';
 
@@ -162,7 +163,9 @@ export function VisualizerTutor({ currentFrame, problemTitle, step, totalSteps, 
                   : 'bg-slate-800/80 text-slate-200 border border-slate-700/60 rounded-tl-none'
               }`}
             >
-              {msg.content}
+              {msg.role === 'assistant'
+                ? <ProblemMarkdown content={msg.content} size="compact" className="space-y-2 text-xs" />
+                : msg.content}
             </div>
           </div>
         ))}

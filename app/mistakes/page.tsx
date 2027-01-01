@@ -40,7 +40,7 @@ export default function MistakesPage() {
         {error ? (
           <div role="alert" className="space-y-4 rounded-xl border theme-border theme-card p-8 text-center">
             <p className="text-sm theme-text">{error.message}</p>
-            {error.status === 401 && <Link href="/login" className="inline-block rounded-lg theme-btn-primary px-4 py-2 text-sm font-bold">Sign in</Link>}
+            {error.status === 401 && <Link href="/login?next=/mistakes" className="inline-block rounded-lg theme-btn-primary px-4 py-2 text-sm font-bold">Sign in</Link>}
           </div>
         ) : !report ? (
           <div role="status" className="flex items-center justify-center gap-2 py-16 text-sm theme-muted">
