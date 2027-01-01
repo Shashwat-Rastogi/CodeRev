@@ -27,7 +27,7 @@ test('browsers are given everything they need to install the app', async ({ page
 test('the install button uses the offer from the browser', async ({ page }) => {
   await page.goto('/app');
   await expect(page.getByRole('heading', { name: 'iPhone and iPad' })).toBeVisible();
-  const button = page.getByRole('button', { name: 'Install CodeRev' });
+  const button = page.getByRole('button', { name: 'Install AlgoLamp' });
 
   await page.evaluate(() => {
     const offer = Object.assign(new Event('beforeinstallprompt'), {
@@ -37,7 +37,7 @@ test('the install button uses the offer from the browser', async ({ page }) => {
     window.dispatchEvent(offer);
   });
   await button.click();
-  await expect(page.getByText('CodeRev is installed.')).toBeVisible();
+  await expect(page.getByText('AlgoLamp is installed.')).toBeVisible();
   await expect(button).toHaveCount(0);
 });
 
@@ -61,7 +61,7 @@ test('the installed app shows bottom tabs on phones, and the website does not', 
     await expect(tabs.getByRole('link', { name: 'Visualizer' })).toHaveAttribute('aria-current', 'page');
 
     await appPage.goto(`${baseURL}/app`);
-    await expect(appPage.getByText('You are using the CodeRev app.')).toBeVisible();
+    await expect(appPage.getByText('You are using the AlgoLamp app.')).toBeVisible();
 
     await appPage.goto(`${baseURL}/problems/two-sum`);
     await expect(appPage.getByText('Problem Statement').first()).toBeVisible();

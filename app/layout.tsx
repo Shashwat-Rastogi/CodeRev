@@ -39,8 +39,8 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
   title: {
-    default: 'CodeRev — DSA & Competitive Programming',
-    template: '%s | CodeRev',
+    default: 'AlgoLamp — DSA & Competitive Programming',
+    template: '%s | AlgoLamp',
   },
   description:
     'Practice DSA, execute code in 5 languages, get guided code reviews and hints, compete in rated contests, and prepare for technical interviews — all in one platform.',
@@ -48,7 +48,7 @@ export const metadata: Metadata = {
   // No title, description or url here: every page inherits this object and fills those in from its own metadata.
   openGraph: {
     type: 'website',
-    siteName: 'CodeRev',
+    siteName: 'AlgoLamp',
   },
   twitter: {
     card: 'summary',
@@ -64,7 +64,7 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    title: 'CodeRev',
+    title: 'AlgoLamp',
     statusBarStyle: 'black',
   },
 };

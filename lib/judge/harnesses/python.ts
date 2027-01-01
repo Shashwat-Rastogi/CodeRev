@@ -56,7 +56,7 @@ def __cf_main():
     target = __CF_ENTRY__
     if mode == 'design':
         operations, parameters = args
-        instance = target(*parameters[0]); results = [None]
+        instance = target(*[convert(value, kinds[i] if i < len(kinds) else '') for i, value in enumerate(parameters[0])]); results = [None]
         for name, values in zip(operations[1:], parameters[1:]):
             results.append(plain(getattr(instance, name)(*values)))
         print(show(results)); return
@@ -80,4 +80,4 @@ export const PYTHON_NODES = {
 
 /** One physical line, so reported line numbers are off by exactly one and can be corrected. */
 export const PYTHON_PRELUDE =
-  'from __future__ import annotations; from typing import *; from collections import *; from functools import *; from itertools import *; from heapq import *; from bisect import *; from math import *; from operator import *; import collections, functools, itertools, heapq, bisect, math, operator, string, re, random; pow = __builtins__.pow\n';
+  'from __future__ import annotations; from typing import *; from collections import *; from functools import *; from itertools import *; from heapq import *; from bisect import *; from math import *; from operator import *; from random import *; import collections, functools, itertools, heapq, bisect, math, operator, string, re, random; pow = __builtins__.pow\n';

@@ -1,0 +1,16 @@
+from bisect import bisect_left, insort
+
+
+class Solution:
+    def containsNearbyAlmostDuplicate(
+        self, nums: list[int], indexDiff: int, valueDiff: int
+    ) -> bool:
+        window = []  # the last indexDiff numbers, kept sorted
+        for i, v in enumerate(nums):
+            j = bisect_left(window, v - valueDiff)
+            if j < len(window) and window[j] <= v + valueDiff:
+                return True
+            insort(window, v)
+            if i >= indexDiff:
+                window.pop(bisect_left(window, nums[i - indexDiff]))
+        return False

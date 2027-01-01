@@ -22,6 +22,7 @@ const STATIC_MOBILE_ROUTES = [
   '/privacy',
   '/terms',
   '/account-deletion',
+  '/credits',
   '/contact',
   '/app',
 ];
@@ -110,6 +111,7 @@ test('footer legal links navigate cleanly and sitemap.xml and robots.txt are val
   const legalLinks: Array<{ name: RegExp; href: string; heading: RegExp }> = [
     { name: /privacy policy/i, href: '/privacy', heading: /privacy policy/i },
     { name: /terms of service/i, href: '/terms', heading: /terms of service/i },
+    { name: /credits/i, href: '/credits', heading: /credits/i },
     { name: /account deletion/i, href: '/account-deletion', heading: /account deletion/i },
     { name: /contact/i, href: '/contact', heading: /contact and support/i },
   ];
@@ -148,7 +150,7 @@ test('search engines can read public pages from the server HTML', async ({ page 
   const read = async (path: string) => (await page.request.get(path)).text();
 
   const problem = await read('/problems/two-sum');
-  expect(problem).toContain('<title>Two Sum (Easy) | CodeRev</title>');
+  expect(problem).toContain('<title>Two Sum (Easy) | AlgoLamp</title>');
   expect(problem).toMatch(/<link rel="canonical" href="[^"]+\/problems\/two-sum"/);
   expect(problem).toContain('Problem Statement</h3>');
 

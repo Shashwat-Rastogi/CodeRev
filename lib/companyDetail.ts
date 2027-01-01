@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { VISIBLE_PROBLEMS } from '@/lib/hiddenProblems';
 import { getTtlCached } from '@/lib/ttlCache';
 
 export interface CompanyProblemItem {
@@ -26,6 +27,7 @@ export function getCompanyDetail(slug: string) {
       },
       include: {
         companyProblems: {
+          where: { problem: VISIBLE_PROBLEMS },
           include: {
             problem: {
               select: {
@@ -45,6 +47,7 @@ export function getCompanyDetail(slug: string) {
   // Also query problems that mention this company tag in problem.companyTags
     const taggedProblems = await prisma.problem.findMany({
       where: {
+        ...VISIBLE_PROBLEMS,
         companyTags: {
           contains: companyName,
         },

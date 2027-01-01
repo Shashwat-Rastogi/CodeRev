@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { getSiteUrl } from '@/lib/site';
 import { prisma } from '@/lib/prisma';
+import { VISIBLE_PROBLEMS } from '@/lib/hiddenProblems';
 import { DSA_TOPICS } from '@/lib/topics';
 
 export const dynamic = 'force-dynamic';
@@ -23,6 +24,7 @@ const STATIC_ROUTES: Array<{
   { path: '/privacy', changeFrequency: 'yearly', priority: 0.3 },
   { path: '/terms', changeFrequency: 'yearly', priority: 0.3 },
   { path: '/account-deletion', changeFrequency: 'yearly', priority: 0.3 },
+  { path: '/credits', changeFrequency: 'yearly', priority: 0.3 },
   { path: '/contact', changeFrequency: 'yearly', priority: 0.4 },
 ];
 
@@ -58,6 +60,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     const [problems, companies] = await Promise.all([
       prisma.problem.findMany({
+        where: VISIBLE_PROBLEMS,
         select: { slug: true, createdAt: true },
         orderBy: { createdAt: 'desc' },
       }),

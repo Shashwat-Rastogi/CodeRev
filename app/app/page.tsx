@@ -2,13 +2,13 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import InstallPanel from '@/components/pwa/InstallPanel';
 
-const description = 'Install CodeRev on Android, iPhone, iPad, Windows or Mac. Free, with no app store needed.';
+const description = 'Install AlgoLamp on Android, iPhone, iPad, Windows or Mac. Free, with no app store needed.';
 
 export const metadata: Metadata = {
   title: 'Get the App',
   description,
   alternates: { canonical: '/app' },
-  openGraph: { title: 'Get the CodeRev app', description, url: '/app' },
+  openGraph: { title: 'Get the AlgoLamp app', description, url: '/app' },
 };
 
 const DEVICES = [
@@ -34,9 +34,9 @@ export default function GetTheAppPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-16">
       <Image src="/icons/icon-192.png" alt="" width={72} height={72} unoptimized />
-      <h1 className="mt-6 text-3xl font-semibold tracking-tight theme-text sm:text-4xl">Get the CodeRev app</h1>
+      <h1 className="mt-6 text-3xl font-semibold tracking-tight theme-text sm:text-4xl">Get the AlgoLamp app</h1>
       <p className="mt-3 max-w-xl leading-relaxed theme-muted">
-        CodeRev gets its own icon and opens in its own window. It uses the same account and progress as the website, and it updates by itself.
+        AlgoLamp gets its own icon and opens in its own window. It uses the same account and progress as the website, and it updates by itself.
       </p>
       <div className="mt-8">
         <InstallPanel />

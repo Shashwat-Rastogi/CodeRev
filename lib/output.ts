@@ -1,3 +1,5 @@
+import { checkAnswer } from './judge/checkers';
+
 /**
  * Competitive-programming output comparison ignores line endings and harmless
  * whitespace around common collection punctuation while preserving word
@@ -81,10 +83,83 @@ function sortBySerialization(items: unknown[]): unknown[] {
   });
 }
 
-/** Compares a program's output with the expected answer, structurally when both are JSON values. */
-export function outputsEquivalent(actual: string, expected: string, problem?: ComparisonProblem): boolean {
+/** The values of a level-order tree from left to right, or null if the tree is not height-balanced. */
+function balancedInorder(tree: unknown[]): unknown[] | null {
+  interface Node { value: unknown; left?: Node; right?: Node }
+  if (!tree.length || tree[0] === null) return [];
+  const top: Node = { value: tree[0] };
+  const queue = [top];
+  for (let i = 1, parent = 0; i < tree.length && parent < queue.length; parent += 1) {
+    for (const side of ['left', 'right'] as const) {
+      const value = tree[i++] ?? null;
+      if (value !== null) queue.push(queue[parent][side] = { value });
+    }
+  }
+  const values: unknown[] = [];
+  const height = (node?: Node): number => {
+    if (!node) return 0;
+    const left = height(node.left);
+    values.push(node.value);
+    const right = height(node.right);
+    return left < 0 || right < 0 || Math.abs(left - right) > 1 ? -1 : 1 + Math.max(left, right);
+  };
+  return height(top) < 0 ? null : values;
+}
+
+const sameItems = (a: unknown[], b: unknown[]) => a.length === b.length && deepEqual(sortBySerialization(a), sortBySerialization(b));
+const gapCount = (items: number[]) => new Set(items.slice(1).map((item, i) => Math.abs(item - items[i]))).size;
+const singleBit = (value: number) => value > 0 && (value & (value - 1)) === 0;
+const balancedTree = (actual: unknown[], expected: unknown[]) => {
+  const values = balancedInorder(actual);
+  return values !== null && deepEqual(values, balancedInorder(expected));
+};
+
+/** Questions that accept several different lists. A list is right if it has the property asked for, judged by the one known answer. */
+const LIST_CHECKS: Record<string, (actual: number[], expected: number[]) => boolean> = {
+  'beautiful-arrangement-ii': (actual, expected) => sameItems(actual, expected) && gapCount(actual) === gapCount(expected),
+  'wiggle-sort-ii': (actual, expected) => sameItems(actual, expected) &&
+    actual.every((item, i) => i === 0 || (i % 2 ? item > actual[i - 1] : item < actual[i - 1])),
+  'gray-code': (actual, expected) => actual[0] === 0 && sameItems(actual, expected) &&
+    actual.every((item, i) => singleBit(item ^ actual[(i + 1) % actual.length])),
+  'convert-sorted-array-to-binary-search-tree': balancedTree,
+  'convert-sorted-list-to-binary-search-tree': balancedTree,
+};
+
+/** The same for questions whose answer is a string. */
+const STRING_CHECKS: Record<string, (actual: string, expected: string) => boolean> = {
+  'reorganize-string': (actual, expected) => sameItems([...actual], [...expected]) && !/(.)\1/.test(actual),
+  'cracking-the-safe': (actual, expected) => {
+    const digits = new Set(expected);
+    if (actual.length !== expected.length || [...actual].some((digit) => !digits.has(digit))) return false;
+    const n = [1, 2, 3, 4].find((size) => digits.size ** size + size - 1 === expected.length);
+    if (!n) return false;
+    return new Set(Array.from({ length: actual.length - n + 1 }, (_item, i) => actual.slice(i, i + n))).size === digits.size ** n;
+  },
+};
+
+/**
+ * Compares a program's output with the expected answer, structurally when both are JSON values.
+ * With the test's input, questions with many or random answers are judged by the input instead.
+ */
+export function outputsEquivalent(actual: string, expected: string, problem?: ComparisonProblem, input?: string): boolean {
   const actualJson = parseJson(actual.trim());
   const expectedJson = parseJson(expected.trim());
+  const checked = problem && input !== undefined
+    ? checkAnswer(problem.slug, input, actualJson ? actualJson.value : actual.trim(), expectedJson?.value)
+    : null;
+  if (checked !== null) return checked;
+  if (problem && Object.hasOwn(LIST_CHECKS, problem.slug) && Array.isArray(actualJson?.value) && Array.isArray(expectedJson?.value)) {
+    return LIST_CHECKS[problem.slug](actualJson.value, expectedJson.value);
+  }
+  if (problem && Object.hasOwn(STRING_CHECKS, problem.slug)) {
+    // Digits printed without quotes are read from the raw text, which keeps a leading zero.
+    const text = (parsed: { value: unknown } | null, raw: string) => (typeof parsed?.value === 'string' ? parsed.value : raw.trim());
+    return STRING_CHECKS[problem.slug](text(actualJson, actual), text(expectedJson, expected));
+  }
+  if (problem?.slug === 'split-linked-list-in-parts' && Array.isArray(actualJson?.value) && expectedJson) {
+    // An empty part is a missing list, which programs print as null.
+    return deepEqual(actualJson.value.map((part) => part ?? []), expectedJson.value);
+  }
   if (actualJson && expectedJson) {
     if (deepEqual(actualJson.value, expectedJson.value)) return true;
     if (Array.isArray(actualJson.value) && Array.isArray(expectedJson.value)) {

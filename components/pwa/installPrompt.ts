@@ -10,7 +10,7 @@ interface InstallPromptEvent extends Event {
 
 declare global {
   interface Window {
-    __coderevInstall?: InstallPromptEvent | null;
+    __algolampInstall?: InstallPromptEvent | null;
   }
 }
 
@@ -20,16 +20,16 @@ function subscribeToPrompt(onChange: () => void) {
 }
 
 export function useCanInstall(): boolean {
-  return useSyncExternalStore(subscribeToPrompt, () => Boolean(window.__coderevInstall), () => false);
+  return useSyncExternalStore(subscribeToPrompt, () => Boolean(window.__algolampInstall), () => false);
 }
 
 export async function installApp(): Promise<boolean> {
-  const prompt = window.__coderevInstall;
+  const prompt = window.__algolampInstall;
   if (!prompt) return false;
   await prompt.prompt();
   const { outcome } = await prompt.userChoice;
   // The browser accepts each offer only once.
-  window.__coderevInstall = null;
+  window.__algolampInstall = null;
   window.dispatchEvent(new Event(INSTALL_EVENT));
   return outcome === 'accepted';
 }

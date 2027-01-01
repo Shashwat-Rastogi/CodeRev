@@ -1,6 +1,6 @@
-# CodeRev
+# AlgoLamp
 
-CodeRev is a full-stack coding practice workspace for learning data
+AlgoLamp is a full-stack coding practice workspace for learning data
 structures and algorithms, running code, preparing for technical interviews,
 and competing with friends. It combines a curated problem catalog, visual
 algorithm walkthroughs, guided feedback, spaced revision, contests, and
@@ -166,3 +166,18 @@ request. Do not add credentials or generated artifacts to the repository.
 
 No license has been selected yet. Add a `LICENSE` file before publishing this
 repository as an open-source project.
+
+The editorials in `prisma/seedData` come from
+[doocs/leetcode](https://github.com/doocs/leetcode) under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), with changes, and
+stay under that licence whatever licence the code gets. The site credits them on
+`/credits` and under each editorial. To import them again, run
+`npx tsx scripts/catalog/restore-editorials.ts <clone of doocs/leetcode>`. Our own
+corrections are in `scripts/catalog/editorials` and win over the import.
+
+## Question text
+
+Question text is being rewritten in our own words, with our own examples. The
+rewrites live in `scripts/catalog/rewrites`. After editing them, run
+`npm run catalog:rewrite`, then `npm run catalog:sync -- --apply --statements`
+against the database.

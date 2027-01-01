@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowRight, Check, Loader2, RefreshCw, Target, X } from 'lucide-react';
 import { DifficultyBadge } from '@/components/ui/DifficultyBadge';
 import { ProblemMarkdown } from '@/components/ui/ProblemMarkdown';
+import { EditorialCredit } from '@/components/ui/EditorialCredit';
 import { DrillQuestion, DrillStats, getPattern, recordAnswer, weakPatterns } from '@/lib/patternDrill';
 
 const STATS_KEY = 'coderev_pattern_drill_stats';
@@ -199,6 +200,7 @@ export default function PatternDrillPage() {
                   <details className="text-sm">
                     <summary className="cursor-pointer font-semibold theme-accent-text">Show how the solution works</summary>
                     <ProblemMarkdown content={question.reasoning} className="pt-3" />
+                    <EditorialCredit />
                   </details>
                 )}
                 <div className="flex flex-wrap gap-3">

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { contestTitle } from '@/lib/contestSchedule';
+import { VISIBLE_PROBLEMS } from '@/lib/hiddenProblems';
 import { activeStreak, UNJUDGED_STATUSES } from '@/lib/progress';
 import { getRatingTier } from '@/lib/rating';
 import { computeTopicProficiency, TopicProficiencyScore } from '@/lib/intelligence';
@@ -155,11 +157,13 @@ export async function GET(req: NextRequest) {
     const activityStart = new Date(Date.now() - 364 * 24 * 60 * 60 * 1000);
     const [difficultyCounts, topicCatalog, totalSubmissions, acceptedSubmissionCount, acceptedProblemGroups, recentSubmissions, revisionCards, allUserSubmissions] = await prisma.$transaction([
       prisma.problem.groupBy({
+        where: VISIBLE_PROBLEMS,
         by: ['difficulty'],
         orderBy: { difficulty: 'asc' },
         _count: { _all: true },
       }),
       prisma.problem.findMany({
+        where: VISIBLE_PROBLEMS,
         select: { id: true, slug: true, title: true, difficulty: true, topicTags: true, _count: { select: { testCases: true } } },
         orderBy: [{ createdAt: 'asc' }, { slug: 'asc' }],
       }),
@@ -195,7 +199,7 @@ export async function GET(req: NextRequest) {
           }),
       targetUserId
         ? prisma.revisionCard.findMany({
-            where: { userId: targetUserId },
+            where: { userId: targetUserId, problem: VISIBLE_PROBLEMS },
             include: {
               problem: { select: { id: true, slug: true, title: true, difficulty: true } },
             },
@@ -394,7 +398,7 @@ export async function GET(req: NextRequest) {
       date: new Date(ur.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
       rating: ur.rating,
       delta: ur.delta,
-      contestTitle: ur.contest?.title || 'Rated Contest',
+      contestTitle: ur.contest ? contestTitle(ur.contest.title) : 'Rated Contest',
     }));
 
     // 3. Activity Matrix from real submission dates

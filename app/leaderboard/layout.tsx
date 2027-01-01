@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: { default: 'Leaderboard', template: '%s | CodeRev' },
+  title: { default: 'Leaderboard', template: '%s | AlgoLamp' },
   description:
     'Track top competitive programmers, contest ratings, solved problem counts, and head-to-head profiles.',
   alternates: { canonical: '/leaderboard' },

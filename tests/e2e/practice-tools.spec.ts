@@ -96,7 +96,7 @@ test('past submissions can be read, reloaded into the editor and exported', asyn
     await expect.poll(() => editorText(page)).toBe(TWO_SUM_PYTHON_SOLUTION);
 
     const exported = await page.request.get('/api/submissions/export');
-    expect(exported.headers()['content-disposition']).toContain('coderev-submissions.json');
+    expect(exported.headers()['content-disposition']).toContain('algolamp-submissions.json');
     const { submissions } = await exported.json();
     expect(submissions).toHaveLength(1);
     expect(submissions[0]).toMatchObject({ code: TWO_SUM_PYTHON_SOLUTION, status: 'Accepted', problem: { slug: 'two-sum' } });
@@ -110,4 +110,16 @@ test('past submissions can be read, reloaded into the editor and exported', asyn
   }
   await page.context().clearCookies();
   expect((await page.request.get('/api/submissions/export')).status()).toBe(401);
+});
+
+test('editorial shows whole solutions, one language at a time', async ({ page }) => {
+  await page.goto('/problems/3sum');
+  const code = page.getByRole('tabpanel');
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Editorial' }).click();
+    await expect(code).toContainText('while j < k:', { timeout: 1000 });
+  }).toPass();
+  await page.getByRole('tab', { name: 'Java', exact: true }).click();
+  await expect(code).toContainText('List<List<Integer>> ans = new ArrayList<>();');
+  await expect(code).not.toContainText('while j < k:');
 });

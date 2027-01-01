@@ -5,7 +5,7 @@ import { ShieldCheck, ArrowLeft } from 'lucide-react';
 export const metadata: Metadata = {
   title: 'Privacy Policy',
   description:
-    'How CodeRev collects, processes, and protects your account information, code submissions, cookies, and telemetry.',
+    'How AlgoLamp collects, processes, and protects your account information, code submissions, cookies, and telemetry.',
   alternates: { canonical: '/privacy' },
 };
 
@@ -39,7 +39,7 @@ export default function PrivacyPage() {
         <section className="space-y-3 bg-[#111115] border border-white/10 rounded-xl p-5 sm:p-6">
           <h2 className="text-lg font-semibold text-white">1. Account Data We Collect</h2>
           <p className="text-sm text-slate-300 leading-relaxed">
-            When you create or sign into a CodeRev account, we store the profile fields needed to
+            When you create or sign into an AlgoLamp account, we store the profile fields needed to
             authenticate you and personalize your workspace:
           </p>
           <ul className="list-disc pl-5 space-y-1.5 text-sm text-slate-300 leading-relaxed">
@@ -77,7 +77,7 @@ export default function PrivacyPage() {
         <section className="space-y-3 bg-[#111115] border border-white/10 rounded-xl p-5 sm:p-6">
           <h2 className="text-lg font-semibold text-white">3. Third-Party Processors</h2>
           <p className="text-sm text-slate-300 leading-relaxed">
-            CodeRev relies on specialized infrastructure and service providers strictly to operate core
+            AlgoLamp relies on specialized infrastructure and service providers strictly to operate core
             features:
           </p>
           <ul className="list-disc pl-5 space-y-1.5 text-sm text-slate-300 leading-relaxed">
@@ -108,7 +108,7 @@ export default function PrivacyPage() {
         <section className="space-y-3 bg-[#111115] border border-white/10 rounded-xl p-5 sm:p-6">
           <h2 className="text-lg font-semibold text-white">4. Session Cookies</h2>
           <p className="text-sm text-slate-300 leading-relaxed">
-            CodeRev sets a single HTTP-only authentication cookie containing a signed
+            AlgoLamp sets a single HTTP-only authentication cookie containing a signed
             session token with a 7-day expiration. It is marked <code className="text-xs">HttpOnly</code>{' '}
             and <code className="text-xs">SameSite=Lax</code> (plus <code className="text-xs">Secure</code>{' '}
             in production) and is used exclusively to keep you signed in. We do not use third-party

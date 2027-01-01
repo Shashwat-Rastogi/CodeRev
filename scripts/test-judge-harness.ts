@@ -105,6 +105,31 @@ const CASES: Case[] = [
       go: 'package main\nimport "fmt"\nfunc main() { var a, b int; fmt.Scan(&a, &b); fmt.Println(a + b) }',
     },
   },
+  {
+    // The solution's name must not clash with the driver's own helpers.
+    slug: 'zigzag-conversion', input: 's = "CODEREVIEW", numRows = 1', expected: '"W"',
+    solutions: { javascript: 'var convert = function (s, numRows) { return s[s.length - 1]; };' },
+  },
+  {
+    slug: 'binary-search-tree-iterator', input: '["BSTIterator","next","next","hasNext"]\n[[[2,1]],[],[],[]]', expected: '[null,1,2,false]',
+    solutions: {
+      python: `class BSTIterator:
+    def __init__(self, root: Optional[TreeNode]):
+        self.values = []
+        def walk(node):
+            if node: walk(node.left); self.values.append(node.val); walk(node.right)
+        walk(root)
+    def next(self) -> int:
+        return self.values.pop(0)
+    def hasNext(self) -> bool:
+        return bool(self.values)`,
+      javascript: `class BSTIterator {
+  constructor(root) { this.values = []; const walk = (node) => { if (node) { walk(node.left); this.values.push(node.val); walk(node.right); } }; walk(root); }
+  next() { return this.values.shift(); }
+  hasNext() { return this.values.length > 0; }
+}`,
+    },
+  },
 ];
 
 async function testSolutions(): Promise<number> {
@@ -115,7 +140,7 @@ async function testSolutions(): Promise<number> {
     for (let job = jobs.shift(); job; job = jobs.shift()) {
       const { testCase, language, code } = job;
       const result = await executeCode(language, code, testCase.input, testCase.slug);
-      const passed = result.verdict === 'Accepted' && outputsEquivalent(result.stdout, testCase.expected, { slug: testCase.slug, statement: '' });
+      const passed = result.verdict === 'Accepted' && outputsEquivalent(result.stdout, testCase.expected, { slug: testCase.slug, statement: '' }, testCase.input);
       if (!passed) {
         failed += 1;
         console.error(`FAIL ${testCase.slug} (${language}): ${result.verdict} ${JSON.stringify(result.stdout)} ${result.stderr.slice(0, 500)}`);
@@ -123,11 +148,27 @@ async function testSolutions(): Promise<number> {
     }
   }));
 
+  // Questions with several right answers: [slug, known answer, another right answer, wrong answer].
+  const several = [
+    ['beautiful-arrangement-ii', '[1,5,4,3,2]', '[5,1,2,3,4]', '[1,2,3,4,5]'],
+    ['wiggle-sort-ii', '[3,7,2,4]', '[2,4,3,7]', '[2,3,4,7]'],
+    ['gray-code', '[0,1,3,2]', '[0,2,3,1]', '[0,1,2,3]'],
+    ['convert-sorted-array-to-binary-search-tree', '[2,1,3,null,null,null,4]', '[3,2,4,1]', '[1,null,2,null,3,null,4]'],
+    ['reorganize-string', '"eaete"', '"eteae"', '"eeate"'],
+    ['reorganize-string', '"abab"', 'baba', 'abba'],
+    ['cracking-the-safe', '"01100"', '"00110"', '"01010"'],
+    ['split-linked-list-in-parts', '[[6],[3],[]]', '[[6],[3],null]', '[[6,3],[],[]]'],
+  ];
+  for (const [slug, known, right, bad] of several) {
+    const accepts = (answer: string) => outputsEquivalent(answer, known, { slug, statement: '' });
+    if (!accepts(known) || !accepts(right) || accepts(bad)) { failed += 1; console.error(`FAIL several right answers: ${slug}`); }
+  }
+
   const wrong = await executeCode('python', 'class Solution:\n    def twoSum(self, nums, target):\n        return [9, 9]', CASES[0].input, 'two-sum');
   if (outputsEquivalent(wrong.stdout, CASES[0].expected)) { failed += 1; console.error('FAIL wrong answer was accepted'); }
   const crash = await executeCode('python', 'class Solution:\n    def twoSum(self, nums, target):\n        return nums[99]', CASES[0].input, 'two-sum');
   if (crash.verdict !== 'Runtime Error' || !/line 3, in twoSum/.test(crash.stderr)) { failed += 1; console.error(`FAIL Python error should point at the user's line 3: ${crash.stderr}`); }
-  console.log(`Judge harness: ${total + 2 - failed}/${total + 2} checks passed`);
+  console.log(`Judge harness: ${total + several.length + 2 - failed}/${total + several.length + 2} checks passed`);
   return failed;
 }
 
@@ -150,7 +191,9 @@ async function testTemplates(): Promise<number> {
     await Promise.all(Array.from({ length: 4 }, async () => {
       for (let job = jobs.shift(); job; job = jobs.shift()) {
         const result = await executeCode(language, job.code, job.input, job.slug);
-        if (result.verdict !== 'Accepted' || !result.stdout) {
+        // A starter that returns nothing is told so where the answer has to be a node.
+        const told = /No (copy|node|tree|NestedInteger) was returned\./.test(result.stderr);
+        if (!told && (result.verdict !== 'Accepted' || !result.stdout)) {
           bad += 1;
           console.error(`FAIL ${job.slug} (${language}): ${result.verdict} ${result.stderr.slice(0, 400)}`);
         }

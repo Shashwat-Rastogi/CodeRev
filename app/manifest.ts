@@ -3,8 +3,8 @@ import type { MetadataRoute } from 'next';
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',
-    name: 'CodeRev',
-    short_name: 'CodeRev',
+    name: 'AlgoLamp',
+    short_name: 'AlgoLamp',
     description: 'Practise coding problems, watch algorithms run step by step, and revise your mistakes.',
     start_url: '/',
     scope: '/',

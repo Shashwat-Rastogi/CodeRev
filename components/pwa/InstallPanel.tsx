@@ -15,7 +15,7 @@ export default function InstallPanel() {
       <div role="status" className="flex items-center gap-3 rounded-lg border theme-border theme-card p-5 theme-text">
         <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" aria-hidden="true" />
         <p className="text-sm">
-          {isApp ? 'You are using the CodeRev app.' : 'CodeRev is installed. Open it from your home screen or app list.'}{' '}
+          {isApp ? 'You are using the AlgoLamp app.' : 'AlgoLamp is installed. Open it from your home screen or app list.'}{' '}
           <Link href="/problems" className="theme-accent-text underline underline-offset-4">Go to problems</Link>
         </p>
       </div>
@@ -31,7 +31,7 @@ export default function InstallPanel() {
       className="inline-flex min-h-12 items-center gap-2 rounded-lg px-6 text-sm font-bold theme-btn-primary"
     >
       <Download className="h-4 w-4" aria-hidden="true" />
-      <span>Install CodeRev</span>
+      <span>Install AlgoLamp</span>
     </button>
   );
 }

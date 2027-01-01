@@ -1,7 +1,7 @@
 // Shows an offline screen when a page cannot be reached. It deliberately stores nothing else:
 // pages and API answers hold account data, and Next.js already lets the browser cache its own files.
 // Raise the version whenever offline.html changes.
-const CACHE = 'coderev-offline-v1';
+const CACHE = 'algolamp-offline-v1';
 const OFFLINE_URL = '/offline.html';
 
 self.addEventListener('install', (event) => {
@@ -17,7 +17,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       const names = await caches.keys();
-      await Promise.all(names.filter((name) => name.startsWith('coderev-') && name !== CACHE).map((name) => caches.delete(name)));
+      await Promise.all(names.filter((name) => name.startsWith('algolamp-') && name !== CACHE).map((name) => caches.delete(name)));
       // Lets the page request start while this worker is still waking up.
       if (self.registration.navigationPreload) await self.registration.navigationPreload.enable();
       await self.clients.claim();

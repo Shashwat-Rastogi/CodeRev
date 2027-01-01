@@ -1,0 +1,22 @@
+from bisect import bisect_left, insort
+from math import inf
+
+
+class Solution:
+    def maxSumSubmatrix(self, matrix: list[list[int]], k: int) -> int:
+        m, n = len(matrix), len(matrix[0])
+        ans = -inf
+        for i in range(m):
+            nums = [0] * n
+            for j in range(i, m):
+                for h in range(n):
+                    nums[h] += matrix[j][h]
+                s = 0
+                ts = [0]  # prefix sums so far, kept sorted
+                for x in nums:
+                    s += x
+                    p = bisect_left(ts, s - k)
+                    if p != len(ts):
+                        ans = max(ans, s - ts[p])
+                    insort(ts, s)
+        return ans
