@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { VISIBLE_PROBLEMS } from '@/lib/hiddenProblems';
 import { getFallbackDrillSources } from '@/lib/catalogFallback';
 import { logger } from '@/lib/logger';
 import { DrillCandidate, pickQuestions, toDrillCandidate } from '@/lib/patternDrill';
@@ -13,6 +14,7 @@ const MAX_QUESTIONS = 20;
 async function loadCandidates(): Promise<DrillCandidate[]> {
   return getTtlCached('pattern-drill:candidates', 10 * 60 * 1000, async () => {
     let sources = await prisma.problem.findMany({
+      where: VISIBLE_PROBLEMS,
       select: { slug: true, title: true, statement: true, constraints: true, difficulty: true, editorial: true },
     }).catch((error: unknown) => {
       logger.warn('pattern_drill.database_unavailable', { error });

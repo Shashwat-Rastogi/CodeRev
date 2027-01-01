@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { VISIBLE_PROBLEMS } from '@/lib/hiddenProblems';
 import { callFreeModelJSONWithMeta, MODELS } from '@/lib/freemodel';
 import { getActiveSession } from '@/lib/auth';
 import { getTeachingStyle, buildTeachingStylePrefix } from '@/lib/teachingStyles';
@@ -44,6 +45,7 @@ export async function GET(request: NextRequest) {
 
     // Read the complete catalog so recommendation selection is never limited to the first page.
     const allProblems = await prisma.problem.findMany({
+      where: VISIBLE_PROBLEMS,
       orderBy: { title: 'asc' },
       select: {
         id: true,

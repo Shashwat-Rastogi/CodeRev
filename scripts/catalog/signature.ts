@@ -1,6 +1,8 @@
 import { findBraceFunctions, findPythonFunctions, splitParameters } from '../../lib/judge/source';
 
-export type ValueType = 'int' | 'long' | 'float' | 'str' | 'bool' | 'char' | 'tree' | 'list' | 'void' | { array: ValueType };
+export type ValueType = 'int' | 'long' | 'float' | 'str' | 'bool' | 'char' | 'tree' | 'list' | 'void' | OwnType | { array: ValueType };
+/** Types that lib/judge/adapters defines for a question. */
+export type OwnType = 'node' | 'nested' | 'iterator' | 'employee';
 export interface Parameter { name: string; type: ValueType }
 export interface Signature { name: string; parameters: Parameter[]; returns: ValueType }
 export interface DesignSignature { className: string; constructorParameters: Parameter[]; methods: Signature[] }
@@ -73,4 +75,33 @@ export function readDesignSignature(python: string | undefined, operations: stri
     methods.push({ name, parameters, returns });
   }
   return constructorParameters ? { className, constructorParameters, methods } : null;
+}
+
+const TYPES = new Set(['int', 'long', 'float', 'str', 'bool', 'char', 'tree', 'list', 'void', 'node', 'nested', 'iterator', 'employee']);
+
+function parseType(raw: string): ValueType {
+  if (raw.endsWith('[]')) return { array: parseType(raw.slice(0, -2)) };
+  if (!TYPES.has(raw)) throw new Error(`Unknown type ${raw}`);
+  return raw as ValueType;
+}
+
+/** Reads `name(param:type,...) -> type`, the format used in manualSignatures.ts and the rewrite files. */
+export function parseSignature(text: string): Signature {
+  const match = text.trim().match(/^(\w+)\((.*)\) -> (\S+)$/);
+  if (!match) throw new Error(`Cannot read signature "${text}"`);
+  return {
+    name: match[1],
+    parameters: match[2].split(',').filter(Boolean).map((parameter) => {
+      const [name, type] = parameter.trim().split(':');
+      return { name, type: parseType(type) };
+    }),
+    returns: parseType(match[3]),
+  };
+}
+
+/** Reads a constructor line `ClassName(param:type)` followed by one method per line. */
+export function parseDesign(text: string): DesignSignature {
+  const [first, ...methods] = text.trim().split('\n');
+  const made = parseSignature(`${first.trim()} -> void`);
+  return { className: made.name, constructorParameters: made.parameters, methods: methods.map(parseSignature) };
 }

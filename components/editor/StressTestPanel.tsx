@@ -5,7 +5,7 @@ import { Bug, CheckCircle2, Loader2, Square } from 'lucide-react';
 import CodeEditor from './CodeEditor';
 import { readBruteForce, saveBruteForce } from '@/lib/drafts';
 import { outputsEquivalent } from '@/lib/output';
-import { ArrayOrder, FieldKind, FieldSpec, generateInput, inferFields, validateFields } from '@/lib/stressTest';
+import { ArrayOrder, COUPLED_INPUTS, FieldKind, FieldSpec, generateInput, inferFields, validateFields } from '@/lib/stressTest';
 
 /** Two runs per test, plus one to check the brute force, stays inside the 30 runs a minute limit. */
 const TEST_COUNT = 12;
@@ -150,8 +150,8 @@ export default function StressTestPanel({
   problemId, problemSlug, problemStatement, problemConstraints, samples, language, starterCode, code, isVisible, onUseInput,
 }: StressTestPanelProps) {
   const inferred = useMemo(
-    () => inferFields(samples.map((sample) => sample.input), problemConstraints, problemStatement),
-    [samples, problemConstraints, problemStatement],
+    () => (COUPLED_INPUTS.has(problemSlug) ? null : inferFields(samples.map((sample) => sample.input), problemConstraints, problemStatement)),
+    [problemSlug, samples, problemConstraints, problemStatement],
   );
   const [editedFields, setEditedFields] = useState<FieldSpec[] | null>(null);
   const [bruteForce, setBruteForce] = useState<string>(() => readBruteForce(problemId, language) ?? starterCode);
@@ -199,7 +199,7 @@ export default function StressTestPanel({
       if (check.verdict !== 'Accepted') {
         return { type: 'problem', message: 'Your brute force does not run on Example 1 yet.', detail: failure(check), tested };
       }
-      if (!outputsEquivalent(check.stdout, sample.expectedOutput, comparison)) {
+      if (!outputsEquivalent(check.stdout, sample.expectedOutput, comparison, sample.input)) {
         return {
           type: 'problem', message: 'Your brute force gets Example 1 wrong, so it cannot be used to check your solution.',
           detail: `Expected ${sample.expectedOutput}\nGot ${check.stdout.trim() || '(nothing printed)'}`, tested,
@@ -223,7 +223,7 @@ export default function StressTestPanel({
         if (!expected.stdout.trim() && !actual.stdout.trim()) {
           return { type: 'problem', message: 'Neither program printed anything, so there is nothing to compare.', detail: input, tested };
         }
-        if (!outputsEquivalent(actual.stdout, expected.stdout, comparison)) {
+        if (!outputsEquivalent(actual.stdout, expected.stdout, comparison, input)) {
           return { type: 'counterexample', input, expected: expected.stdout, actual: actual.stdout, crashed: false, tested: tested + 1 };
         }
         tested += 1;

@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { VISIBLE_PROBLEMS } from '@/lib/hiddenProblems';
 import { getTtlCached } from '@/lib/ttlCache';
 
 export interface CompanySummary {
@@ -77,7 +78,7 @@ export function getCompanyDirectory(): Promise<CompanySummary[]> {
       const dbCompanies = await prisma.company.findMany({
         include: {
           _count: {
-            select: { companyProblems: true },
+            select: { companyProblems: { where: { problem: VISIBLE_PROBLEMS } } },
           },
         },
       });

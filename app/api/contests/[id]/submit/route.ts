@@ -134,7 +134,7 @@ export async function POST(
       const outputMatches = result.verdict !== 'Compilation Error' &&
         result.verdict !== 'Runtime Error' &&
         result.verdict !== 'TLE' &&
-        outputsEquivalent(result.stdout, testCase.expectedOutput, contestProblem.problem);
+        outputsEquivalent(result.stdout, testCase.expectedOutput, contestProblem.problem, testCase.input);
 
       if (outputMatches) {
         passedCount += 1;

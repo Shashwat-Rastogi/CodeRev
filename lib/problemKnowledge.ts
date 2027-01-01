@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { prisma } from '@/lib/prisma';
+import { isHiddenProblem, VISIBLE_PROBLEMS } from '@/lib/hiddenProblems';
 
 type ProblemLookup = {
   problemId?: string;
@@ -187,12 +188,13 @@ export async function getProblemKnowledgeForTopic(topic: string, company?: strin
   const reference = loadReferenceCatalog().find((entry) => {
     const topics = entry.canonical?.topics || '';
     const companies = entry.canonical?.companies || '';
-    return topics.toLowerCase().includes(topicTerm.toLowerCase()) && (!company || companies.toLowerCase().includes(company.toLowerCase()));
+    return !isHiddenProblem(entry.metadata?.slug || '') && topics.toLowerCase().includes(topicTerm.toLowerCase()) && (!company || companies.toLowerCase().includes(company.toLowerCase()));
   });
   if (reference?.metadata?.slug) return getProblemKnowledge({ problemSlug: reference.metadata.slug });
 
   const problem = await prisma.problem.findFirst({
     where: {
+      ...VISIBLE_PROBLEMS,
       topicTags: { contains: topicTerm },
       ...(company ? { companyTags: { contains: company } } : {}),
     },
@@ -209,7 +211,7 @@ export async function getProblemKnowledgeForTopic(topic: string, company?: strin
 export async function getQuestionCatalog() {
   const reference = loadReferenceCatalog();
   if (reference.length) {
-    return reference.map((entry) => ({
+    return reference.filter((entry) => !isHiddenProblem(entry.metadata?.slug || '')).map((entry) => ({
       id: entry.metadata?.problemId || '',
       slug: entry.metadata?.slug || '',
       title: entry.canonical?.title || entry.metadata?.title || '',
@@ -220,6 +222,7 @@ export async function getQuestionCatalog() {
   }
 
   const problems = await prisma.problem.findMany({
+    where: VISIBLE_PROBLEMS,
     orderBy: { title: 'asc' },
     select: {
       id: true,

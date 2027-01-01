@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
+import { VISIBLE_PROBLEMS } from '@/lib/hiddenProblems';
 import { DSA_TOPICS, getTopicBySlug } from '@/lib/topics';
 import { DifficultyBadge } from '@/components/ui/DifficultyBadge';
 import { ArrowRight, BookOpen, ChevronRight } from 'lucide-react';
@@ -39,6 +40,7 @@ export default async function TopicGuidePage({
   }
 
   const allProblems = await prisma.problem.findMany({
+    where: VISIBLE_PROBLEMS,
     select: {
       id: true,
       slug: true,
