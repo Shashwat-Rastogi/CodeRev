@@ -75,7 +75,7 @@ function LoginPageInner() {
         }
       })
       .catch(() => undefined);
-  }, [router, searchParams]);
+  }, [nextPath, router, searchParams]);
 
   // Show errors from Google OAuth redirect
   useEffect(() => {

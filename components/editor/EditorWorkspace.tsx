@@ -4,6 +4,8 @@ import React, { useCallback, useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import CodeEditor from './CodeEditor';
 import StressTestPanel from './StressTestPanel';
+import FirstWrongStep from './FirstWrongStep';
+import { RANDOM_PROBLEMS } from '@/lib/judge/checkers';
 import {
   Play,
   Send,
@@ -19,6 +21,7 @@ import {
   Brain,
   Bug,
   Undo2,
+  ShieldCheck,
 } from 'lucide-react';
 import { ExecuteApiResponse, SubmissionApiResponse, TestCaseResult } from '@/lib/types';
 import CodeReviewModal from '@/components/guidance/CodeReviewModal';
@@ -103,6 +106,8 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
 
   const [executeResult, setExecuteResult] = useState<ExecuteApiResponse | null>(null);
   const [submissionResult, setSubmissionResult] = useState<SubmissionApiResponse | null>(null);
+  /** What the shown run used, because the editor can change while its result stays on screen. */
+  const [executed, setExecuted] = useState<{ run: number; code: string; language: string }>({ run: 0, code: '', language: '' });
   const [authPromptRequired, setAuthPromptRequired] = useState<boolean>(false);
   const [isReviewModalOpen, setIsReviewModalOpen] = useState<boolean>(false);
   const [isTutorOpen, setIsTutorOpen] = useState<boolean>(false);
@@ -234,6 +239,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
     setIsRunning(true);
     setActiveTab('results');
     setSubmissionResult(null);
+    setExecuted((current) => ({ run: current.run + 1, code, language: selectedLanguage }));
     try {
       const response = await fetch('/api/execute', {
         method: 'POST',
@@ -763,6 +769,19 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
                     </div>
                   </div>
 
+                  {submissionResult.verdict === 'Accepted' && problemSlug && !RANDOM_PROBLEMS.has(problemSlug) && (
+                    <Link
+                      href={`/defend/${problemSlug}`}
+                      className="flex items-center justify-between gap-3 rounded-lg border theme-border theme-card p-3 font-sans text-xs theme-text hover:border-amber-400"
+                    >
+                      <span className="flex items-center gap-2">
+                        <ShieldCheck className="h-4 w-4 shrink-0 theme-accent-text" aria-hidden="true" />
+                        <span>It works. Now prove you understand it: we change one thing in your code, and you break it.</span>
+                      </span>
+                      <span className="shrink-0 font-bold theme-accent-text">Defend it</span>
+                    </Link>
+                  )}
+
                   {submissionResult.learning && (
                     <div className="flex flex-col gap-2.5 p-3.5 theme-accent-badge rounded-lg">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -938,6 +957,12 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
                           </div>
                           <div>Expected: {tr.expectedOutput}</div>
                           <div>Actual: {tr.actualOutput}</div>
+                          {problemId && !tr.passed && tr.verdict !== 'Compilation Error' && tr.expectedOutput !== 'N/A (Custom Run)'
+                            && idx === executeResult.testResults?.findIndex((result) => !result.passed) && (
+                            <div className="pt-2">
+                              <FirstWrongStep key={executed.run} problemId={problemId} language={executed.language} code={executed.code} input={tr.input} expectedOutput={tr.expectedOutput} />
+                            </div>
+                          )}
                         </div>
                       ))}
                     </div>

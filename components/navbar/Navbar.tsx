@@ -22,6 +22,9 @@ import {
   LogOut,
   Sparkles,
   Target,
+  Repeat2,
+  SearchCode,
+  ShieldCheck,
   Trophy,
   UserPlus,
   Menu,
@@ -93,6 +96,9 @@ export const Navbar: React.FC = () => {
   ];
 
   const secondaryLinks = [
+    { label: 'Defend Your Code', href: '/defend', icon: <ShieldCheck className="h-4 w-4" aria-hidden="true" /> },
+    { label: 'My Mistakes', href: '/mistakes', icon: <Repeat2 className="h-4 w-4" aria-hidden="true" /> },
+    { label: 'Catch the Bug', href: '/catch-the-bug', icon: <SearchCode className="h-4 w-4" aria-hidden="true" /> },
     { label: 'Pattern Drill', href: '/pattern-drill', icon: <Target className="h-4 w-4" aria-hidden="true" /> },
     { label: 'Visualizer', href: '/visualizer', icon: <Sparkles className="h-4 w-4" aria-hidden="true" /> },
     { label: 'Company Prep', href: '/company', icon: <Building2 className="h-4 w-4" aria-hidden="true" /> },

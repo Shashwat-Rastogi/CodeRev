@@ -4,7 +4,7 @@ test.describe('Visualizer practice mode', () => {
   for (const [width, height] of [[1880, 740], [1440, 700], [1100, 560], [390, 700]]) {
     test(`answers and controls are reachable at ${width}x${height}`, async ({ page }) => {
       await page.setViewportSize({ width, height });
-      await page.goto('/visualizer');
+      await page.goto('/visualizer?lesson=maximal-square');
       await page.getByRole('button', { name: 'Practice', exact: true }).click();
       await expect(page.getByText('Which line will be highlighted next?')).toBeVisible();
 
