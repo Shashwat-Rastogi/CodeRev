@@ -170,6 +170,30 @@ async function main() {
     const endless = 'class Solution:\n    def search(self, nums, target):\n        while True:\n            target = target + 1';
     assert.equal((await follow(endless, 'binary-search', ['nums = [5], target = 5', '0'], [])).type, 'no-small-fix');
   });
+  await check('several right answers count as the same, and a prediction asks what the code itself gives', async () => {
+    const first = 'class Solution:\n    def findPeakElement(self, nums):\n        return 1';
+    const last = first.replace('return 1', 'return 5');
+    const peaks = { ...problem, slug: 'find-peak-element' } as ProblemWithTests;
+    const round = { language: 'python', originalCode: first, changedCode: last } as Defense;
+    assert.equal((await runAttack(round, peaks, 'nums = [1,2,1,3,5,6,4]')).kind, 'same');
+    assert.equal((await runAttack(round, peaks, 'nums = [1,2,1,3,5,4,3]')).kind, 'broken');
+    const prediction = { predictExpected: '5', predictInput: 'nums = [1,2,1,3,5,6,4]' } as Defense;
+    assert.ok(isRightPrediction('5', prediction, peaks));
+    assert.ok(!isRightPrediction('1', prediction, peaks));
+  });
+  await check('a full round works on a question with special inputs', async () => {
+    const code = 'class Solution:\n    def firstBadVersion(self, n):\n        for version in range(1, n + 1):\n            if isBadVersion(version):\n                return version';
+    const versions = { ...problem, slug: 'first-bad-version', constraints: '- `1 <= bad <= n <= 2^31 - 1`', testCases: [example('n = 5, bad = 4', '4'), example('n = 1, bad = 1', '1')] } as unknown as ProblemWithTests;
+    const change = await prepareChange(code, 'python', versions);
+    assert.ok(change);
+    const defense = { ...newDefenseData('u', versions, code, 'python', change), id: 'd' } as unknown as Defense;
+    assert.equal((await preparePrediction(defense, versions, '')).predictTarget, 'changed', 'no made-up input');
+  });
+  await check('first wrong step: refuses random answers and special inputs', async () => {
+    const pick = 'class Solution:\n    def __init__(self, nums): self.n = nums\n    def pick(self, target): return 0';
+    assert.equal((await follow(pick, 'random-pick-index', ['["Solution","pick"]\n[[[1,2]],[2]]', '[null,1]'], [])).type, 'unsupported');
+    assert.equal((await follow('class Solution:\n    def firstBadVersion(self, n):\n        return n - 1', 'first-bad-version', ['n = 5, bad = 5', '5'], [])).type, 'unsupported');
+  });
   await check('compares two programs only when they line up', () => {
     assert.deepEqual(lineEdits('a\nb\n', 'a\nc'), [[2, 'c']]);
     assert.equal(lineEdits('a\nb', 'a'), null);

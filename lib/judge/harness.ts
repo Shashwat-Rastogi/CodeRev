@@ -1,3 +1,4 @@
+import { Adapter, adapterCode, Family, findAdapter } from './adapters';
 import entryPoints from './entryPoints.json';
 import { CPP_HARNESS, CPP_NODES, CPP_NODE_IO } from './harnesses/cpp';
 import { GO_AUTO_IMPORTS, GO_HARNESS, GO_IMPORTS, GO_NODES } from './harnesses/go';
@@ -46,8 +47,10 @@ export function prepareProgram(language: string, code: string, stdin: string, pr
   }
 
   const input = parseJudgeInput(stdin);
+  const adapter = findAdapter(problemSlug);
+  if (adapter) return prepareAdapted(adapter, family, code, input.args, problemSlug) ?? untouched;
   const design = designClass(input.args, code);
-  const functions = family === 'python' ? findPythonFunctions(code) : family === 'go' ? findGoFunctions(code) : findBraceFunctions(code);
+  const functions = findFunctions(family, code);
   const entry = design ? null : selectEntryPoint(functions, preferredNames(problemSlug), input.args.length);
   if (!design && !entry) return untouched;
   // Outside a problem, a plain script that merely defines helpers should run as written.
@@ -70,11 +73,52 @@ export function prepareProgram(language: string, code: string, stdin: string, pr
     PREFIX_PROBLEMS.has(problemSlug) ? 1 : 0,
     cycle,
   ]);
-  const build = { python: buildPython, javascript: buildJavaScript, java: buildJava, go: buildGo, cpp: buildCpp }[family];
-  return { ...build(code, entry, design, input.args), stdin: request };
+  return { ...BUILD[family](code, entry, design, input.args), stdin: request };
 }
 
-type Family = 'python' | 'javascript' | 'java' | 'go' | 'cpp';
+const findFunctions = (family: Family, code: string) =>
+  (family === 'python' ? findPythonFunctions(code) : family === 'go' ? findGoFunctions(code) : findBraceFunctions(code));
+
+/** Runs a solution through its adapter, see lib/judge/adapters. */
+function prepareAdapted(adapter: Adapter, family: Family, code: string, rawArgs: unknown[], slug: string): PreparedProgram | null {
+  const { definition, glue } = adapterCode(adapter, family);
+  const source = maskSource(code, family === 'python' ? 'python' : 'c-like');
+  let call = '';
+  if (glue.includes('__USER__')) {
+    const entry = selectEntryPoint(findFunctions(family, code), preferredNames(slug), adapter.arity);
+    if (!entry) return null;
+    const make = { python: '', cpp: '', go: '', java: 'new ', javascript: 'new ' }[family];
+    call = entry.owner ? `${make}${entry.owner}().${entry.name}` : entry.name;
+  }
+  let args: unknown[] = [];
+  try {
+    args = adapter.prepare ? adapter.prepare(rawArgs) : rawArgs;
+  } catch {
+    // Custom input in another shape: the harness reports that a value is missing.
+  }
+  const codec = /\b(?:class|struct)\s+Codec\b/.test(source) ? 'Codec' : 'Solution';
+  const adapted = glue
+    .replace(/__USER__/g, () => call)
+    .replace(/__CODEC__/g, codec)
+    .replace(/@(\w+)\(/g, (_match, name: string) => {
+      const exported = name[0].toUpperCase() + name.slice(1);
+      return `${new RegExp(`\\)\\s*${name}\\s*\\(`).test(source) ? name : exported}(`;
+    });
+  const declared = definition && new RegExp(`\\b(?:class|struct|function|type|func|def|var|let|const)\\s+${definition.name}\\b`).test(source);
+  // buildCpp would take the std:: in the adapter for the solution's own.
+  const namespace = family === 'cpp' && !OWN_NAMESPACE.test(code) ? 'using namespace std;\n' : '';
+  const helper = namespace + (definition && !declared ? definition.code : '');
+  const owner = family === 'go' || family === 'javascript' ? null : '__CfGlue';
+  const entry: SourceFunction = { name: owner ? 'solve' : '__cfSolve', owner, parameters: [], returnType: '' };
+  const mode = adapter.design ? 'design' : 'call';
+  const stdin = JSON.stringify([mode, args, adapter.kinds, adapter.returns, 0, -1]);
+  const full = `${code}\n${family === 'python' || family === 'cpp' ? '' : helper}${adapted}`;
+  const built = adapter.design && family === 'go'
+    ? buildGo(full, { ...entry, name: '__cfNew' }, null)
+    : BUILD[family](full, adapter.design ? null : entry, adapter.design ? '__CfGlue' : null, rawArgs, helper);
+  // The entry names the adapter's function, which only exists inside this program.
+  return { ...built, entry: undefined, stdin };
+}
 
 function languageFamily(language: string): Family | null {
   if (['python', 'python3', 'py'].includes(language)) return 'python';
@@ -132,10 +176,10 @@ function parameterKind(parameter: string, documentedType: string | undefined, fa
   return /^(head\w?|l[12]|list[12])$/.test(name) ? 'list' : '';
 }
 
-/** Class problems such as a BST iterator receive a tree in the constructor. Java, Go and C++ convert it by type. */
+/** Class problems such as a BST iterator receive a tree or a list in the constructor. Java, Go and C++ convert it by type. */
 function constructorKinds(code: string, family: Family, usesNodes: boolean): NodeKind[] {
   if (family !== 'python' && family !== 'javascript') return [];
-  const parameters = code.match(family === 'python' ? /def\s+__init__\(\s*self\s*,\s*(root\b[^,)]*)\)/ : /(?:\bconstructor|\bfunction\s+[A-Z]\w*|=\s*function)\s*\(\s*(root)\s*\)/);
+  const parameters = code.match(family === 'python' ? /def\s+__init__\(\s*self\s*,\s*((?:root|head)\b[^,)]*)\)/ : /(?:\bconstructor|\bfunction\s+[A-Z]\w*|=\s*function)\s*\(\s*(root|head)\s*\)/);
   return parameters ? [parameterKind(parameters[1], undefined, family, usesNodes)] : [];
 }
 
@@ -156,10 +200,10 @@ function missingNodes(code: string, family: Family, kinds: string): NodeName[] {
 
 type Built = Omit<PreparedProgram, 'stdin'>;
 
-function buildPython(code: string, entry: SourceFunction | null, design: string | null): Built {
+function buildPython(code: string, entry: SourceFunction | null, design: string | null, _args: unknown[] = [], helper = ''): Built {
   const target = design ?? (entry?.owner ? `${entry.owner}().${entry.name}` : entry!.name);
   const future = /^[^\S\n]*from\s+__future__\b/m.test(code);
-  const nodes = missingNodes(code, 'python', 'always').map((name) => PYTHON_NODES[name]).join('');
+  const nodes = missingNodes(code, 'python', 'always').map((name) => PYTHON_NODES[name]).join('') + helper;
   const prelude = future ? '' : PYTHON_PRELUDE + nodes;
   return {
     code: `${prelude}${code}\n${future ? nodes : ''}${PYTHON_HARNESS.replace('__CF_ENTRY__', () => target)}`,
@@ -221,14 +265,16 @@ function buildGo(code: string, entry: SourceFunction | null, design: string | nu
   };
 }
 
-function buildCpp(code: string, entry: SourceFunction | null, design: string | null, args: unknown[]): Built {
+const OWN_NAMESPACE = /\bstd::|\busing\s+namespace\s+std\b/;
+
+function buildCpp(code: string, entry: SourceFunction | null, design: string | null, args: unknown[], helper = ''): Built {
   const nodes = missingNodes(code, 'cpp', '');
   const usesNode = (name: NodeName) => new RegExp(`\\b${name}\\b`).test(maskSource(code, 'c-like'));
-  const namespace = /\bstd::|\busing\s+namespace\s+std\b/.test(code) ? '' : 'using namespace std;\n';
+  const namespace = OWN_NAMESPACE.test(code) ? '' : 'using namespace std;\n';
   const nodeIo = (['TreeNode', 'ListNode'] as const).filter(usesNode).map((name) => CPP_NODE_IO[name]).join('');
   const main = design ? cppDesignMain(code, design, args) : cppCallMain(entry!);
   return {
-    code: `#include <bits/stdc++.h>\n${namespace}${nodes.map((name) => CPP_NODES[name]).join('')}#line 1\n${code}\n${CPP_HARNESS
+    code: `#include <bits/stdc++.h>\n${namespace}${nodes.map((name) => CPP_NODES[name]).join('')}${helper}#line 1\n${code}\n${CPP_HARNESS
       .replace('__CF_NODE_IO__', () => nodeIo)
       .replace('__CF_MAIN__', () => main)}`,
     lineOffset: 0,
@@ -261,6 +307,8 @@ function cppDesignMain(code: string, name: string, args: unknown[]): string {
     '    __cf_out << "]";',
   ].join('\n').replace(/new (\w+)\(\);/, 'new $1();');
 }
+
+const BUILD = { python: buildPython, javascript: buildJavaScript, java: buildJava, go: buildGo, cpp: buildCpp };
 
 function countLines(text: string): number {
   return (text.match(/\n/g) ?? []).length;

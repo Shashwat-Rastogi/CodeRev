@@ -88,4 +88,4 @@ export const PYTHON_NODES = {
 
 /** One physical line, so reported line numbers are off by exactly one and can be corrected. */
 export const PYTHON_PRELUDE =
-  'from __future__ import annotations; from typing import *; from collections import *; from functools import *; from itertools import *; from heapq import *; from bisect import *; from math import *; from operator import *; import collections, functools, itertools, heapq, bisect, math, operator, string, re, random; pow = __builtins__.pow\n';
+  'from __future__ import annotations; from typing import *; from collections import *; from functools import *; from itertools import *; from heapq import *; from bisect import *; from math import *; from operator import *; from random import *; import collections, functools, itertools, heapq, bisect, math, operator, string, re, random; pow = __builtins__.pow\n';

@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { isHiddenProblem, VISIBLE_PROBLEMS } from '@/lib/hiddenProblems';
 import { getFallbackProblemByIdOrSlug } from '@/lib/catalogFallback';
 import { standardizeCodeTemplates } from '@/lib/cppTemplate';
 
@@ -8,11 +9,13 @@ import { standardizeCodeTemplates } from '@/lib/cppTemplate';
  * so callers never report an existing problem as missing.
  */
 export async function getProblemDetail(id: string, includeEditorial: boolean) {
+  if (isHiddenProblem(id)) return null;
   let databaseError: unknown = null;
 
   try {
     const problem = await prisma.problem.findFirst({
       where: {
+        ...VISIBLE_PROBLEMS,
         OR: [{ id: id }, { slug: id }],
       },
       select: {

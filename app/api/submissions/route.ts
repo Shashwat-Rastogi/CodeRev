@@ -184,7 +184,7 @@ export async function POST(request: NextRequest) {
       }
 
       // Check string output matching
-      if (outputsEquivalent(execResult.stdout, tc.expectedOutput, problem)) {
+      if (outputsEquivalent(execResult.stdout, tc.expectedOutput, problem, tc.input)) {
         passedCount++;
         testResults.push({
           testCaseId: tc.id,

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import CodeEditor from './CodeEditor';
 import StressTestPanel from './StressTestPanel';
 import FirstWrongStep from './FirstWrongStep';
+import { RANDOM_PROBLEMS } from '@/lib/judge/checkers';
 import {
   Play,
   Send,
@@ -768,7 +769,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
                     </div>
                   </div>
 
-                  {submissionResult.verdict === 'Accepted' && problemSlug && (
+                  {submissionResult.verdict === 'Accepted' && problemSlug && !RANDOM_PROBLEMS.has(problemSlug) && (
                     <Link
                       href={`/defend/${problemSlug}`}
                       className="flex items-center justify-between gap-3 rounded-lg border theme-border theme-card p-3 font-sans text-xs theme-text hover:border-amber-400"

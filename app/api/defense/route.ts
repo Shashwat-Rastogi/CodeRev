@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireUser } from '@/lib/auth';
 import { finishDefense, isMissingTable, JudgeUnavailableError, newDefenseData, prepareChange, viewDefense } from '@/lib/defense';
+import { HIDDEN_PROBLEM_SLUGS } from '@/lib/hiddenProblems';
+import { RANDOM_PROBLEMS } from '@/lib/judge/checkers';
 import { logger } from '@/lib/logger';
 import { prisma } from '@/lib/prisma';
 import { dailyQuotaResponse } from '@/lib/quota';
@@ -25,7 +27,7 @@ export async function GET(request: NextRequest) {
     if (!slug) {
       const [solved, rounds] = await Promise.all([
         prisma.submission.findMany({
-          where: { userId: user.id, status: 'Accepted' },
+          where: { userId: user.id, status: 'Accepted', problem: { slug: { notIn: [...HIDDEN_PROBLEM_SLUGS, ...RANDOM_PROBLEMS] } } },
           distinct: ['problemId'],
           orderBy: { createdAt: 'desc' },
           select: { problem: { select: { id: true, slug: true, title: true, difficulty: true } } },
@@ -81,6 +83,7 @@ export async function POST(request: NextRequest) {
 
     const problem = await prisma.problem.findUnique({ where: { slug }, include: { testCases: true } });
     if (!problem) return NextResponse.json({ error: 'Problem not found' }, { status: 404 });
+    if (RANDOM_PROBLEMS.has(slug)) return NextResponse.json({ error: 'This problem gives random answers, so it cannot be defended.' }, { status: 422 });
     const active = await prisma.defense.findFirst({
       where: { userId: user.id, problemId: problem.id, status: { in: ['ATTACK', 'PREDICT'] }, expiresAt: { gt: new Date() } },
       orderBy: { createdAt: 'desc' },

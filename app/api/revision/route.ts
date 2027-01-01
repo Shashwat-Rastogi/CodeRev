@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { VISIBLE_PROBLEMS } from '@/lib/hiddenProblems';
 import { requireUser } from '@/lib/auth';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import type { RevisionCardDTO, RevisionDeckResponse } from '@/lib/types';
@@ -29,7 +30,7 @@ export async function GET(req: NextRequest) {
     const targetUserId = auth.user.id;
 
     const cards = await prisma.revisionCard.findMany({
-      where: { userId: targetUserId },
+      where: { userId: targetUserId, problem: VISIBLE_PROBLEMS },
       include: {
         problem: {
           select: {

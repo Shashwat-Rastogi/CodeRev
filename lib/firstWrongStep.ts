@@ -3,6 +3,7 @@
  * fix that passes every example, checks that fix by running it, then runs both versions side by side.
  */
 import { callFreeModelJSONWithMeta, hasFreeModelProvider, hasGeminiProvider } from './freemodel';
+import { RANDOM_PROBLEMS } from './judge/checkers';
 import { prepareProgram } from './judge/harness';
 import { PYTHON_LAB } from './judge/harnesses/pythonLab';
 import { listRepairs } from './mutations';
@@ -105,7 +106,7 @@ export async function findFirstWrongStep({ code, problem, examples, failing, acc
   acceptedCode?: string | null;
   allowAi: boolean;
 }): Promise<WrongStepResult> {
-  if (code.length > MAX_CODE_LENGTH) return { type: 'unsupported' };
+  if (code.length > MAX_CODE_LENGTH || RANDOM_PROBLEMS.has(problem.slug)) return { type: 'unsupported' };
   const tests = [failing, ...examples.filter((example) => example.input.trim() !== failing.input.trim())].slice(0, 4);
   const prepared = tests.map((test) => prepareProgram('python', code, test.input, problem.slug));
   const entry = prepared[0].entry;
@@ -114,7 +115,7 @@ export async function findFirstWrongStep({ code, problem, examples, failing, acc
   const sources = code.split('\n');
 
   const passes = (outputs: Array<string | null> | null | undefined) => Boolean(outputs)
-    && outputs!.every((output, index) => output !== null && outputsEquivalent(output, tests[index].output, problem));
+    && outputs!.every((output, index) => output !== null && outputsEquivalent(output, tests[index].output, problem, tests[index].input));
 
   try {
     const own = acceptedCode ? lineEdits(code, acceptedCode) : null;

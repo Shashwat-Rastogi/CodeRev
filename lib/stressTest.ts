@@ -116,6 +116,16 @@ function smallRange(range: [number, number] | null, low: number, high: number): 
 const NO_REPEATS = /\b(?:unique|distinct)\b/i;
 const SEARCH_TREE = /\bbinary search tree\b|\bBST\b/i;
 
+/** Inputs whose parts depend on each other, or that describe a structure, so random values would not be valid. */
+export const COUPLED_INPUTS = new Set([
+  'populating-next-right-pointers-in-each-node', 'clone-graph', 'copy-list-with-random-pointer', 'linked-list-cycle-ii',
+  'intersection-of-two-linked-lists', 'lowest-common-ancestor-of-a-binary-tree', 'delete-node-in-a-linked-list', 'first-bad-version',
+  'guess-number-higher-or-lower', 'flatten-nested-list-iterator', 'mini-parser', 'implement-rand10-using-rand7', 'construct-quad-tree',
+  'logical-or-of-two-binary-grids-represented-as-quad-trees', 'n-ary-tree-level-order-traversal', 'n-ary-tree-preorder-traversal',
+  'n-ary-tree-postorder-traversal', 'maximum-depth-of-n-ary-tree', 'flatten-a-multilevel-doubly-linked-list', 'employee-importance',
+  'find-peak-element', 'course-schedule-ii', 'serialize-and-deserialize-bst', 'basic-calculator-iv',
+]);
+
 /** Guesses generator settings from the sample and the constraints. The user can correct every one of them. */
 export function inferFields(sampleInputs: string[], constraints: string, statement = ''): FieldSpec[] | null {
   const samples = sampleInputs.map(parseSampleInput).filter((sample): sample is SampleField[] => sample !== null);

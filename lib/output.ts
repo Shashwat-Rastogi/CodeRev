@@ -1,3 +1,5 @@
+import { checkAnswer } from './judge/checkers';
+
 /**
  * Competitive-programming output comparison ignores line endings and harmless
  * whitespace around common collection punctuation while preserving word
@@ -135,10 +137,17 @@ const STRING_CHECKS: Record<string, (actual: string, expected: string) => boolea
   },
 };
 
-/** Compares a program's output with the expected answer, structurally when both are JSON values. */
-export function outputsEquivalent(actual: string, expected: string, problem?: ComparisonProblem): boolean {
+/**
+ * Compares a program's output with the expected answer, structurally when both are JSON values.
+ * With the test's input, questions with many or random answers are judged by the input instead.
+ */
+export function outputsEquivalent(actual: string, expected: string, problem?: ComparisonProblem, input?: string): boolean {
   const actualJson = parseJson(actual.trim());
   const expectedJson = parseJson(expected.trim());
+  const checked = problem && input !== undefined
+    ? checkAnswer(problem.slug, input, actualJson ? actualJson.value : actual.trim(), expectedJson?.value)
+    : null;
+  if (checked !== null) return checked;
   if (problem && Object.hasOwn(LIST_CHECKS, problem.slug) && Array.isArray(actualJson?.value) && Array.isArray(expectedJson?.value)) {
     return LIST_CHECKS[problem.slug](actualJson.value, expectedJson.value);
   }

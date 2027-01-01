@@ -6,7 +6,7 @@ import { Defense, Prisma, PrismaClient, Problem, TestCase } from '@prisma/client
 import { Mutation, pickMutations } from './mutations';
 import { outputsEquivalent } from './output';
 import { executeCode } from './piston';
-import { FieldSpec, generateInput, inferFields } from './stressTest';
+import { COUPLED_INPUTS, FieldSpec, generateInput, inferFields } from './stressTest';
 import { isInfrastructureFailureVerdict, PistonResult } from './types';
 
 export const DEFENSE_MINUTES = 15;
@@ -38,8 +38,9 @@ async function run(language: string, code: string, input: string, problem: Probl
 /** What a run gave, with every crash or timeout written the same way. */
 const outcome = (result: PistonResult) => (result.verdict === 'Accepted' ? result.stdout.trim() : CRASH);
 
-const sameOutcome = (left: string, right: string, problem: ProblemWithTests) =>
-  (left === CRASH || right === CRASH ? left === right : outputsEquivalent(left, right, problem));
+/** `expected` is an answer known to be right, so a different right answer also counts as the same. */
+const sameOutcome = (actual: string, expected: string, problem: ProblemWithTests, input: string) =>
+  actual === expected || (actual !== CRASH && expected !== CRASH && outputsEquivalent(actual, expected, problem, input));
 
 export interface PreparedChange {
   mutation: Mutation;
@@ -64,7 +65,7 @@ export async function prepareChange(code: string, language: string, problem: Pro
     // Code that no longer compiles, or never ends even here, is no challenge.
     if (result.verdict === 'Compilation Error' || result.verdict === 'TLE') continue;
     const change = { mutation, sampleOutput: outcome(result) };
-    if (!sameOutcome(change.sampleOutput, first.expectedOutput, problem)) {
+    if (!sameOutcome(change.sampleOutput, first.expectedOutput, problem, first.input)) {
       if (!obvious || (obvious.sampleOutput === CRASH && change.sampleOutput !== CRASH)) obvious = change;
       continue;
     }
@@ -72,7 +73,7 @@ export async function prepareChange(code: string, language: string, problem: Pro
       if (runs >= MAX_PREPARE_RUNS) break;
       runs += 1;
       const deeperResult = await run(language, mutation.code, test.input, problem);
-      if (!sameOutcome(outcome(deeperResult), test.expectedOutput, problem)) return change;
+      if (!sameOutcome(outcome(deeperResult), test.expectedOutput, problem, test.input)) return change;
     }
   }
   return obvious;
@@ -109,7 +110,7 @@ export async function runAttack(defense: Defense, problem: ProblemWithTests, inp
   const ownOutput = outcome(own);
   const changedOutput = outcome(changed);
   if (ownOutput === CRASH) return { kind: 'own-code-crashed', ownOutput, changedOutput };
-  return { kind: sameOutcome(ownOutput, changedOutput, problem) ? 'same' : 'broken', ownOutput, changedOutput };
+  return { kind: sameOutcome(changedOutput, ownOutput, problem, input) ? 'same' : 'broken', ownOutput, changedOutput };
 }
 
 interface Prediction {
@@ -124,7 +125,7 @@ const isTooEasyToGuess = (answer: string) => !answer || ['[]', 'null', 'None', '
 /** Asks about a new input when one can be made up, or else about the changed code on the first example. */
 export async function preparePrediction(defense: Defense, problem: ProblemWithTests, usedInput: string): Promise<Prediction> {
   const samples = problem.testCases.filter((test) => test.isSample);
-  const fields: FieldSpec[] | null = inferFields(samples.map((sample) => sample.input), problem.constraints, problem.statement);
+  const fields: FieldSpec[] | null = COUPLED_INPUTS.has(problem.slug) ? null : inferFields(samples.map((sample) => sample.input), problem.constraints, problem.statement);
   if (fields) {
     for (let attempt = 0; attempt < MAX_PREDICT_RUNS; attempt += 1) {
       const input = generateInput(fields, 0.7);
@@ -147,6 +148,7 @@ export function isRightPrediction(answer: string, defense: Defense, problem: Pro
   const typed = answer.trim();
   if (expected === CRASH) return /^(?:an? )?(?:error|crash(?:es)?)$/i.test(typed);
   if (/^(true|false)$/i.test(expected)) return typed.toLowerCase() === expected.toLowerCase();
+  // No input here: the question is what this code gives, not which answers would be right.
   return outputsEquivalent(typed, expected, problem);
 }
 

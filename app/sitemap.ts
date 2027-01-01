@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { getSiteUrl } from '@/lib/site';
 import { prisma } from '@/lib/prisma';
+import { VISIBLE_PROBLEMS } from '@/lib/hiddenProblems';
 import { DSA_TOPICS } from '@/lib/topics';
 
 export const dynamic = 'force-dynamic';
@@ -60,6 +61,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     const [problems, companies] = await Promise.all([
       prisma.problem.findMany({
+        where: VISIBLE_PROBLEMS,
         select: { slug: true, createdAt: true },
         orderBy: { createdAt: 'desc' },
       }),

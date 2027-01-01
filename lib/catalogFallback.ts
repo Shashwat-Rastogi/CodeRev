@@ -1,4 +1,5 @@
 import { standardizeCppStarterCode } from '@/lib/cppTemplate';
+import { isHiddenProblem } from '@/lib/hiddenProblems';
 import fs from 'fs';
 import path from 'path';
 import visualizerData from '@/public/data/visualizers.json';
@@ -41,7 +42,7 @@ function loadDataset(): FallbackProblemItem[] {
       const raw = fs.readFileSync(datasetPath, 'utf8');
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        cachedDataset = parsed.map((item, index) => ({
+        cachedDataset = parsed.filter((item) => !isHiddenProblem(item.slug)).map((item, index) => ({
           ...item,
           id: item.id || `prob-${index + 1}`,
           createdAt: item.createdAt || new Date(Date.now() - index * 60000).toISOString(),
