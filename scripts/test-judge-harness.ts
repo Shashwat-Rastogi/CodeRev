@@ -106,6 +106,11 @@ const CASES: Case[] = [
     },
   },
   {
+    // The solution's name must not clash with the driver's own helpers.
+    slug: 'zigzag-conversion', input: 's = "CODEREVIEW", numRows = 1', expected: '"W"',
+    solutions: { javascript: 'var convert = function (s, numRows) { return s[s.length - 1]; };' },
+  },
+  {
     slug: 'binary-search-tree-iterator', input: '["BSTIterator","next","next","hasNext"]\n[[[2,1]],[],[],[]]', expected: '[null,1,2,false]',
     solutions: {
       python: `class BSTIterator:
