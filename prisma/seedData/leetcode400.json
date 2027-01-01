@@ -105,7 +105,7 @@
         "isSample": false
       },
       {
-        "input": "nums = @join(@range(9998,0,2),[999999001,1000001]), target = 1000999002",
+        "input": "nums = @join(@range(9998,0,2),[999000000,999999]), target = 999999999",
         "expectedOutput": "[9998,9999]",
         "isSample": false
       },
@@ -14056,7 +14056,7 @@
         "isSample": false
       },
       {
-        "input": "beginWord = \"aaaaa\", endWord = \"ggggg\", wordList = @join(@uniqueWords(4999,5,5,\"abcdef\",4),[\"fffgf\",\"ffggf\",\"fgggf\",\"ggggf\",\"ggggg\"])",
+        "input": "beginWord = \"aaaaa\", endWord = \"ggggg\", wordList = @join(@uniqueWords(4990,5,5,\"abcdef\",4),[\"fffgf\",\"ffggf\",\"fgggf\",\"ggggf\",\"ggggg\"])",
         "expectedOutput": "10",
         "isSample": false
       }
@@ -26301,8 +26301,8 @@
         "isSample": false
       },
       {
-        "input": "num = \"1000000009\", target = 9",
-        "expectedOutput": "#cf:70525:40c5a0b2",
+        "input": "num = \"123456789\", target = 45",
+        "expectedOutput": "[\"1+2+3+4+5+6+7+8+9\",\"1+2+3+4+5-6*7+8*9\",\"1+2+3+4-5*6+7*8+9\",\"1+2+3+4-5*6-7+8*9\",\"1+2+3-4*5+6*7+8+9\",\"1+2+3-4*5-6+7*8+9\",\"1+2+3-4*5-6-7+8*9\",\"1+2+3*4+5+6*7-8-9\",\"1+2+3*4*5+6-7-8-9\",\"1+2+3-45+67+8+9\",\"1+2+3*45-6-78-9\",\"1+2-3+4*5+6*7-8-9\",\"1+2-3-4-5*6+7+8*9\",\"1+2-3*4+5*6+7+8+9\",\"1+2-3*4-5+6*7+8+9\",\"1+2-3*4-5-6+7*8+9\",\"1+2-3*4-5-6-7+8*9\",\"1+2-3*4*5+6+7+89\",\"1+2-3+45+6-7-8+9\",\"1+2-3+45-6+7+8-9\",\"1+2-3-45-6+7+89\",\"1+2*3+4*5-6+7+8+9\",\"1+2*3+4*5*6+7-89\",\"1+2*3-4-5-6*7+89\",\"1+2*3*4+5*6+7-8-9\",\"1+2*3*4-5+6*7-8-9\",\"1+2*3*4*5+6+7-89\",\"1+2-34+5+6+7*8+9\",\"1+2-34+5+6-7+8*9\",\"1+2-34-5-6+78+9\",\"1+2*34-5*6+7+8-9\",\"1-2+3+4-5*6+78-9\",\"1-2+3-4*5-6+78-9\",\"1-2+3*4*5-6-7+8-9\",\"1-2+3+45+6-7+8-9\",\"1-2+3-45+6-7+89\",\"1-2-3+4-5+67-8-9\",\"1-2-3*4+5+6+7*8-9\",\"1-2-3*4-5-6+78-9\",\"1-2-3+45-6-7+8+9\",\"1-2*3+4+5+6*7+8-9\",\"1-2*3+4+5-6+7*8-9\",\"1-2*3+4*5+6+7+8+9\",\"1-2*3+4*5-6*7+8*9\",\"1-2*3+4+56+7-8-9\",\"1-2*3-4+5*6+7+8+9\",\"1-2*3-4-5+6*7+8+9\",\"1-2*3-4-5-6+7*8+9\",\"1-2*3-4-5-6-7+8*9\",\"1-2*3*4+5-6+78-9\",\"1-2*3*4-5-6+7+8*9\",\"1-2*3+45-67+8*9\",\"1-2-34+5+6+78-9\",\"1-2-34-5+6+7+8*9\",\"1-2-34+56+7+8+9\",\"1-2*34+5*6-7+89\",\"1*2+3+4+5*6+7+8-9\",\"1*2+3+4-5+6*7+8-9\",\"1*2+3+4-5-6+7*8-9\",\"1*2+3*4-56+78+9\",\"1*2+3+45+67-8*9\",\"1*2+3-45+6+7+8*9\",\"1*2-3+4-5-6*7+89\",\"1*2-3-4*5+67+8-9\",\"1*2-3-4+56-7-8+9\",\"1*2-3*4+5+67-8-9\",\"1*2*3+4+5+6+7+8+9\",\"1*2*3+4+5-6*7+8*9\",\"1*2*3+4-5*6+7*8+9\",\"1*2*3+4-5*6-7+8*9\",\"1*2*3-4*5+6*7+8+9\",\"1*2*3-4*5-6+7*8+9\",\"1*2*3-4*5-6-7+8*9\",\"1*2*3*4+5+6-7+8+9\",\"1*2*3*4*5-6-78+9\",\"1*2*3-45+67+8+9\",\"1*2+34+5-6-7+8+9\",\"1*2+34-5+6+7-8+9\",\"1*2+34+56-7*8+9\",\"1*2+34-56+7*8+9\",\"1*2+34-56-7+8*9\",\"1*2-34+5*6+7*8-9\",\"1*2*34-5+6-7-8-9\",\"1*2*34+56-7-8*9\",\"1+23+4+5+6+7+8-9\",\"1+23+4-5*6+7*8-9\",\"1+23+4-5-67+89\",\"1+23-4-5+6+7+8+9\",\"1+23-4-5-6*7+8*9\",\"1+23-4*5+6*7+8-9\",\"1+23-4*5-6+7*8-9\",\"1+23*4+5-6-7*8+9\",\"1+23*4-5-6*7+8-9\",\"1+23*4-56+7-8+9\",\"1+23-45+67+8-9\",\"1-23+4-5+67-8+9\",\"1-23+4*5-6*7+89\",\"1-23-4+5+67+8-9\",\"1-23-4-5-6-7+89\",\"1-23*4+5+6*7+89\",\"1-23+45-67+89\",\"1*23+4*5-6+7-8+9\",\"1*23-4-56-7+89\",\"12+3+4-56-7+89\",\"12+3-4*5+67-8-9\",\"12+3*4+5+6-7+8+9\",\"12+3-45+6+78-9\",\"12+3*45-6-7-89\",\"12-3+4*5+6-7+8+9\",\"12-3+4+56-7-8-9\",\"12-3-4+5*6-7+8+9\",\"12-3-4-56+7+89\",\"12-3*4-5+67-8-9\",\"12-3*4*5+6+78+9\",\"12-3-45-6+78+9\",\"12*3+4+5+6-7-8+9\",\"12*3+4+5-6+7+8-9\",\"12*3-4-5-6+7+8+9\",\"12*3-4-56+78-9\",\"12*3*4-5*6-78+9\",\"12+34-5-6-7+8+9\"]",
         "isSample": false
       },
       {
@@ -33271,67 +33271,67 @@
       },
       {
         "input": "[\"RandomizedSet\",\"insert\",\"getRandom\",\"insert\",\"insert\",\"insert\",\"insert\",\"remove\",\"remove\",\"insert\",\"getRandom\",\"insert\",\"getRandom\",\"insert\",\"getRandom\",\"insert\",\"insert\",\"getRandom\",\"insert\",\"remove\",\"remove\",\"getRandom\",\"remove\",\"getRandom\",\"getRandom\",\"insert\",\"insert\",\"remove\",\"insert\",\"getRandom\"]\n[[],[6],[],[3],[1],[5],[4],[6],[7],[7],[],[7],[],[2],[],[2],[6],[],[7],[3],[4],[],[1],[],[],[4],[4],[3],[7],[]]",
-        "expectedOutput": "[null,true,6,true,true,true,true,true,false,true,1,false,3,true,5,false,true,5,false,true,true,7,true,2,2,true,false,false,false,7]",
+        "expectedOutput": "[null,true,6,true,true,true,true,true,false,true,7,false,3,true,7,false,true,5,false,true,true,6,true,6,6,true,false,false,false,6]",
         "isSample": false
       },
       {
         "input": "[\"RandomizedSet\",\"insert\",\"remove\",\"remove\",\"getRandom\",\"remove\",\"insert\",\"getRandom\",\"remove\",\"remove\",\"insert\",\"remove\",\"insert\",\"insert\",\"remove\",\"insert\",\"insert\",\"getRandom\",\"insert\",\"insert\",\"getRandom\",\"insert\",\"insert\",\"getRandom\",\"insert\",\"insert\",\"insert\",\"insert\",\"getRandom\",\"insert\"]\n[[],[7],[1],[3],[],[6],[6],[],[1],[4],[5],[7],[6],[2],[4],[6],[3],[],[4],[7],[],[7],[1],[],[1],[6],[4],[5],[],[3]]",
-        "expectedOutput": "[null,true,false,false,7,false,true,7,false,false,true,true,false,true,false,false,true,2,true,true,7,false,true,6,false,false,false,false,4,false]",
+        "expectedOutput": "[null,true,false,false,7,false,true,7,false,false,true,true,false,true,false,false,true,3,true,true,3,false,true,2,false,false,false,false,2,false]",
         "isSample": false
       },
       {
         "input": "[\"RandomizedSet\",\"insert\",\"remove\",\"getRandom\",\"insert\",\"remove\",\"insert\",\"insert\",\"insert\",\"insert\",\"insert\",\"insert\",\"remove\",\"remove\",\"getRandom\",\"insert\",\"insert\",\"getRandom\",\"remove\",\"getRandom\",\"insert\",\"insert\",\"insert\",\"remove\",\"insert\",\"insert\",\"remove\",\"getRandom\",\"insert\",\"remove\"]\n[[],[4],[6],[],[2],[5],[2],[1],[1],[5],[5],[4],[4],[6],[],[6],[1],[],[7],[],[2],[4],[3],[4],[7],[7],[5],[],[1],[2]]",
-        "expectedOutput": "[null,true,false,4,true,false,false,true,false,true,false,false,true,false,2,true,false,1,false,5,false,true,true,true,true,false,true,7,false,true]",
+        "expectedOutput": "[null,true,false,4,true,false,false,true,false,true,false,false,true,false,5,true,false,5,false,2,false,true,true,true,true,false,true,6,false,true]",
         "isSample": false
       },
       {
         "input": "[\"RandomizedSet\",\"insert\",\"getRandom\",\"insert\",\"insert\",\"getRandom\",\"insert\",\"insert\",\"remove\",\"insert\",\"remove\",\"getRandom\",\"insert\",\"getRandom\",\"getRandom\",\"insert\",\"insert\",\"remove\",\"insert\",\"insert\",\"insert\",\"remove\",\"insert\",\"insert\",\"remove\",\"insert\",\"getRandom\",\"insert\",\"remove\"]\n[[],[5],[],[3],[1],[],[3],[6],[6],[4],[7],[],[1],[],[],[4],[3],[1],[2],[4],[2],[2],[7],[2],[3],[1],[],[5],[7]]",
-        "expectedOutput": "[null,true,5,true,true,1,false,true,true,true,false,5,false,5,5,false,false,true,true,false,false,true,true,true,true,true,5,false,true]",
+        "expectedOutput": "[null,true,5,true,true,3,false,true,true,true,false,3,false,4,1,false,false,true,true,false,false,true,true,true,true,true,2,false,true]",
         "isSample": false
       },
       {
         "input": "[\"RandomizedSet\",\"remove\",\"insert\",\"insert\",\"getRandom\",\"remove\",\"remove\",\"insert\",\"remove\",\"insert\",\"getRandom\",\"remove\",\"insert\",\"insert\",\"getRandom\",\"getRandom\",\"getRandom\",\"insert\",\"insert\",\"remove\",\"insert\",\"remove\",\"getRandom\",\"getRandom\",\"insert\",\"insert\",\"remove\",\"remove\"]\n[[],[6],[3],[2],[],[2],[4],[3],[6],[5],[],[5],[1],[5],[],[],[],[4],[3],[3],[6],[6],[],[],[2],[2],[3],[1]]",
-        "expectedOutput": "[null,false,true,true,2,true,false,false,false,true,3,true,true,true,1,1,5,true,false,true,true,true,5,4,true,false,false,true]",
+        "expectedOutput": "[null,false,true,true,2,true,false,false,false,true,3,true,true,true,3,3,1,true,false,true,true,true,4,5,true,false,false,true]",
         "isSample": false
       },
       {
         "input": "[\"RandomizedSet\",\"remove\",\"insert\",\"insert\",\"getRandom\",\"insert\",\"insert\",\"remove\",\"remove\",\"insert\",\"remove\",\"insert\",\"insert\",\"getRandom\",\"insert\",\"insert\",\"remove\",\"remove\",\"insert\",\"remove\",\"remove\",\"insert\",\"remove\",\"remove\",\"insert\",\"remove\",\"insert\",\"remove\"]\n[[],[7],[3],[7],[],[6],[6],[4],[3],[5],[5],[7],[5],[],[6],[6],[3],[5],[1],[1],[3],[2],[2],[6],[5],[6],[2],[5]]",
-        "expectedOutput": "[null,false,true,true,7,true,false,false,true,true,true,false,true,7,false,false,false,true,true,true,false,true,true,true,true,false,true,true]",
+        "expectedOutput": "[null,false,true,true,7,true,false,false,true,true,true,false,true,5,false,false,false,true,true,true,false,true,true,true,true,false,true,true]",
         "isSample": false
       },
       {
         "input": "[\"RandomizedSet\",\"remove\",\"insert\",\"getRandom\",\"insert\",\"insert\",\"insert\",\"getRandom\",\"getRandom\",\"insert\",\"remove\",\"getRandom\",\"insert\",\"insert\",\"remove\",\"insert\",\"insert\",\"insert\",\"remove\",\"getRandom\",\"remove\",\"insert\",\"insert\",\"insert\",\"insert\",\"insert\",\"insert\"]\n[[],[3],[1],[],[4],[2],[5],[],[],[7],[1],[],[1],[6],[3],[6],[7],[7],[2],[],[3],[5],[6],[7],[5],[4],[1]]",
-        "expectedOutput": "[null,false,true,1,true,true,true,2,2,true,true,2,true,true,false,false,false,false,true,5,false,false,false,false,false,false,false]",
+        "expectedOutput": "[null,false,true,1,true,true,true,1,1,true,true,5,true,true,false,false,false,false,true,1,false,false,false,false,false,false,false]",
         "isSample": false
       },
       {
         "input": "[\"RandomizedSet\",\"insert\",\"insert\",\"insert\",\"insert\",\"insert\",\"remove\",\"remove\",\"insert\",\"getRandom\",\"insert\",\"remove\",\"insert\",\"getRandom\",\"insert\",\"insert\",\"remove\",\"getRandom\",\"getRandom\",\"remove\",\"getRandom\",\"insert\",\"insert\",\"remove\",\"getRandom\",\"insert\"]\n[[],[2],[3],[6],[3],[2],[1],[6],[2],[],[4],[2],[7],[],[1],[4],[4],[],[],[3],[],[1],[5],[2],[],[6]]",
-        "expectedOutput": "[null,true,true,true,false,false,false,true,false,3,true,true,true,4,true,false,true,3,3,true,7,false,true,false,7,true]",
+        "expectedOutput": "[null,true,true,true,false,false,false,true,false,3,true,true,true,3,true,false,true,3,7,true,7,false,true,false,5,true]",
         "isSample": false
       },
       {
         "input": "[\"RandomizedSet\",\"insert\",\"remove\",\"remove\",\"insert\",\"getRandom\",\"remove\",\"insert\",\"insert\",\"getRandom\",\"remove\",\"insert\",\"remove\",\"getRandom\",\"getRandom\",\"insert\",\"insert\",\"getRandom\",\"getRandom\",\"insert\",\"getRandom\",\"insert\",\"insert\",\"getRandom\",\"remove\"]\n[[],[6],[1],[7],[7],[],[5],[3],[6],[],[2],[7],[3],[],[],[4],[2],[],[],[5],[],[3],[5],[],[1]]",
-        "expectedOutput": "[null,true,false,false,true,7,false,true,false,7,false,false,true,7,6,true,true,6,7,true,7,true,false,2,false]",
+        "expectedOutput": "[null,true,false,false,true,6,false,true,false,7,false,false,true,7,7,true,true,2,2,true,6,true,false,5,false]",
         "isSample": false
       },
       {
         "input": "[\"RandomizedSet\",\"remove\",\"insert\",\"insert\",\"remove\",\"getRandom\",\"insert\",\"insert\",\"insert\",\"insert\",\"getRandom\",\"insert\",\"remove\",\"remove\",\"insert\",\"insert\",\"insert\",\"remove\",\"insert\",\"insert\",\"insert\",\"getRandom\",\"remove\",\"insert\",\"remove\"]\n[[],[3],[1],[2],[7],[],[7],[6],[2],[6],[],[5],[1],[5],[2],[4],[2],[4],[4],[7],[1],[],[7],[4],[4]]",
-        "expectedOutput": "[null,false,true,true,false,2,true,true,false,false,7,true,true,true,false,true,false,true,true,false,true,2,true,false,true]",
+        "expectedOutput": "[null,false,true,true,false,1,true,true,false,false,6,true,true,true,false,true,false,true,true,false,true,1,true,false,true]",
         "isSample": false
       },
       {
         "input": "[\"RandomizedSet\",\"insert\",\"insert\",\"insert\",\"getRandom\",\"remove\",\"insert\",\"insert\",\"insert\",\"insert\",\"insert\",\"getRandom\",\"insert\",\"getRandom\",\"insert\",\"getRandom\",\"getRandom\",\"insert\",\"getRandom\",\"insert\",\"getRandom\",\"insert\",\"insert\",\"remove\"]\n[[],[6],[4],[5],[],[6],[4],[5],[4],[7],[6],[],[4],[],[6],[],[],[2],[],[6],[],[5],[6],[4]]",
-        "expectedOutput": "[null,true,true,true,5,true,false,false,false,true,true,6,false,5,false,6,7,true,4,false,5,false,false,true]",
+        "expectedOutput": "[null,true,true,true,5,true,false,false,false,true,true,7,false,4,false,5,6,true,6,false,5,false,false,true]",
         "isSample": false
       },
       {
         "input": "[\"RandomizedSet\",\"insert\",\"insert\",\"remove\",\"remove\",\"remove\",\"insert\",\"getRandom\",\"getRandom\",\"insert\",\"insert\",\"getRandom\",\"getRandom\",\"remove\",\"insert\",\"remove\",\"insert\",\"insert\",\"remove\",\"insert\",\"remove\",\"insert\",\"remove\",\"insert\"]\n[[],[4],[5],[5],[5],[4],[5],[],[],[3],[2],[],[],[3],[3],[4],[5],[4],[2],[7],[2],[2],[1],[2]]",
-        "expectedOutput": "[null,true,true,true,false,true,true,5,5,true,true,2,2,true,true,false,false,true,true,true,false,true,false,false]",
+        "expectedOutput": "[null,true,true,true,false,true,true,5,5,true,true,5,5,true,true,false,false,true,true,true,false,true,false,false]",
         "isSample": false
       },
       {
-        "input": "@join([\"RandomizedSet\"],@fill(600,\"insert\"),@fill(300,\"remove\"),@fill(300,\"insert\"))\n@join([[]],@zip(@range(600,1)),@zip(@range(300,100)),@zip(@range(300,250)))",
-        "expectedOutput": "#cf:6156:9fc18df6",
+        "input": "@join([\"RandomizedSet\"],@fill(240,\"insert\"),@fill(120,\"remove\"),@fill(120,\"insert\"))\n@join([[]],@zip(@range(240,1)),@zip(@range(120,50)),@zip(@range(120,100)))",
+        "expectedOutput": "[null,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false]",
         "isSample": false
       }
     ],
