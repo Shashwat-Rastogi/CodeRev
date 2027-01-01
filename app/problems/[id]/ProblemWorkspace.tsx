@@ -23,6 +23,7 @@ import { SubmissionHistory } from '@/components/problems/SubmissionHistory';
 import { useFocusMode } from '@/hooks/useFocusMode';
 import { Problem, Submission } from '@/lib/types';
 import { ProblemMarkdown } from '@/components/ui/ProblemMarkdown';
+import { EditorialCredit } from '@/components/ui/EditorialCredit';
 
 const subscribeToNothing = () => () => undefined;
 
@@ -452,6 +453,7 @@ export default function ProblemWorkspace({ problemId, initialProblem }: ProblemW
                 </h3>
                 <div className="p-4 bg-slate-900 border border-slate-800 rounded-xl text-sm font-sans">
                   <ProblemMarkdown content={problem.editorial || 'No editorial available for this problem.'} />
+                  <EditorialCredit editorial={problem.editorial} />
                 </div>
               </div>
             )}

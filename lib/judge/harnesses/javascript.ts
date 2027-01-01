@@ -54,7 +54,7 @@ export const JAVASCRIPT_HARNESS = String.raw`
   function show(value) { return JSON.stringify(plain(value)); }
   if (mode === 'design') {
     const operations = rawArgs[0]; const parameters = rawArgs[1];
-    const instance = new (__CF_CLASS__)(...parameters[0]);
+    const instance = new (__CF_CLASS__)(...parameters[0].map(function (value, index) { return convert(value, kinds[index] || ''); }));
     const results = [null];
     for (let i = 1; i < operations.length; i++) results.push(plain(instance[operations[i]](...parameters[i])));
     console.log(JSON.stringify(results));

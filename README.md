@@ -166,3 +166,16 @@ request. Do not add credentials or generated artifacts to the repository.
 
 No license has been selected yet. Add a `LICENSE` file before publishing this
 repository as an open-source project.
+
+The editorials in `prisma/seedData` come from
+[doocs/leetcode](https://github.com/doocs/leetcode) under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), with changes, and
+stay under that licence whatever licence the code gets. The site credits them on
+`/credits` and under each editorial.
+
+## Question text
+
+Question text is being rewritten in our own words, with our own examples. The
+rewrites live in `scripts/catalog/rewrites`. After editing them, run
+`npm run catalog:rewrite`, then `npm run catalog:sync -- --apply --statements`
+against the database.
