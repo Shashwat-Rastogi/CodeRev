@@ -8,6 +8,7 @@ import { AuthProvider } from '@/context/AuthContext';
 import { ThemeProvider } from '@/context/ThemeContext';
 import Navbar from '@/components/navbar/Navbar';
 import Footer from '@/components/footer/Footer';
+import { INTRO_GATE_SCRIPT } from '@/components/intro/introGate';
 import { getSiteUrl } from '@/lib/site';
 
 const lexend = Lexend({
@@ -80,6 +81,7 @@ export default function RootLayout({
             __html: `(function(){try{var t=localStorage.getItem('coderev-theme');document.documentElement.dataset.theme=t==='classic'?'classic':'amber';}catch(e){document.documentElement.dataset.theme='amber';}})();`,
           }}
         />
+        <script dangerouslySetInnerHTML={{ __html: INTRO_GATE_SCRIPT }} />
       </head>
       <body
         className="min-h-screen antialiased flex flex-col font-sans"
