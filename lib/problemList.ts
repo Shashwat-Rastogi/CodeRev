@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { VISIBLE_PROBLEMS } from '@/lib/hiddenProblems';
 import { Prisma } from '@prisma/client';
-import visualizerData from '@/public/data/visualizers.json';
+import { VISUALIZED_SLUGS } from '@/lib/visualizerCatalog';
 import { getFallbackProblems } from '@/lib/catalogFallback';
 
 export interface ProblemListQuery {
@@ -10,6 +10,7 @@ export interface ProblemListQuery {
   company?: string;
   search?: string;
   ids?: string[];
+  visualizedOnly?: boolean;
   solved?: string | null;
   userId?: string | null;
   page: number;
@@ -23,6 +24,7 @@ export async function listProblems({
   company,
   search,
   ids = [],
+  visualizedOnly = false,
   solved = null,
   userId = null,
   page,
@@ -53,6 +55,10 @@ export async function listProblems({
 
     if (ids.length > 0) {
       whereClause.id = { in: ids };
+    }
+
+    if (visualizedOnly) {
+      whereClause.AND = { slug: { in: VISUALIZED_SLUGS } };
     }
 
     if (difficulty && ['EASY', 'MEDIUM', 'HARD'].includes(difficulty)) {
@@ -86,22 +92,22 @@ export async function listProblems({
       companyTags: true, timeLimit: true, memoryLimit: true, createdAt: true,
     } as const;
 
+    // Oldest first, so the well-known starters such as Two Sum open the list.
+    const orderBy: Prisma.ProblemOrderByWithRelationInput[] = [{ createdAt: 'asc' }, { slug: 'asc' }];
+
     // Keep the curated visualizer set ahead of the normal catalog without
     // loading every problem into a serverless function just to sort it.
-    const [total, paginated] = prioritizeVisualizers && ids.length === 0
+    const [total, paginated] = prioritizeVisualizers && !visualizedOnly && ids.length === 0
       ? await (async () => {
-        const visualizerIds = Object.keys(visualizerData);
         const visualizerWhere: Prisma.ProblemWhereInput = {
-          ...whereClause,
-          id: { in: visualizerIds },
+          AND: [whereClause, { slug: { in: VISUALIZED_SLUGS } }],
         };
         const regularWhere: Prisma.ProblemWhereInput = {
-          ...whereClause,
-          id: { notIn: visualizerIds },
+          AND: [whereClause, { slug: { notIn: VISUALIZED_SLUGS } }],
         };
         const [count, visualized] = await prisma.$transaction([
           prisma.problem.count({ where: whereClause }),
-          prisma.problem.findMany({ where: visualizerWhere, orderBy: { createdAt: 'desc' }, take: visualizerIds.length, select: selectFields }),
+          prisma.problem.findMany({ where: visualizerWhere, orderBy, take: VISUALIZED_SLUGS.length, select: selectFields }),
         ]);
         const start = (page - 1) * limit;
         const pageVisualized = visualized.slice(start, start + limit);
@@ -111,7 +117,7 @@ export async function listProblems({
         const regularSkip = Math.max(0, start - visualized.length);
         const regular = await prisma.problem.findMany({
           where: regularWhere,
-          orderBy: { createdAt: 'desc' },
+          orderBy,
           skip: regularSkip,
           take: remaining,
           select: selectFields,
@@ -122,7 +128,7 @@ export async function listProblems({
       prisma.problem.count({ where: whereClause }),
       prisma.problem.findMany({
         where: whereClause,
-        orderBy: { createdAt: 'desc' },
+        orderBy,
         skip: (page - 1) * limit,
         take: limit,
         select: selectFields,
@@ -177,6 +183,7 @@ export async function listProblems({
     company,
     search,
     ids,
+    visualizedOnly,
     page,
     limit,
     prioritizeVisualizers,

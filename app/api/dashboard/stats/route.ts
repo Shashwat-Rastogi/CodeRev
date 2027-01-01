@@ -521,8 +521,10 @@ export async function GET(req: NextRequest) {
       count,
     }));
 
-    const priorityCard = dueCards.find((c) => c.failureCount > 0) || dueCards[0] || revisionCards.find((c) => c.failureCount > 0);
     const solvedSet = new Set(acceptedProblemGroups.map((g) => g.problemId));
+    // A card that is not due yet only comes first while its question is still unsolved.
+    const priorityCard = dueCards.find((c) => c.failureCount > 0) || dueCards[0]
+      || revisionCards.find((c) => c.failureCount > 0 && !solvedSet.has(c.problemId));
     const fallbackStarter = ['EASY', 'MEDIUM', 'HARD']
       .map((difficulty) => topicCatalog.find((p) => !solvedSet.has(p.id) && p.difficulty === difficulty && p._count.testCases > 0))
       .find(Boolean);
@@ -571,7 +573,7 @@ export async function GET(req: NextRequest) {
         id: 'weak-spot-visualizer',
         title: `Practice ${weakSpots[0].pattern} in the Core Visualizer`,
         href: '/visualizer',
-        reason: `${weakSpots[0].failureCount} recorded misses in ${weakSpots[0].pattern}`,
+        reason: `${weakSpots[0].failureCount} recorded ${weakSpots[0].failureCount === 1 ? 'miss' : 'misses'} in ${weakSpots[0].pattern}`,
       });
     }
     if (recommendedNext) {

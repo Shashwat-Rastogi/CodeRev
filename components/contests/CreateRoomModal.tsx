@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Users, X, Loader2, Swords, Lock, AlertTriangle } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { withReturn } from '@/lib/signInLink';
 import Link from 'next/link';
 import { useDialogAccessibility } from '@/lib/useDialogAccessibility';
 
@@ -118,7 +119,7 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ isOpen, onClos
                 <button type="button" onClick={onClose} className="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition">
                   Cancel
                 </button>
-                <Link href="/login" onClick={onClose} className="flex-1 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold text-center transition">
+                <Link href={withReturn('/login', '/contests')} onClick={onClose} className="flex-1 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold text-center transition">
                   Sign In
                 </Link>
               </div>

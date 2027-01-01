@@ -5,70 +5,64 @@ import Link from 'next/link';
 import { ChevronRight, Menu, Search, X } from 'lucide-react';
 import { patternNames as patternLabels, ProblemVisualizer } from '@/components/problems/ProblemVisualizer';
 import { InteractiveLabVisualizer } from '@/components/problems/InteractiveLabVisualizer';
-import visualizerData from '../../public/data/visualizers.json';
+import visualizerData from '@/public/data/visualizers.json';
+import { visualizerSlug } from '@/lib/visualizerCatalog';
 
 interface VisualizerEntry {
-  problemId: string;
   pattern: string;
   lessonPath: string;
-  hasVisualizer: boolean;
-  slug?: string;
 }
 
-function titleFromPath(path: string) {
-  const slug = path.split('/').pop() || 'algorithm';
+function titleFromSlug(slug: string) {
   return slug.split('-').map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
 }
 
-const catalogEntries = Object.values(visualizerData) as VisualizerEntry[];
+const entries = (Object.values(visualizerData) as VisualizerEntry[]).map((entry) => ({ ...entry, slug: visualizerSlug(entry.lessonPath) }));
+const slugs = new Set(entries.map((entry) => entry.slug));
+const FIRST_LESSON = 'two-sum';
 
 export default function VisualizerLibraryPage() {
-  const [entries] = useState<VisualizerEntry[]>(catalogEntries);
-  const [problemMeta, setProblemMeta] = useState<Record<string, { title: string; slug: string }>>({});
-  const [selectedId, setSelectedId] = useState(catalogEntries[0]?.problemId || '');
+  const [titles, setTitles] = useState<Record<string, string>>({});
+  const [selectedSlug, setSelectedSlug] = useState(FIRST_LESSON);
   const [query, setQuery] = useState('');
   const [pattern, setPattern] = useState('all');
   const [menuOpen, setMenuOpen] = useState(false);
   const [viewMode, setViewMode] = useState<'library' | 'lab'>('library');
 
   useEffect(() => {
-    const ids = entries.map((entry) => entry.problemId).join(',');
     const controller = new AbortController();
-    fetch(`/api/problems?ids=${encodeURIComponent(ids)}&limit=100`, { signal: controller.signal })
+    fetch('/api/problems?visualized=true&limit=100', { signal: controller.signal })
       .then(async (response) => (response.ok ? response.json() : { problems: [] }))
       .then((data) => {
         if (controller.signal.aborted) return;
-        const titleMap = Object.fromEntries(
-          (data.problems || []).map((problem: { id: string; title: string; slug: string }) => [problem.id, { title: problem.title, slug: problem.slug }]),
-        );
-        setProblemMeta(titleMap);
+        setTitles(Object.fromEntries((data.problems || []).map((problem: { title: string; slug: string }) => [problem.slug, problem.title])));
       })
-      .catch((error: unknown) => {
-        if (!(error instanceof DOMException && error.name === 'AbortError')) setProblemMeta({});
-      });
+      .catch(() => undefined);
     return () => controller.abort();
-  }, [entries]);
+  }, []);
+
+  // The lesson is part of the address, so a refresh or a shared link opens the same one.
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get('lesson');
+    if (wanted && slugs.has(wanted)) setSelectedSlug(wanted);
+  }, []);
 
   const filteredEntries = useMemo(() => entries.filter((entry) => {
-    const title = problemMeta[entry.problemId]?.title || titleFromPath(entry.lessonPath);
+    const title = titles[entry.slug] || titleFromSlug(entry.slug);
     const matchesQuery = `${title} ${entry.pattern}`.toLowerCase().includes(query.toLowerCase());
     return matchesQuery && (pattern === 'all' || entry.pattern === pattern);
-  }), [entries, problemMeta, query, pattern]);
+  }), [titles, query, pattern]);
 
-  const selected = entries.find((entry) => entry.problemId === selectedId) || filteredEntries[0];
-  const selectedTitle = selected ? (problemMeta[selected.problemId]?.title || titleFromPath(selected.lessonPath)) : 'Choose a lesson';
+  const selected = entries.find((entry) => entry.slug === selectedSlug);
+  const selectedTitle = selected ? (titles[selected.slug] || titleFromSlug(selected.slug)) : 'Choose a lesson';
   const patterns = Array.from(new Set(entries.map((entry) => entry.pattern)));
 
-  const selectLesson = (problemId: string) => {
-    setSelectedId(problemId);
+  const selectLesson = (slug: string) => {
+    setSelectedSlug(slug);
+    setViewMode('library');
     setMenuOpen(false);
+    window.history.replaceState(null, '', `/visualizer?lesson=${slug}`);
   };
-
-  useEffect(() => {
-    if (selected && !filteredEntries.some((entry) => entry.problemId === selected.problemId)) {
-      setSelectedId(filteredEntries[0]?.problemId || '');
-    }
-  }, [filteredEntries, selected]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -122,13 +116,13 @@ export default function VisualizerLibraryPage() {
 
       <div className="min-h-0 flex-1 space-y-1 overflow-y-auto pr-1">
         {filteredEntries.map((entry) => {
-          const title = problemMeta[entry.problemId]?.title || titleFromPath(entry.lessonPath);
-          const isSelected = entry.problemId === selected?.problemId;
+          const title = titles[entry.slug] || titleFromSlug(entry.slug);
+          const isSelected = entry.slug === selected?.slug;
           return (
             <button
-              key={entry.problemId}
+              key={entry.slug}
               type="button"
-              onClick={() => selectLesson(entry.problemId)}
+              onClick={() => selectLesson(entry.slug)}
               className={`w-full rounded-lg border p-3 text-left transition ${
                 isSelected
                   ? 'border-amber-400/50 bg-amber-400/10 text-amber-300 font-semibold'
@@ -188,8 +182,8 @@ export default function VisualizerLibraryPage() {
               </button>
             </div>
             {viewMode === 'library' && selected && (
-              <Link href={`/problems/${problemMeta[selected.problemId]?.slug || selected.lessonPath.split('/').pop()}`} className="hidden sm:flex items-center gap-1.5 text-sm theme-accent-text hover:underline font-semibold">
-                Open workspace <ChevronRight className="w-3.5 h-3.5" />
+              <Link href={`/problems/${selected.slug}`} className="flex items-center gap-1 text-xs sm:text-sm theme-accent-text hover:underline font-semibold">
+                Solve it <ChevronRight className="w-3.5 h-3.5" />
               </Link>
             )}
           </div>
@@ -199,14 +193,14 @@ export default function VisualizerLibraryPage() {
           {viewMode === 'lab' ? (
             <InteractiveLabVisualizer />
           ) : selected ? (
-            <ProblemVisualizer key={selected.problemId} problemTitle={selectedTitle} lessonPath={selected.lessonPath} />
+            <ProblemVisualizer key={selected.slug} problemTitle={selectedTitle} lessonPath={selected.lessonPath} />
           ) : (
             <div className="border theme-border rounded-2xl p-10 text-center theme-muted">No lessons match this filter.</div>
           )}
         </section>
       </div>
 
-      <div className={`fixed inset-0 z-50 ${menuOpen ? 'pointer-events-auto' : 'pointer-events-none'}`} aria-hidden={!menuOpen}>
+      <div className={`fixed inset-0 z-50 ${menuOpen ? 'pointer-events-auto' : 'pointer-events-none'}`} inert={!menuOpen}>
         <button
           type="button"
           aria-label="Close question menu"

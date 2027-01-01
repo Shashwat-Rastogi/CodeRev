@@ -70,6 +70,19 @@ async function run() {
       'https://coderev-ten.vercel.app/login?error=google_state_invalid',
     );
     console.log('  ✓ Callback CSRF state validation verified');
+
+    // 4. The page someone left to sign in survives the trip, and only a page on this site does.
+    const start = async (next: string) => (await getGoogleAuth(new NextRequest(`https://coderev-ten.vercel.app/api/auth/google?next=${encodeURIComponent(next)}`)))
+      .cookies.get('algolamp_return_to')?.value;
+    assert.equal(await start('/problems/two-sum'), '/problems/two-sum');
+    for (const hostile of ['https://evil.example', '//evil.example', '/\\evil.example', '/\t/evil.example']) {
+      assert.ok(!(await start(hostile)), hostile);
+    }
+    const cancelled = await getGoogleCallback(new NextRequest('https://coderev-ten.vercel.app/api/auth/google/callback', {
+      headers: { cookie: 'algolamp_return_to=%2Fproblems%2Ftwo-sum' },
+    }));
+    assert.equal(cancelled.headers.get('location'), 'https://coderev-ten.vercel.app/login?error=google_no_code&next=%2Fproblems%2Ftwo-sum');
+    console.log('  ✓ Return page after sign-in verified');
   } finally {
     process.env.GOOGLE_CLIENT_ID = saved.GOOGLE_CLIENT_ID;
     process.env.GOOGLE_CLIENT_SECRET = saved.GOOGLE_CLIENT_SECRET;

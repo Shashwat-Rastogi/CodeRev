@@ -103,23 +103,23 @@ export default function ContestsPage() {
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div className="flex flex-col sm:flex-row shrink-0 items-stretch sm:items-center gap-3">
             <button
               onClick={() => setIsOnDemandModalOpen(true)}
-              className="px-5 py-2.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#08080a] font-bold text-xs sm:text-sm shadow-lg shadow-amber-400/20 transition-all flex items-center justify-center gap-2"
+              className="whitespace-nowrap px-5 py-2.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#08080a] font-bold text-xs sm:text-sm shadow-lg shadow-amber-400/20 transition-all flex items-center justify-center gap-2"
             >
               <span className="inline-flex items-center gap-1.5"><Zap className="w-3.5 h-3.5" aria-hidden="true" /> Start a battle</span>
             </button>
             <button
               onClick={() => setIsCreateModalOpen(true)}
-              className="px-5 py-2.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#08080a] font-bold text-xs sm:text-sm shadow-lg shadow-amber-400/20 transition-all flex items-center justify-center gap-2"
+              className="whitespace-nowrap px-5 py-2.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#08080a] font-bold text-xs sm:text-sm shadow-lg shadow-amber-400/20 transition-all flex items-center justify-center gap-2"
             >
               <Plus className="w-4 h-4" />
               <span>Create Private Room</span>
             </button>
             <button
               onClick={() => setIsJoinModalOpen(true)}
-              className="px-4 py-2 rounded-lg bg-[#111115] hover:bg-[#18181d] text-slate-200 border border-white/10 font-semibold text-xs transition-all flex items-center justify-center gap-2"
+              className="whitespace-nowrap px-4 py-2 rounded-lg bg-[#111115] hover:bg-[#18181d] text-slate-200 border border-white/10 font-semibold text-xs transition-all flex items-center justify-center gap-2"
             >
               <KeyRound className="w-4 h-4" />
               <span>Join Room</span>

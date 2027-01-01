@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
+import { rememberReturnTo } from '@/lib/returnTo';
 
 export const dynamic = 'force-dynamic';
 
@@ -70,6 +71,7 @@ export async function GET(req: NextRequest) {
     maxAge: 10 * 60,
     path: '/',
   });
+  rememberReturnTo(req, response);
 
   return response;
 }

@@ -38,8 +38,8 @@ export async function linkOAuthIdentity(existing: User, identity: OAuthIdentity)
 }
 
 /** Sends the visitor to the page that asks for the password, remembering what the provider proved. */
-export function askForPassword(baseUrl: string, existing: User, identity: OAuthIdentity): NextResponse {
-  const response = NextResponse.redirect(`${baseUrl}/login/link`);
+export function askForPassword(baseUrl: string, existing: User, identity: OAuthIdentity, returnTo: string): NextResponse {
+  const response = NextResponse.redirect(`${baseUrl}/login/link?next=${encodeURIComponent(returnTo)}`);
   response.cookies.delete(`codeforge_${identity.provider}_state`);
   response.cookies.set(PENDING_LINK_COOKIE, createPendingLink(existing, identity), {
     httpOnly: true,

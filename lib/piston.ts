@@ -1,3 +1,4 @@
+import { readableErrors } from '@/lib/judge/errors';
 import { ExecutionErrorCode, ExecutionVerdict, PistonResult } from './types';
 import { callFreeModelJSON, hasFreeModelProvider } from './freemodel';
 import { prepareProgram } from './judge/harness';
@@ -158,7 +159,7 @@ export async function executeCode(
   let lastErrorCode: ExecutionErrorCode = 'PROVIDER_CONNECTION_ERROR';
   for (const [index, provider] of providers.entries()) {
     try {
-      return correctLineNumbers(await provider(), normLang, program.lineOffset);
+      return withReadableErrors(await provider(), normLang, code, program.lineOffset);
     } catch (error: unknown) {
       lastErrorCode = classifyProviderError(error);
       const message = error instanceof Error ? error.message : String(error);
@@ -177,14 +178,9 @@ export async function executeCode(
   return unavailableResult(lastErrorCode);
 }
 
-/** Python tracebacks count the prelude we add, so shift them back to the user's own lines. */
-function correctLineNumbers(result: PistonResult, language: string, offset: number): PistonResult {
-  if (offset === 0 || !language.startsWith('py') || !result.stderr) return result;
-  return {
-    ...result,
-    stderr: result.stderr.replace(/(File "[^"]*", line )(\d+)/g, (match, prefix: string, line: string) =>
-      Number(line) > offset ? `${prefix}${Number(line) - offset}` : match),
-  };
+function withReadableErrors(result: PistonResult, language: string, code: string, offset: number): PistonResult {
+  if (!result.stderr) return result;
+  return { ...result, stderr: readableErrors(result.stderr, language, code, offset, result.verdict !== 'Compilation Error') };
 }
 
 function buildJudge0Headers(endpoint: string): Record<string, string> {

@@ -4,6 +4,7 @@ import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { safeLocalPath } from '@/lib/safePath';
+import { withReturn } from '@/lib/signInLink';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '@/context/AuthContext';
 import { isEmailOtpEnabled } from '@/lib/features';
@@ -70,7 +71,7 @@ function LoginPageInner() {
         const urlError = searchParams.get('error');
         if ((urlError === 'google_not_configured' && data.google) || (urlError === 'github_not_configured' && data.github)) {
           setError(null);
-          router.replace('/login');
+          router.replace(withReturn('/login', nextPath));
         }
       })
       .catch(() => undefined);
@@ -283,7 +284,7 @@ function LoginPageInner() {
           <div className="space-y-3 mb-5">
             {providers.github ? (
               <a
-                href="/api/auth/github"
+                href={withReturn('/api/auth/github', nextPath)}
                 className="w-full flex items-center justify-center gap-3 px-4 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-white text-xs sm:text-sm font-semibold shadow-lg hover:border-slate-700 transition group"
               >
                 <Github className="w-4 h-4 shrink-0" />
@@ -298,7 +299,7 @@ function LoginPageInner() {
 
             {providers.google ? (
               <a
-                href="/api/auth/google"
+                href={withReturn('/api/auth/google', nextPath)}
                 className="w-full flex items-center justify-center gap-3 px-4 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-white text-xs sm:text-sm font-semibold shadow-lg hover:border-slate-700 transition group"
               >
                 <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
@@ -698,7 +699,7 @@ function LoginPageInner() {
           <div className="mt-6 pt-5 border-t border-slate-800/80 text-center text-xs text-slate-400">
             Don&apos;t have an account?{' '}
             <Link
-              href="/register"
+              href={withReturn('/register', nextPath)}
               className="font-bold text-amber-300 hover:text-amber-200 underline underline-offset-4 transition"
             >
               Create Account

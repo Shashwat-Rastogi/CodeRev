@@ -23,6 +23,7 @@ import {
 import { ExecuteApiResponse, SubmissionApiResponse, TestCaseResult } from '@/lib/types';
 import CodeReviewModal from '@/components/guidance/CodeReviewModal';
 import TutorDrawer from '@/components/guidance/TutorDrawer';
+import { withReturn } from '@/lib/signInLink';
 import { useAuth } from '@/context/AuthContext';
 import { clearDraft, readDraft, readEditorLanguage, saveDraft, saveEditorLanguage } from '@/lib/drafts';
 import { DEFAULT_CPP_FALLBACK, standardizeCppStarterCode } from '@/lib/cppTemplate';
@@ -306,7 +307,6 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
       const data = await response.json();
       if (response.ok) {
         setSubmissionResult(data);
-        setIsReviewModalOpen(true);
         if (data.learning) {
           onMistakeDetected?.({
             verdict: data.verdict,
@@ -712,13 +712,13 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <Link
-                      href="/login"
+                      href={withReturn('/login', `/problems/${problemSlug}`)}
                       className="px-4 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#08080a] text-xs font-bold transition"
                     >
                       Sign In
                     </Link>
                     <Link
-                      href="/register"
+                      href={withReturn('/register', `/problems/${problemSlug}`)}
                       className="px-4 py-2 rounded-lg bg-[#111115] hover:bg-[#17171b] text-slate-200 border border-white/10 text-xs font-semibold transition"
                     >
                       Create Account
@@ -835,6 +835,14 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
                           {submissionResult.failedTestCase.actualOutput || submissionResult.failedTestCase.error}
                         </pre>
                       </div>
+                      {submissionResult.failedTestCase.actualOutput && submissionResult.failedTestCase.error && (
+                        <div>
+                          <div className="text-slate-400 text-[11px] font-sans">Error:</div>
+                          <pre className="p-2 bg-slate-900 rounded border border-slate-800 text-rose-300 text-xs overflow-x-auto">
+                            {submissionResult.failedTestCase.error}
+                          </pre>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -859,7 +867,9 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
                           {executeResult.verdict}
                         </div>
                         <div className="text-[11px] text-slate-400 font-sans">
-                          Custom Run Execution
+                          {executeResult.testResults?.[0]?.expectedOutput === 'N/A (Custom Run)' || !executeResult.testResults?.length
+                            ? 'Your custom input'
+                            : `Passed ${executeResult.testResults.filter((result) => result.passed).length} / ${executeResult.testResults.length} sample cases`}
                         </div>
                       </div>
                     </div>

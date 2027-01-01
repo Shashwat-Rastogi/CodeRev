@@ -171,8 +171,14 @@ export default function MockInterviewPage() {
   }, [timerActive, timeLeft]);
 
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    // Scroll the chat itself. scrollIntoView also moved the whole page down to the footer.
+    const feed = chatEndRef.current?.parentElement;
+    feed?.scrollTo({ top: feed.scrollHeight, behavior: 'smooth' });
   }, [messages]);
+
+  useEffect(() => {
+    if (stage === 'interview') window.scrollTo(0, 0);
+  }, [stage]);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
