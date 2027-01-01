@@ -21,6 +21,8 @@ export interface PreparedProgram {
   stdin: string;
   /** Lines added above the user's code, used to correct reported line numbers. */
   lineOffset: number;
+  /** Python only: the expression that names the user's function or class. */
+  entry?: string;
 }
 
 type NodeKind = 'tree' | 'list' | 'lists' | 'void' | '';
@@ -114,7 +116,8 @@ function prepareAdapted(adapter: Adapter, family: Family, code: string, rawArgs:
   const built = adapter.design && family === 'go'
     ? buildGo(full, { ...entry, name: '__cfNew' }, null)
     : BUILD[family](full, adapter.design ? null : entry, adapter.design ? '__CfGlue' : null, rawArgs, helper);
-  return { ...built, stdin };
+  // The entry names the adapter's function, which only exists inside this program.
+  return { ...built, entry: undefined, stdin };
 }
 
 function languageFamily(language: string): Family | null {
@@ -205,6 +208,7 @@ function buildPython(code: string, entry: SourceFunction | null, design: string 
   return {
     code: `${prelude}${code}\n${future ? nodes : ''}${PYTHON_HARNESS.replace('__CF_ENTRY__', () => target)}`,
     lineOffset: countLines(prelude),
+    entry: target,
   };
 }
 

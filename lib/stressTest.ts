@@ -279,3 +279,53 @@ export function generateInput(fields: FieldSpec[], growth: number, random: Rando
   });
   return parts.join(', ');
 }
+
+/** `any` for values whose shape says too little, such as an empty list. */
+const broadKind = (value: unknown) => (Array.isArray(value) ? 'a list' : isString(value) ? 'text in "quotes"' : typeof value === 'boolean' ? 'true or false' : typeof value === 'number' ? 'a number' : 'any');
+
+/**
+ * Explains why an input typed by hand is not allowed, or returns null. Rules it cannot read are let
+ * through, because refusing a valid input is worse than accepting a doubtful one.
+ */
+export function explainInvalidInput(input: string, sampleInputs: string[], constraints: string): string | null {
+  const samples = sampleInputs.map(parseSampleInput).filter((sample): sample is SampleField[] => sample !== null);
+  if (samples.length === 0) return null;
+  const expected = samples[0];
+  const fields = parseSampleInput(input);
+  const layout = `Write it like the example: ${sampleInputs.find((sample) => parseSampleInput(sample))}`;
+  if (!fields || fields.map((field) => field.name).join() !== expected.map((field) => field.name).join()) return layout;
+
+  const plain = constraints.replace(/[`*]/g, '');
+  for (const [index, { name, value }] of fields.entries()) {
+    const wanted = broadKind(expected[index].value);
+    if (wanted !== 'any' && broadKind(value) !== wanted) return `${name} should be ${wanted}. ${layout}`;
+
+    const check = (range: [number, number] | null, actual: number, label: string) =>
+      (range && (actual < range[0] || actual > range[1]) ? `The constraints need ${label} to be ${range[1] === Infinity ? `at least ${range[0]}` : `between ${range[0]} and ${range[1]}`}.` : null);
+    const about = plain.split('\n').filter((line) => new RegExp(`\\b${name}\\b`).test(line)).join('\n');
+    if (typeof value === 'number') {
+      const problem = check(findRange(constraints, name), value, name);
+      if (problem) return problem;
+      const limit = plain.match(new RegExp(`\\b${name}\\b\\s*<=\\s*(\\w+)\\.length`))?.[1];
+      const sized = fields.find((field) => field.name === limit)?.value;
+      if ((Array.isArray(sized) || isString(sized)) && value > sized.length) return `The constraints need ${name} to be at most the length of ${limit}.`;
+    }
+    if (!Array.isArray(value) && !isString(value)) continue;
+    const isTree = value.includes(null as never);
+    const lengthProblem = isTree ? null : check(findRange(constraints, `${name}.length`), value.length, `the length of ${name}`);
+    if (lengthProblem) return lengthProblem;
+    if (!Array.isArray(value)) continue;
+    const numbers = value.flat(2).filter(isInt);
+    const range = findRange(constraints, `${name}[i]`) ?? findRange(constraints, `${name}[i][j]`);
+    for (const number of numbers) {
+      const problem = check(range, number, `every value in ${name}`);
+      if (problem) return problem;
+    }
+    if (value.every(isInt)) {
+      if (NO_REPEATS.test(about) && new Set(value).size < value.length) return `The constraints say the values in ${name} are all different.`;
+      const ascending = /\b(?:sorted|non-decreasing)\b/i.test(about) && !/rotated|non-increasing|descending/i.test(about);
+      if (ascending && value.some((item, at) => at > 0 && item < (value as number[])[at - 1])) return `The constraints say ${name} is sorted.`;
+    }
+  }
+  return null;
+}
