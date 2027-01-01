@@ -5,7 +5,7 @@ import { FileText, ArrowLeft } from 'lucide-react';
 export const metadata: Metadata = {
   title: 'Terms of Service',
   description:
-    'Terms governing acceptable use, sandbox execution rules, AI guidance disclaimers, and account termination on CodeRev.',
+    'Terms governing acceptable use, sandbox execution rules, AI guidance disclaimers, and account termination on AlgoLume.',
   alternates: { canonical: '/terms' },
 };
 
@@ -39,7 +39,7 @@ export default function TermsPage() {
         <section className="space-y-3 bg-[#111115] border border-white/10 rounded-xl p-5 sm:p-6">
           <h2 className="text-lg font-semibold text-white">1. Acceptable Use</h2>
           <p className="text-sm text-slate-300 leading-relaxed">
-            CodeRev is provided for data-structures practice, competitive programming contests, and
+            AlgoLume is provided for data-structures practice, competitive programming contests, and
             technical interview preparation. You agree not to:
           </p>
           <ul className="list-disc pl-5 space-y-1.5 text-sm text-slate-300 leading-relaxed">
@@ -82,7 +82,7 @@ export default function TermsPage() {
             <Link href="/account-deletion" className="text-amber-300 hover:text-amber-200 underline">
               Account Deletion page
             </Link>
-            . CodeRev reserves the right to suspend or terminate accounts that violate these terms,
+            . AlgoLume reserves the right to suspend or terminate accounts that violate these terms,
             abuse execution sandboxes, or compromise platform security. Questions regarding these terms
             can be directed through our{' '}
             <Link href="/contact" className="text-amber-300 hover:text-amber-200 underline">

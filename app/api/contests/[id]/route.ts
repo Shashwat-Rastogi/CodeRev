@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { contestTitle } from '@/lib/contestSchedule';
 import { getSessionFromRequest } from '@/lib/auth';
 import { finalizeContestRatings } from '@/lib/contestRatings';
 import { ensureContestProblemLinks } from '@/lib/contestProblems';
@@ -131,7 +132,7 @@ export async function GET(
     return NextResponse.json({
       contest: {
         id: contest.id,
-        title: contest.title,
+        title: contestTitle(contest.title),
         description: contest.description,
         startTime: contest.startTime,
         endTime: contest.endTime,

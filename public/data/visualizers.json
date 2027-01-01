@@ -1,450 +1,450 @@
 {
-  "23519cc3-cb93-4a55-87cc-32d6b494125e": {
-    "problemId": "23519cc3-cb93-4a55-87cc-32d6b494125e",
+  "be3ad129-faa0-477b-9e5e-3b67b1671e85": {
+    "problemId": "be3ad129-faa0-477b-9e5e-3b67b1671e85",
     "pattern": "dp",
     "lessonPath": "/dp/maximal-square",
     "hasVisualizer": true
   },
-  "9a6a78cd-2f04-4769-8f1b-c0f4ff4efd1f": {
-    "problemId": "9a6a78cd-2f04-4769-8f1b-c0f4ff4efd1f",
+  "874219d7-e65d-49df-8506-cda15150a85e": {
+    "problemId": "874219d7-e65d-49df-8506-cda15150a85e",
     "pattern": "linked-list",
     "lessonPath": "/linked-list/lru-cache",
     "hasVisualizer": true
   },
-  "eb3ff9eb-4845-4cdb-89bc-a9bad283eb4e": {
-    "problemId": "eb3ff9eb-4845-4cdb-89bc-a9bad283eb4e",
+  "bb8dcfab-68b1-4082-95c2-418ab060cb6e": {
+    "problemId": "bb8dcfab-68b1-4082-95c2-418ab060cb6e",
     "pattern": "backtracking",
     "lessonPath": "/backtracking/generate-parentheses",
     "hasVisualizer": true
   },
-  "74c8df16-ac27-4da8-9ca7-b5832f100c4b": {
-    "problemId": "74c8df16-ac27-4da8-9ca7-b5832f100c4b",
+  "820c1137-2fba-438c-ab02-c768ba55da54": {
+    "problemId": "820c1137-2fba-438c-ab02-c768ba55da54",
     "pattern": "dfs",
     "lessonPath": "/dfs/flood-fill",
     "hasVisualizer": true
   },
-  "e39e2389-4361-4488-926c-c0af40b334a9": {
-    "problemId": "e39e2389-4361-4488-926c-c0af40b334a9",
+  "239023c1-f2f4-4d34-a1fd-d98a52c7a745": {
+    "problemId": "239023c1-f2f4-4d34-a1fd-d98a52c7a745",
     "pattern": "greedy",
     "lessonPath": "/greedy/gas-station",
     "hasVisualizer": true
   },
-  "37689324-cef6-43df-b6a8-243af8cfb6a5": {
-    "problemId": "37689324-cef6-43df-b6a8-243af8cfb6a5",
+  "94c9dc11-7dae-4fbf-9fac-b0fa933ce3d2": {
+    "problemId": "94c9dc11-7dae-4fbf-9fac-b0fa933ce3d2",
     "pattern": "bit-manipulation",
     "lessonPath": "/bit-manipulation/single-number",
     "hasVisualizer": true
   },
-  "e15b5d9d-3491-4ff1-a87f-0ed3a8c8726a": {
-    "problemId": "e15b5d9d-3491-4ff1-a87f-0ed3a8c8726a",
+  "726b3d8b-bcf5-4ecf-a72e-6c76fc4c7a87": {
+    "problemId": "726b3d8b-bcf5-4ecf-a72e-6c76fc4c7a87",
     "pattern": "bit-manipulation",
     "lessonPath": "/bit-manipulation/reverse-bits",
     "hasVisualizer": true
   },
-  "ed5d96a9-2ec3-40c6-8ac2-f2b565619ea5": {
-    "problemId": "ed5d96a9-2ec3-40c6-8ac2-f2b565619ea5",
+  "5f315462-cb1d-406a-9e30-2133e5ea8b93": {
+    "problemId": "5f315462-cb1d-406a-9e30-2133e5ea8b93",
     "pattern": "dfs",
     "lessonPath": "/dfs/path-sum-ii",
     "hasVisualizer": true
   },
-  "7456e9aa-0ec4-4c4e-aae4-4563d853fe22": {
-    "problemId": "7456e9aa-0ec4-4c4e-aae4-4563d853fe22",
+  "80697465-f3da-4b60-8b45-efd179c4333f": {
+    "problemId": "80697465-f3da-4b60-8b45-efd179c4333f",
     "pattern": "two-pointers",
     "lessonPath": "/two-pointers/move-zeroes",
     "hasVisualizer": true
   },
-  "87716d19-460e-4d60-815c-91a1d6d62bf9": {
-    "problemId": "87716d19-460e-4d60-815c-91a1d6d62bf9",
+  "695f9c6e-d276-4bd4-937b-d85c5f340312": {
+    "problemId": "695f9c6e-d276-4bd4-937b-d85c5f340312",
     "pattern": "bit-manipulation",
     "lessonPath": "/bit-manipulation/missing-number",
     "hasVisualizer": true
   },
-  "58cfa85e-d869-4689-8604-9a7ef7c1032e": {
-    "problemId": "58cfa85e-d869-4689-8604-9a7ef7c1032e",
+  "6b9de72c-1df4-46f5-a610-4b311fafb88c": {
+    "problemId": "6b9de72c-1df4-46f5-a610-4b311fafb88c",
     "pattern": "backtracking",
     "lessonPath": "/backtracking/palindrome-partitioning",
     "hasVisualizer": true
   },
-  "1585cb19-2c20-4176-ba76-bbdf9e3ded75": {
-    "problemId": "1585cb19-2c20-4176-ba76-bbdf9e3ded75",
+  "b2e037ee-53f2-4f9f-9532-4844fa1d5e46": {
+    "problemId": "b2e037ee-53f2-4f9f-9532-4844fa1d5e46",
     "pattern": "bit-manipulation",
     "lessonPath": "/bit-manipulation/sum-of-two-integers",
     "hasVisualizer": true
   },
-  "49237128-72b6-42e7-be0b-22a1795dd310": {
-    "problemId": "49237128-72b6-42e7-be0b-22a1795dd310",
+  "b81a3831-23be-4e05-8465-6900d9270477": {
+    "problemId": "b81a3831-23be-4e05-8465-6900d9270477",
     "pattern": "dfs",
     "lessonPath": "/dfs/same-tree",
     "hasVisualizer": true
   },
-  "b34020a0-9538-4f0c-8730-9fbf6e490229": {
-    "problemId": "b34020a0-9538-4f0c-8730-9fbf6e490229",
+  "72a6b4d5-fda0-44a9-95db-7d1923b007f2": {
+    "problemId": "72a6b4d5-fda0-44a9-95db-7d1923b007f2",
     "pattern": "backtracking",
     "lessonPath": "/backtracking/n-queens",
     "hasVisualizer": true
   },
-  "f21ac100-25fe-4656-bf68-a0baf1646e59": {
-    "problemId": "f21ac100-25fe-4656-bf68-a0baf1646e59",
+  "f53d49c1-9022-4681-99d2-6e9783c77639": {
+    "problemId": "f53d49c1-9022-4681-99d2-6e9783c77639",
     "pattern": "arrays-hashing",
     "lessonPath": "/arrays-hashing/contains-duplicate",
     "hasVisualizer": true
   },
-  "db968fb0-7989-4aa4-8f8e-c1755283795a": {
-    "problemId": "db968fb0-7989-4aa4-8f8e-c1755283795a",
+  "5a260867-06f4-4d85-ba17-047a216fe0b0": {
+    "problemId": "5a260867-06f4-4d85-ba17-047a216fe0b0",
     "pattern": "arrays-hashing",
     "lessonPath": "/arrays-hashing/group-anagrams",
     "hasVisualizer": true
   },
-  "5b87cc76-f7f3-4320-9b5c-5714d638f590": {
-    "problemId": "5b87cc76-f7f3-4320-9b5c-5714d638f590",
+  "ca384dd0-af1f-461d-a979-1965280b9e47": {
+    "problemId": "ca384dd0-af1f-461d-a979-1965280b9e47",
     "pattern": "binary-search",
     "lessonPath": "/binary-search/split-array-largest-sum",
     "hasVisualizer": true
   },
-  "3c90c8e1-3402-4326-b545-889741ccd7e6": {
-    "problemId": "3c90c8e1-3402-4326-b545-889741ccd7e6",
+  "bdddb283-71ff-47b0-b179-2e7e701ea963": {
+    "problemId": "bdddb283-71ff-47b0-b179-2e7e701ea963",
     "pattern": "greedy",
     "lessonPath": "/greedy/jump-game",
     "hasVisualizer": true
   },
-  "8f7ba2d7-2700-46fc-8fd5-5862c58ae35a": {
-    "problemId": "8f7ba2d7-2700-46fc-8fd5-5862c58ae35a",
+  "fb09d32f-67f1-4d9f-b401-7adbd22b3f80": {
+    "problemId": "fb09d32f-67f1-4d9f-b401-7adbd22b3f80",
     "pattern": "graphs",
     "lessonPath": "/graphs/course-schedule",
     "hasVisualizer": true
   },
-  "0d4e3f81-b807-408a-bfd2-3fc6d2853609": {
-    "problemId": "0d4e3f81-b807-408a-bfd2-3fc6d2853609",
+  "7de3eea8-0f09-498c-932f-6acc7ab659ed": {
+    "problemId": "7de3eea8-0f09-498c-932f-6acc7ab659ed",
     "pattern": "intervals",
     "lessonPath": "/intervals/non-overlapping-intervals",
     "hasVisualizer": true
   },
-  "67d220cd-9ae9-42d5-85b9-e3d9527eaa12": {
-    "problemId": "67d220cd-9ae9-42d5-85b9-e3d9527eaa12",
+  "4d294eea-550c-4b4b-9c1f-4caf229a8248": {
+    "problemId": "4d294eea-550c-4b4b-9c1f-4caf229a8248",
     "pattern": "arrays-hashing",
     "lessonPath": "/arrays-hashing/valid-anagram",
     "hasVisualizer": true
   },
-  "7a6e46b5-a7d1-47db-8497-3cd7662ee45b": {
-    "problemId": "7a6e46b5-a7d1-47db-8497-3cd7662ee45b",
+  "9cf5ea05-90bc-4317-98cd-a5eda96f69c4": {
+    "problemId": "9cf5ea05-90bc-4317-98cd-a5eda96f69c4",
     "pattern": "linked-list",
     "lessonPath": "/linked-list/swap-nodes-in-pairs",
     "hasVisualizer": true
   },
-  "0a874706-3aa6-4eaf-9e9d-734423ab6271": {
-    "problemId": "0a874706-3aa6-4eaf-9e9d-734423ab6271",
+  "1494df3d-53c4-4465-8d25-abeae576e0d3": {
+    "problemId": "1494df3d-53c4-4465-8d25-abeae576e0d3",
     "pattern": "two-pointers",
     "lessonPath": "/two-pointers/valid-palindrome",
     "hasVisualizer": true
   },
-  "22b2233d-f97e-4543-b0a6-ee836c857996": {
-    "problemId": "22b2233d-f97e-4543-b0a6-ee836c857996",
+  "eea9ffb3-6320-4b7b-b6c1-eb66fb5248f6": {
+    "problemId": "eea9ffb3-6320-4b7b-b6c1-eb66fb5248f6",
     "pattern": "dp",
     "lessonPath": "/dp/climbing-stairs",
     "hasVisualizer": true
   },
-  "bd0a9384-1a63-42a0-a831-3f119fd8b303": {
-    "problemId": "bd0a9384-1a63-42a0-a831-3f119fd8b303",
+  "9ddbb445-4c64-4628-bc91-a5c81afe2dee": {
+    "problemId": "9ddbb445-4c64-4628-bc91-a5c81afe2dee",
     "pattern": "dp",
     "lessonPath": "/dp/edit-distance",
     "hasVisualizer": true
   },
-  "9142c39b-81cb-4157-a972-20550d40262b": {
-    "problemId": "9142c39b-81cb-4157-a972-20550d40262b",
+  "15884777-6409-4042-836c-d70b485fe9f8": {
+    "problemId": "15884777-6409-4042-836c-d70b485fe9f8",
     "pattern": "graphs",
     "lessonPath": "/graphs/course-schedule-ii",
     "hasVisualizer": true
   },
-  "045e8471-9a67-495d-b3b6-5f5c4440955d": {
-    "problemId": "045e8471-9a67-495d-b3b6-5f5c4440955d",
+  "29b9e888-fa07-4e59-9909-1f8a2111b171": {
+    "problemId": "29b9e888-fa07-4e59-9909-1f8a2111b171",
     "pattern": "graphs",
     "lessonPath": "/graphs/word-ladder",
     "hasVisualizer": true
   },
-  "4f48ebc0-68af-4e8d-86e6-e52213139c02": {
-    "problemId": "4f48ebc0-68af-4e8d-86e6-e52213139c02",
+  "418a03cd-23c6-4e80-8ba5-898194f88119": {
+    "problemId": "418a03cd-23c6-4e80-8ba5-898194f88119",
     "pattern": "dfs",
     "lessonPath": "/dfs/number-of-islands",
     "hasVisualizer": true
   },
-  "9612b3aa-93f0-4cc1-9176-0d8d8f80fbda": {
-    "problemId": "9612b3aa-93f0-4cc1-9176-0d8d8f80fbda",
+  "f2aba307-df28-4573-a63b-3ca5a067e8b5": {
+    "problemId": "f2aba307-df28-4573-a63b-3ca5a067e8b5",
     "pattern": "dp",
     "lessonPath": "/dp/coin-change",
     "hasVisualizer": true
   },
-  "4ce8f87a-e114-44ac-8511-ff6d2b22fc9f": {
-    "problemId": "4ce8f87a-e114-44ac-8511-ff6d2b22fc9f",
+  "d76c25d3-c0c2-4e38-9046-81ecd00aafd5": {
+    "problemId": "d76c25d3-c0c2-4e38-9046-81ecd00aafd5",
     "pattern": "stack",
     "lessonPath": "/stack/longest-valid-parentheses",
     "hasVisualizer": true
   },
-  "b8177c59-02b0-4696-9a0f-e6c1fbbc4c47": {
-    "problemId": "b8177c59-02b0-4696-9a0f-e6c1fbbc4c47",
+  "cdb65664-8169-4132-8ada-72ce0c50db08": {
+    "problemId": "cdb65664-8169-4132-8ada-72ce0c50db08",
     "pattern": "dp",
     "lessonPath": "/dp/decode-ways",
     "hasVisualizer": true
   },
-  "f5db48c9-649c-4e36-945d-e95ce9c2c871": {
-    "problemId": "f5db48c9-649c-4e36-945d-e95ce9c2c871",
+  "c1c31680-9a28-4660-b927-5690cf5ab98e": {
+    "problemId": "c1c31680-9a28-4660-b927-5690cf5ab98e",
     "pattern": "linked-list",
     "lessonPath": "/linked-list/reorder-list",
     "hasVisualizer": true
   },
-  "fdc8a657-ff0d-480b-a644-87510b5cd717": {
-    "problemId": "fdc8a657-ff0d-480b-a644-87510b5cd717",
+  "8cfe71b2-31b0-41ab-a7ae-d964b2cbfb04": {
+    "problemId": "8cfe71b2-31b0-41ab-a7ae-d964b2cbfb04",
     "pattern": "heap",
     "lessonPath": "/heap/find-k-closest-elements",
     "hasVisualizer": true
   },
-  "3878d327-9a92-4972-af65-901741b31d4f": {
-    "problemId": "3878d327-9a92-4972-af65-901741b31d4f",
+  "33140f13-a480-4e53-801e-15c3aca8d15c": {
+    "problemId": "33140f13-a480-4e53-801e-15c3aca8d15c",
     "pattern": "heap",
     "lessonPath": "/heap/merge-k-sorted-lists",
     "hasVisualizer": true
   },
-  "43b93470-bfd4-4c03-ae8d-26c3874585a0": {
-    "problemId": "43b93470-bfd4-4c03-ae8d-26c3874585a0",
+  "e2c64ef3-9696-4b5f-b1fc-bca767d3e6b5": {
+    "problemId": "e2c64ef3-9696-4b5f-b1fc-bca767d3e6b5",
     "pattern": "stack",
     "lessonPath": "/stack/daily-temperatures",
     "hasVisualizer": true
   },
-  "fa4fbd10-4582-4a18-a0c5-3fa4fbd612b4": {
-    "problemId": "fa4fbd10-4582-4a18-a0c5-3fa4fbd612b4",
+  "64fc2edd-3a43-4cd2-807f-8fe9ec63d6b8": {
+    "problemId": "64fc2edd-3a43-4cd2-807f-8fe9ec63d6b8",
     "pattern": "two-pointers",
     "lessonPath": "/two-pointers/valid-triangle-number",
     "hasVisualizer": true
   },
-  "453cabec-1626-4a52-9ce4-b570351724f7": {
-    "problemId": "453cabec-1626-4a52-9ce4-b570351724f7",
+  "4585e748-fbde-4226-868b-0cd98a39fb28": {
+    "problemId": "4585e748-fbde-4226-868b-0cd98a39fb28",
     "pattern": "prefix-sum",
     "lessonPath": "/prefix-sum/subarray-sum-equals-k",
     "hasVisualizer": true
   },
-  "2039d892-505a-48bd-9bc8-ec638df0fa85": {
-    "problemId": "2039d892-505a-48bd-9bc8-ec638df0fa85",
+  "6ced7362-24ac-4b15-a2de-483610185305": {
+    "problemId": "6ced7362-24ac-4b15-a2de-483610185305",
     "pattern": "dfs",
     "lessonPath": "/dfs/surrounded-regions",
     "hasVisualizer": true
   },
-  "0731af54-4bdc-41ce-901c-2235e38cd440": {
-    "problemId": "0731af54-4bdc-41ce-901c-2235e38cd440",
+  "fcf47b5d-488f-4fe7-8249-12348cca4f8a": {
+    "problemId": "fcf47b5d-488f-4fe7-8249-12348cca4f8a",
     "pattern": "backtracking",
     "lessonPath": "/backtracking/combination-sum",
     "hasVisualizer": true
   },
-  "480737ca-f972-4d09-9da2-b3fc00967b18": {
-    "problemId": "480737ca-f972-4d09-9da2-b3fc00967b18",
+  "374e3854-64e1-4f7f-96cb-b2018127a8e2": {
+    "problemId": "374e3854-64e1-4f7f-96cb-b2018127a8e2",
     "pattern": "greedy",
     "lessonPath": "/greedy/jump-game-ii",
     "hasVisualizer": true
   },
-  "29311302-66c2-44b7-a016-821c1e684c2f": {
-    "problemId": "29311302-66c2-44b7-a016-821c1e684c2f",
+  "5bef077a-5e00-43f9-b9ab-570b9e76282f": {
+    "problemId": "5bef077a-5e00-43f9-b9ab-570b9e76282f",
     "pattern": "stack",
     "lessonPath": "/stack/min-stack",
     "hasVisualizer": true
   },
-  "20b23559-f7ce-4b04-ba40-328ec36f0638": {
-    "problemId": "20b23559-f7ce-4b04-ba40-328ec36f0638",
+  "16894fff-c187-4b2b-8a65-04d7359f35eb": {
+    "problemId": "16894fff-c187-4b2b-8a65-04d7359f35eb",
     "pattern": "backtracking",
     "lessonPath": "/backtracking/subsets",
     "hasVisualizer": true
   },
-  "fec05a7e-eede-40be-9a2a-37db31ab2699": {
-    "problemId": "fec05a7e-eede-40be-9a2a-37db31ab2699",
+  "1196d44c-66f1-46b4-b51b-9d5df7e7ea66": {
+    "problemId": "1196d44c-66f1-46b4-b51b-9d5df7e7ea66",
     "pattern": "two-pointers",
     "lessonPath": "/two-pointers/container-with-most-water",
     "hasVisualizer": true
   },
-  "29377a0f-1084-49b1-96e4-00b120944ad3": {
-    "problemId": "29377a0f-1084-49b1-96e4-00b120944ad3",
+  "a7e2aa90-e36d-4955-bbcc-7037a6ca7dce": {
+    "problemId": "a7e2aa90-e36d-4955-bbcc-7037a6ca7dce",
     "pattern": "bit-manipulation",
     "lessonPath": "/bit-manipulation/number-of-1-bits",
     "hasVisualizer": true
   },
-  "c2faef52-d02f-4aca-ba05-563bb23da27c": {
-    "problemId": "c2faef52-d02f-4aca-ba05-563bb23da27c",
+  "357b31ef-a5f4-4362-b401-00d885cab131": {
+    "problemId": "357b31ef-a5f4-4362-b401-00d885cab131",
     "pattern": "matrices",
     "lessonPath": "/matrices/rotate-image",
     "hasVisualizer": true
   },
-  "ed2c6d14-0950-4377-a9f5-090c5ba12992": {
-    "problemId": "ed2c6d14-0950-4377-a9f5-090c5ba12992",
+  "897cda76-3935-4391-95a0-599d1f127b5f": {
+    "problemId": "897cda76-3935-4391-95a0-599d1f127b5f",
     "pattern": "linked-list",
     "lessonPath": "/linked-list/add-two-numbers",
     "hasVisualizer": true
   },
-  "f3143760-4e29-4614-b05b-62505eafa292": {
-    "problemId": "f3143760-4e29-4614-b05b-62505eafa292",
+  "1ad9898c-383b-44dc-9028-4d92c21ff50f": {
+    "problemId": "1ad9898c-383b-44dc-9028-4d92c21ff50f",
     "pattern": "intervals",
     "lessonPath": "/intervals/merge-intervals",
     "hasVisualizer": true
   },
-  "bda3abad-a2ed-4dc4-9b42-b3538c85081d": {
-    "problemId": "bda3abad-a2ed-4dc4-9b42-b3538c85081d",
+  "f97d90c4-101f-457a-9f30-521e9e36198f": {
+    "problemId": "f97d90c4-101f-457a-9f30-521e9e36198f",
     "pattern": "linked-list",
     "lessonPath": "/linked-list/merge-two-sorted-lists",
     "hasVisualizer": true
   },
-  "e96d24fa-b0f5-40a9-8d2b-8116c9692487": {
-    "problemId": "e96d24fa-b0f5-40a9-8d2b-8116c9692487",
+  "6563ba0f-e450-4d7c-a070-7d77746d36a1": {
+    "problemId": "6563ba0f-e450-4d7c-a070-7d77746d36a1",
     "pattern": "two-pointers",
     "lessonPath": "/two-pointers/trapping-rain-water",
     "hasVisualizer": true
   },
-  "39a51fdb-7228-4cd0-8a18-faa9656ec695": {
-    "problemId": "39a51fdb-7228-4cd0-8a18-faa9656ec695",
+  "31da3aa6-8be8-4ea7-93bf-14d5ff1bc0b5": {
+    "problemId": "31da3aa6-8be8-4ea7-93bf-14d5ff1bc0b5",
     "pattern": "linked-list",
     "lessonPath": "/linked-list/linked-list-cycle",
     "hasVisualizer": true
   },
-  "6ea90ad3-4b53-4c82-8222-28d7ccbdc02b": {
-    "problemId": "6ea90ad3-4b53-4c82-8222-28d7ccbdc02b",
+  "b97316c3-59a5-4f35-a3ba-dadc992b90a0": {
+    "problemId": "b97316c3-59a5-4f35-a3ba-dadc992b90a0",
     "pattern": "graphs",
     "lessonPath": "/graphs/redundant-connection",
     "hasVisualizer": true
   },
-  "243de1d2-e781-4de7-80f0-47b83da722f0": {
-    "problemId": "243de1d2-e781-4de7-80f0-47b83da722f0",
+  "6b04bc12-dfa4-451c-8d01-e67af6b74a4c": {
+    "problemId": "6b04bc12-dfa4-451c-8d01-e67af6b74a4c",
     "pattern": "arrays-hashing",
     "lessonPath": "/arrays-hashing/two-sum",
     "hasVisualizer": true
   },
-  "8760fa49-8c75-4df2-aa83-4673b5ed7ea7": {
-    "problemId": "8760fa49-8c75-4df2-aa83-4673b5ed7ea7",
+  "6a3f7b5e-138b-4ddb-b009-1423c91ffba3": {
+    "problemId": "6a3f7b5e-138b-4ddb-b009-1423c91ffba3",
     "pattern": "sliding-window",
     "lessonPath": "/sliding-window/permutation-in-string",
     "hasVisualizer": true
   },
-  "20d3c1ad-f44e-49f2-b27e-b5c4e5bbd95a": {
-    "problemId": "20d3c1ad-f44e-49f2-b27e-b5c4e5bbd95a",
+  "5cfe9185-7dca-4b54-86be-41fc9723a195": {
+    "problemId": "5cfe9185-7dca-4b54-86be-41fc9723a195",
     "pattern": "backtracking",
     "lessonPath": "/backtracking/word-search",
     "hasVisualizer": true
   },
-  "035169fb-b2e7-47d3-ab91-396f99ac3a64": {
-    "problemId": "035169fb-b2e7-47d3-ab91-396f99ac3a64",
+  "5bdb6795-e175-4058-9179-698d92c58c47": {
+    "problemId": "5bdb6795-e175-4058-9179-698d92c58c47",
     "pattern": "matrices",
     "lessonPath": "/matrices/set-matrix-zeroes",
     "hasVisualizer": true
   },
-  "883d5bb9-c3ac-493d-90e3-1cd59f295adb": {
-    "problemId": "883d5bb9-c3ac-493d-90e3-1cd59f295adb",
+  "1b9b5359-84e4-4ec9-9708-a25d62d2c88e": {
+    "problemId": "1b9b5359-84e4-4ec9-9708-a25d62d2c88e",
     "pattern": "stack",
     "lessonPath": "/stack/valid-parentheses",
     "hasVisualizer": true
   },
-  "02d1bd0c-1cb3-4e9b-bd6f-428d0a801379": {
-    "problemId": "02d1bd0c-1cb3-4e9b-bd6f-428d0a801379",
+  "0baee395-0710-43cd-a56a-16ef3d5118ad": {
+    "problemId": "0baee395-0710-43cd-a56a-16ef3d5118ad",
     "pattern": "sliding-window",
     "lessonPath": "/sliding-window/sliding-window-maximum",
     "hasVisualizer": true
   },
-  "fbf989fa-5b93-4195-aa29-6e7d18ef4452": {
-    "problemId": "fbf989fa-5b93-4195-aa29-6e7d18ef4452",
+  "1260156d-5d6d-4e8a-a54b-af99400743d2": {
+    "problemId": "1260156d-5d6d-4e8a-a54b-af99400743d2",
     "pattern": "dfs",
     "lessonPath": "/dfs/longest-univalue-path",
     "hasVisualizer": true
   },
-  "188ce89b-4453-472b-82d0-b1d7412aedcf": {
-    "problemId": "188ce89b-4453-472b-82d0-b1d7412aedcf",
+  "0403b31f-2a36-485e-aa5c-a7615a9d97ac": {
+    "problemId": "0403b31f-2a36-485e-aa5c-a7615a9d97ac",
     "pattern": "dp",
     "lessonPath": "/dp/counting-bits",
     "hasVisualizer": true
   },
-  "bc081d47-0b92-4de2-a1dd-6ce2e51c7ffb": {
-    "problemId": "bc081d47-0b92-4de2-a1dd-6ce2e51c7ffb",
+  "1432a57c-e4c8-44d6-b8a0-d7e34d1ecc26": {
+    "problemId": "1432a57c-e4c8-44d6-b8a0-d7e34d1ecc26",
     "pattern": "matrices",
     "lessonPath": "/matrices/spiral-matrix",
     "hasVisualizer": true
   },
-  "ed2dd3bb-45b5-42a7-8dfc-1073335ebded": {
-    "problemId": "ed2dd3bb-45b5-42a7-8dfc-1073335ebded",
+  "245db7d8-e3b6-4dba-9942-a1f8a41c43df": {
+    "problemId": "245db7d8-e3b6-4dba-9942-a1f8a41c43df",
     "pattern": "dfs",
     "lessonPath": "/dfs/path-sum",
     "hasVisualizer": true
   },
-  "c3a67a01-6008-4b7e-9c61-ec894000431f": {
-    "problemId": "c3a67a01-6008-4b7e-9c61-ec894000431f",
+  "ad1614c0-0f5d-4da9-86d2-0290500a9408": {
+    "problemId": "ad1614c0-0f5d-4da9-86d2-0290500a9408",
     "pattern": "bfs",
     "lessonPath": "/bfs/01-matrix",
     "hasVisualizer": true
   },
-  "ce03fa48-b401-4f89-8618-c2a51ab23606": {
-    "problemId": "ce03fa48-b401-4f89-8618-c2a51ab23606",
+  "7be28d42-addf-4329-bf2d-52e9af1c7a5b": {
+    "problemId": "7be28d42-addf-4329-bf2d-52e9af1c7a5b",
     "pattern": "dp",
     "lessonPath": "/dp/house-robber",
     "hasVisualizer": true
   },
-  "c7b8a0e1-8cb3-4804-8cfc-c7bd5571d9d3": {
-    "problemId": "c7b8a0e1-8cb3-4804-8cfc-c7bd5571d9d3",
+  "7001b7e3-4707-454a-a56c-7fa8195abdd8": {
+    "problemId": "7001b7e3-4707-454a-a56c-7fa8195abdd8",
     "pattern": "intervals",
     "lessonPath": "/intervals/insert-interval",
     "hasVisualizer": true
   },
-  "ca115211-6d31-4df2-89ee-848410ae85d7": {
-    "problemId": "ca115211-6d31-4df2-89ee-848410ae85d7",
+  "b1b608e6-c18a-4d58-bf9f-df20911ebcd8": {
+    "problemId": "b1b608e6-c18a-4d58-bf9f-df20911ebcd8",
     "pattern": "graphs",
     "lessonPath": "/graphs/network-delay-time",
     "hasVisualizer": true
   },
-  "60886a50-320d-4a69-a51a-112bd185db23": {
-    "problemId": "60886a50-320d-4a69-a51a-112bd185db23",
+  "40fc51fa-4963-459f-8aec-e65e066068ae": {
+    "problemId": "40fc51fa-4963-459f-8aec-e65e066068ae",
     "pattern": "two-pointers",
     "lessonPath": "/two-pointers/sort-colors",
     "hasVisualizer": true
   },
-  "b94c0f0c-2c36-4e65-afb6-50a567f18928": {
-    "problemId": "b94c0f0c-2c36-4e65-afb6-50a567f18928",
+  "2aaac7f4-975b-4eaa-9265-2d12beb8cf77": {
+    "problemId": "2aaac7f4-975b-4eaa-9265-2d12beb8cf77",
     "pattern": "heap",
     "lessonPath": "/heap/task-scheduler",
     "hasVisualizer": true
   },
-  "940a0462-1785-494e-9a7c-6966d2dc8325": {
-    "problemId": "940a0462-1785-494e-9a7c-6966d2dc8325",
+  "0d02a5e5-94ec-4922-bf75-e443c5147e89": {
+    "problemId": "0d02a5e5-94ec-4922-bf75-e443c5147e89",
     "pattern": "dp",
     "lessonPath": "/dp/unique-paths",
     "hasVisualizer": true
   },
-  "8056bb83-0746-4128-8149-50f3f27b7053": {
-    "problemId": "8056bb83-0746-4128-8149-50f3f27b7053",
+  "bc5acca1-5dc4-45ae-8bbb-1ea8df1145fc": {
+    "problemId": "bc5acca1-5dc4-45ae-8bbb-1ea8df1145fc",
     "pattern": "linked-list",
     "lessonPath": "/linked-list/reverse-linked-list",
     "hasVisualizer": true
   },
-  "a5c8a5ff-f064-4872-b02e-3ac5a466bd93": {
-    "problemId": "a5c8a5ff-f064-4872-b02e-3ac5a466bd93",
+  "c4324610-b720-4c38-894d-046b0835451d": {
+    "problemId": "c4324610-b720-4c38-894d-046b0835451d",
     "pattern": "backtracking",
     "lessonPath": "/backtracking/permutations",
     "hasVisualizer": true
   },
-  "7cb5f599-0276-4835-b906-18a62fbc923c": {
-    "problemId": "7cb5f599-0276-4835-b906-18a62fbc923c",
+  "80cc3bff-f9a1-4f29-9bd4-afc177762e72": {
+    "problemId": "80cc3bff-f9a1-4f29-9bd4-afc177762e72",
     "pattern": "binary-search",
     "lessonPath": "/binary-search/binary-search",
     "hasVisualizer": true
   },
-  "5ab87d7e-5e42-4b05-b4c4-644f22ffa858": {
-    "problemId": "5ab87d7e-5e42-4b05-b4c4-644f22ffa858",
+  "359a3afb-43a2-4a0c-abd2-95c01ce97b8c": {
+    "problemId": "359a3afb-43a2-4a0c-abd2-95c01ce97b8c",
     "pattern": "dp",
     "lessonPath": "/dp/longest-increasing-subsequence",
     "hasVisualizer": true
   },
-  "4936e174-ddf3-490d-a4e4-6898e0d4d160": {
-    "problemId": "4936e174-ddf3-490d-a4e4-6898e0d4d160",
+  "3075b7f8-01df-4ec3-be53-29aea8d20a3a": {
+    "problemId": "3075b7f8-01df-4ec3-be53-29aea8d20a3a",
     "pattern": "stack",
     "lessonPath": "/stack/decode-string",
     "hasVisualizer": true
   },
-  "eb655693-59b7-46bd-9eb8-ab5e5e19d6d6": {
-    "problemId": "eb655693-59b7-46bd-9eb8-ab5e5e19d6d6",
+  "4cd956c3-868f-406f-bb1e-9f7d6f550470": {
+    "problemId": "4cd956c3-868f-406f-bb1e-9f7d6f550470",
     "pattern": "linked-list",
     "lessonPath": "/linked-list/palindrome-linked-list",
     "hasVisualizer": true
   },
-  "00388704-08a5-4056-8d4f-891604d3c5fd": {
-    "problemId": "00388704-08a5-4056-8d4f-891604d3c5fd",
+  "84603fa7-b8e7-4422-8846-4b467e88786a": {
+    "problemId": "84603fa7-b8e7-4422-8846-4b467e88786a",
     "pattern": "dp",
     "lessonPath": "/dp/word-break",
     "hasVisualizer": true

@@ -79,7 +79,7 @@ export default function ContestsPage() {
               <Trophy className="w-6 h-6 theme-accent-text" />
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold theme-text tracking-tight">
-              CodeRev Contests & Friend Battles
+              AlgoLume Contests & Friend Battles
             </h1>
           </div>
           <p className="text-xs sm:text-sm theme-muted mt-1">

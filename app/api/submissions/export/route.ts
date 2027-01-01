@@ -58,7 +58,7 @@ export async function GET(request: NextRequest) {
   return new Response(stream, {
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      'Content-Disposition': 'attachment; filename="coderev-submissions.json"',
+      'Content-Disposition': 'attachment; filename="algolume-submissions.json"',
       'Cache-Control': 'no-store',
     },
   });

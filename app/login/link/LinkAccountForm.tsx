@@ -43,7 +43,7 @@ export function LinkAccountForm({ email, providerName }: { email: string; provid
         <div className="text-center space-y-2">
           <h1 className="text-2xl font-black text-white tracking-tight">Connect {providerName}</h1>
           <p className="text-xs sm:text-sm text-slate-400">
-            <span className="text-slate-200 break-all">{email}</span> already has a CodeRev account with a password.{' '}
+            <span className="text-slate-200 break-all">{email}</span> already has an AlgoLume account with a password.{' '}
             {replacing
               ? 'Choose a new password. Your progress stays, and other devices are signed out.'
               : `Enter it once to connect ${providerName}. Your password keeps working.`}
@@ -59,7 +59,7 @@ export function LinkAccountForm({ email, providerName }: { email: string; provid
 
         <div className="space-y-1.5">
           <label htmlFor="link-password" className="text-xs font-semibold text-slate-300">
-            {replacing ? 'New password' : 'CodeRev password'}
+            {replacing ? 'New password' : 'AlgoLume password'}
           </label>
           <div className="relative">
             <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />

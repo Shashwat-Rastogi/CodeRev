@@ -109,7 +109,7 @@ export async function GET(req: NextRequest) {
     const apiHeaders = {
       Authorization: `Bearer ${tokens.access_token}`,
       Accept: 'application/vnd.github+json',
-      'User-Agent': 'CodeRev',
+      'User-Agent': 'AlgoLume',
     };
 
     const [profileResponse, emailsResponse] = await Promise.all([

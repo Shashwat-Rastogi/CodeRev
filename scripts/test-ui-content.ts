@@ -4,7 +4,8 @@ import path from 'node:path';
 const roots = ['app', 'components', 'lib'];
 const extensions = new Set(['.ts', '.tsx']);
 const emojiPattern = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
-const forbiddenBrand = /chaicode/i;
+// The repository is still called CodeRev, so links to it are allowed.
+const forbiddenBrands = [/chaicode/i, /(?<!Shashwat-Rastogi\/)\bCode(?:Rev|Forge)\b/];
 const failures: string[] = [];
 
 function walk(directory: string) {
@@ -14,7 +15,7 @@ function walk(directory: string) {
     else if (extensions.has(path.extname(entry.name))) {
       const source = fs.readFileSync(fullPath, 'utf8');
       if (emojiPattern.test(source)) failures.push(`${fullPath}: emoji character found`);
-      if (forbiddenBrand.test(source)) failures.push(`${fullPath}: forbidden brand reference found`);
+      if (forbiddenBrands.some((brand) => brand.test(source))) failures.push(`${fullPath}: forbidden brand reference found`);
     }
   }
 }

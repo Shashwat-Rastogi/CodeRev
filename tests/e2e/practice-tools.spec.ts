@@ -96,7 +96,7 @@ test('past submissions can be read, reloaded into the editor and exported', asyn
     await expect.poll(() => editorText(page)).toBe(TWO_SUM_PYTHON_SOLUTION);
 
     const exported = await page.request.get('/api/submissions/export');
-    expect(exported.headers()['content-disposition']).toContain('coderev-submissions.json');
+    expect(exported.headers()['content-disposition']).toContain('algolume-submissions.json');
     const { submissions } = await exported.json();
     expect(submissions).toHaveLength(1);
     expect(submissions[0]).toMatchObject({ code: TWO_SUM_PYTHON_SOLUTION, status: 'Accepted', problem: { slug: 'two-sum' } });

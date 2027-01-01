@@ -389,7 +389,7 @@ export async function seedRealProblems() {
 
   const contest = await prisma.contest.create({
     data: {
-      title: 'CodeRev Weekly Contest 1',
+      title: 'AlgoLume Weekly Contest 1',
       description: 'Test your speed and problem-solving skills in our inaugural rated contest!',
       startTime: contestStartTime,
       endTime: contestEndTime,

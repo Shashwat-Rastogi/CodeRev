@@ -10,6 +10,11 @@ const PROBLEM_SET = [
   { difficulty: 'HARD', points: 1000 },
 ];
 
+/** Contests saved before the site was renamed still have an old name in their stored title. */
+export function contestTitle(storedTitle: string): string {
+  return storedTitle.replace(/^Code(?:Rev|Forge)\b/, 'AlgoLume');
+}
+
 /** Sundays at 14:30 UTC, which is 8 PM in India. */
 export function nextWeeklyStart(now: Date): Date {
   const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 14, 30));
@@ -46,7 +51,7 @@ export async function ensureUpcomingContest(now = new Date()): Promise<void> {
     await prisma.contest.create({
       data: {
         id: `weekly-${date}`,
-        title: `CodeRev Weekly Contest ${date}`,
+        title: `AlgoLume Weekly Contest ${date}`,
         description: `${chosen.length} problems in 90 minutes. Your rating changes when at least two people take part.`,
         startTime,
         endTime: new Date(startTime.getTime() + DURATION_MS),
