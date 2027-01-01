@@ -1,5 +1,5 @@
 /** Go 1.13-compatible driver built on reflect. Imports are aliased so they never clash with user imports. */
-export const GO_IMPORTS = '__cf_json "encoding/json"; __cf_fmt "fmt"; __cf_os "os"; __cf_reflect "reflect"; __cf_strings "strings"';
+export const GO_IMPORTS = '__cf_json "encoding/json"; __cf_fmt "fmt"; __cf_os "os"; __cf_reflect "reflect"; __cf_strings "strings"; __cf_crc "hash/crc32"; __cf_time "time"';
 
 export const GO_NODES = {
   TreeNode: 'type TreeNode struct { Val int; Left *TreeNode; Right *TreeNode }\n',
@@ -114,6 +114,22 @@ func main() {
 	var request []interface{}
 	decoder := __cf_json.NewDecoder(__cf_os.Stdin); decoder.UseNumber()
 	if err := decoder.Decode(&request); err != nil { __cf_fail(err.Error()) }
+	if request[0] != "batch" { __cf_fmt.Println(__cf_answer(request)); return }
+	longest, _ := request[3].(__cf_json.Number).Int64()
+	for index, one := range request[2].([]interface{}) {
+		__cf_fmt.Printf("\n%sS%d\n", request[1], index)
+		started := __cf_time.Now()
+		text := __cf_answer(one.([]interface{}))
+		spent := __cf_time.Since(started).Milliseconds()
+		if packed := []byte(__cf_strings.NewReplacer(" ", "", ".0,", ",", ".0]", "]").Replace(text)); len(packed) > int(longest) {
+			text = __cf_fmt.Sprintf("#cf:%d:%08x", len(packed), __cf_crc.ChecksumIEEE(packed))
+		}
+		__cf_fmt.Printf("\n%sE%d %d\n%s\n", request[1], index, spent, text)
+	}
+	__cf_fmt.Printf("\n%sZ\n", request[1])
+}
+
+func __cf_answer(request []interface{}) string {
 	args := request[1].([]interface{})
 	if cycle, err := request[5].(__cf_json.Number).Int64(); err == nil { __cf_cycle = int(cycle) }
 	target := __cf_reflect.ValueOf(__CF_ENTRY__)
@@ -130,16 +146,16 @@ func main() {
 			out, _ := __cf_invoke(method, parameters[i].([]interface{}))
 			if len(out) == 0 { results = append(results, nil) } else { results = append(results, __cf_plain(out[0])) }
 		}
-		__cf_fmt.Println(__cf_show(results)); return
+		return __cf_show(results)
 	}
 	out, in := __cf_invoke(target, args)
 	if len(out) == 0 {
-		if len(in) > 0 { __cf_fmt.Println(__cf_show(__cf_plain(in[0]))) }
-		return
+		if len(in) > 0 { return __cf_show(__cf_plain(in[0])) }
+		return ""
 	}
 	if request[4].(__cf_json.Number).String() == "1" && out[0].Kind() == __cf_reflect.Int {
-		k := int(out[0].Int()); __cf_fmt.Printf("%d, nums = %s\n", k, __cf_show(__cf_plain(in[0].Slice(0, k)))); return
+		k := int(out[0].Int()); return __cf_fmt.Sprintf("%d, nums = %s", k, __cf_show(__cf_plain(in[0].Slice(0, k))))
 	}
-	__cf_fmt.Println(__cf_show(__cf_plain(out[0])))
+	return __cf_show(__cf_plain(out[0]))
 }
 `;

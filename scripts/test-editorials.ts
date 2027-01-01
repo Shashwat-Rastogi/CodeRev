@@ -8,8 +8,6 @@ import path from 'node:path';
 import { readableMath, splitMarkdown } from '../lib/markdownBlocks';
 
 const problems = JSON.parse(fs.readFileSync(path.join(__dirname, '../prisma/seedData/leetcode400.json'), 'utf8')) as Array<{ slug: string; editorial: string }>;
-/** Short editorials written for CodeRev that explain the idea without code. */
-const NO_CODE = new Set(['number-of-islands', 'longest-increasing-subsequence', 'same-tree']);
 const PAIRS: Record<string, string> = { ')': '(', ']': '[', '}': '{' };
 
 /** Brackets outside strings and comments must pair up. Text lost from the middle of code breaks this. */
@@ -29,7 +27,7 @@ let samples = 0;
 for (const { slug, editorial } of problems) {
   const blocks = splitMarkdown(editorial);
   const code = blocks.flatMap((block) => (block.kind === 'code' ? block.samples : []));
-  if (code.length === 0 && !NO_CODE.has(slug)) failures.push(`${slug}: no code`);
+  if (code.length === 0) failures.push(`${slug}: no code`);
   if (blocks.some((block) => block.kind === 'text' && block.text.includes('```'))) failures.push(`${slug}: code block that never ends`);
   for (const sample of code) {
     samples += 1;

@@ -1,7 +1,7 @@
 import { readableErrors } from '@/lib/judge/errors';
 import { ExecutionErrorCode, ExecutionVerdict, PistonResult } from './types';
 import { callFreeModelJSON, hasFreeModelProvider } from './freemodel';
-import { prepareProgram } from './judge/harness';
+import { PreparedProgram, prepareProgram } from './judge/harness';
 
 // Judge0 Language ID Mapping (ce.judge0.com)
 export const JUDGE0_LANGUAGE_MAP: Record<string, number> = {
@@ -132,9 +132,18 @@ export async function executeCode(
   problemSlug?: string,
   limits?: { timeLimit?: number; memoryLimit?: number },
 ): Promise<PistonResult> {
+  return executeProgram(language, code, prepareProgram(language.toLowerCase(), code, stdin, problemSlug), limits);
+}
+
+/** Runs a program built from the user's code, such as one from prepareBatch. Errors are reported in terms of that code. */
+export async function executeProgram(
+  language: string,
+  code: string,
+  program: PreparedProgram,
+  limits?: { timeLimit?: number; memoryLimit?: number },
+): Promise<PistonResult> {
   const normLang = language.toLowerCase();
   const languageId = JUDGE0_LANGUAGE_MAP[normLang] || 71;
-  const program = prepareProgram(normLang, code, stdin, problemSlug);
   const finalCode = program.code;
   const cpuTimeLimit = limits?.timeLimit && limits.timeLimit > 0 ? Math.min(limits.timeLimit, 10) : 4.0;
   const memoryLimitKb = limits?.memoryLimit && limits.memoryLimit > 0 ? Math.min(limits.memoryLimit * 1024, 512_000) : 256_000;
@@ -250,7 +259,8 @@ async function executeWithJudge0(
   const send = () => fetch(endpoint, {
     method: 'POST',
     headers: buildJudge0Headers(endpoint),
-    signal: AbortSignal.timeout(12_000),
+    // Room for the queue and the compiler on top of the run itself.
+    signal: AbortSignal.timeout(Math.max(12_000, cpuTimeLimit * 1000 + 10_000)),
     body,
   });
 

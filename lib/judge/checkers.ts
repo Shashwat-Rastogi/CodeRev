@@ -232,3 +232,6 @@ export function checkAnswer(slug: string, input: string, actual: unknown, expect
     return false;
   }
 }
+
+/** Whether the question has its own check, which needs the full answer. */
+export const hasChecker = (slug: string) => Object.hasOwn(CHECKS, slug);

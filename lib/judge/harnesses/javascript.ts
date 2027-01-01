@@ -1,7 +1,8 @@
 /** JavaScript driver; avoids syntax newer than Node 12 because that is Judge0's default runtime. Helper names are prefixed so they never hide a solution called `convert` or `buildTree`. */
 export const JAVASCRIPT_HARNESS = String.raw`
 ;(function () {
-  const [mode, rawArgs, kinds, returns, prefix, cycle] = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+  const request = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+  let mode, rawArgs, kinds, returns, prefix, cycle;
   function __cf_buildTree(values) {
     if (!Array.isArray(values)) values = [values];
     if (!values.length || values[0] === null) return null;
@@ -52,23 +53,40 @@ export const JAVASCRIPT_HARNESS = String.raw`
     return value;
   }
   function __cf_show(value) { return JSON.stringify(__cf_plain(value)); }
+  function __cf_answer(one) {
+  [mode, rawArgs, kinds, returns, prefix, cycle] = one;
   if (mode === 'design') {
     const operations = rawArgs[0]; const parameters = rawArgs[1];
     const instance = new (__CF_CLASS__)(...parameters[0].map(function (value, index) { return __cf_convert(value, kinds[index] || ''); }));
     const results = [null];
     for (let i = 1; i < operations.length; i++) results.push(__cf_plain(instance[operations[i]](...parameters[i])));
-    console.log(JSON.stringify(results));
-    return;
+    return JSON.stringify(results);
   }
   let args = kinds.length === 1 && rawArgs.length > 1 ? [rawArgs] : rawArgs;
   if (args.length < kinds.length) throw new Error('Input has ' + args.length + ' value(s) but the function takes ' + kinds.length + '.');
   if (kinds.length) args = args.slice(0, kinds.length);
   args = args.map(function (value, index) { return __cf_convert(value, kinds[index] || ''); });
   const result = __CF_CALL__(...args);
-  if (prefix && typeof result === 'number') console.log(result + ', nums = ' + __cf_show(args[0].slice(0, result)));
-  else if ((result === null || result === undefined) && (returns === 'tree' || returns === 'list')) console.log('[]');
-  else if (result === undefined && args.length) console.log(args[0] === null ? '[]' : __cf_show(args[0]));
-  else console.log(__cf_show(result));
+  if (prefix && typeof result === 'number') return result + ', nums = ' + __cf_show(args[0].slice(0, result));
+  if ((result === null || result === undefined) && (returns === 'tree' || returns === 'list')) return '[]';
+  if (result === undefined && args.length) return args[0] === null ? '[]' : __cf_show(args[0]);
+  return __cf_show(result);
+  }
+  function __cf_digest(text) {
+    const bytes = Buffer.from(String(text).replace(/ /g, '').split('.0,').join(',').split('.0]').join(']'));
+    if (bytes.length <= request[3]) return text;
+    let crc = -1;
+    for (const byte of bytes) { crc ^= byte; for (let k = 0; k < 8; k++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0); }
+    return '#cf:' + bytes.length + ':' + ((crc ^ -1) >>> 0).toString(16).padStart(8, '0');
+  }
+  if (request[0] !== 'batch') { console.log(__cf_answer(request)); return; }
+  request[2].forEach(function (one, index) {
+    console.log('\n' + request[1] + 'S' + index);
+    const started = Date.now();
+    const text = __cf_answer(one);
+    console.log('\n' + request[1] + 'E' + index + ' ' + (Date.now() - started) + '\n' + __cf_digest(text));
+  });
+  console.log('\n' + request[1] + 'Z');
 })();
 `;
 

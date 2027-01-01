@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { judgeTests, shownAnswer, TestOutcome } from '@/lib/judge/run';
 import { executeCode, isSupportedLanguage } from '@/lib/piston';
-import { ExecutionVerdict, isInfrastructureFailureVerdict, TestCaseResult } from '@/lib/types';
-import { outputsEquivalent } from '@/lib/output';
+import { isInfrastructureFailureVerdict, TestCaseResult } from '@/lib/types';
 import { checkRateLimitAsync } from '@/lib/rateLimit';
 import { getActiveSession } from '@/lib/auth';
 import { learnFromFailedAttempt } from '@/lib/revisionLearning';
@@ -11,7 +11,7 @@ import { dailyQuotaResponse } from '@/lib/quota';
 import { invalidRequestResponse, readJsonObject } from '@/lib/request';
 
 export const dynamic = 'force-dynamic';
-/** Test cases run one after another against a remote judge. */
+/** The remote judge may be busy and then needs a second try. */
 export const maxDuration = 60;
 
 export async function POST(request: NextRequest) {
@@ -156,124 +156,49 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      let overallVerdict: ExecutionVerdict = 'Accepted';
+      // One run answers all examples. A crash ends the run, so the examples after it get another one.
+      const outcomes: TestOutcome<(typeof sampleTestCases)[number]>[] = [];
       let totalExecutionTime = 0;
       let maxMemory = 0;
-      const testResults: TestCaseResult[] = [];
-      let firstStdout = '';
-      let firstStderr = '';
-      let failedTestCaseInfo: {
-        input: string;
-        expectedOutput: string;
-        actualOutput: string;
-        error?: string;
-      } | null = null;
-
-      for (const tc of sampleTestCases) {
-        const execResult = await executeCode(language, code, tc.input, selectedProblem.slug);
-        if (execResult.infrastructureError || isInfrastructureFailureVerdict(execResult.verdict)) {
-          logger.warn('execute.judge_unavailable', {
-            language,
-            problemSlug: selectedProblem.slug,
-            errorCode: execResult.errorCode ?? 'PROVIDER_CONNECTION_ERROR',
-          });
+      for (let rest = sampleTestCases; rest.length > 0; rest = sampleTestCases.filter((test) => !outcomes.some((outcome) => outcome.test === test))) {
+        const report = await judgeTests(language, code, rest, selectedProblem);
+        if (report.unavailable) {
+          const errorCode = report.unavailable.errorCode ?? 'PROVIDER_CONNECTION_ERROR';
+          logger.warn('execute.judge_unavailable', { language, problemSlug: selectedProblem.slug, errorCode });
           return NextResponse.json(
             {
-              error: execResult.stderr || 'Code execution service is temporarily unavailable. Please retry.',
+              error: report.unavailable.stderr || 'Code execution service is temporarily unavailable. Please retry.',
               verdict: 'Judge Unavailable',
-              errorCode: execResult.errorCode ?? 'PROVIDER_CONNECTION_ERROR',
+              errorCode,
               retryable: true,
             },
             { status: 503 },
           );
         }
-        totalExecutionTime += execResult.executionTime;
-        maxMemory = Math.max(maxMemory, execResult.memory);
-
-        if (!firstStdout && execResult.stdout) firstStdout = execResult.stdout;
-        if (!firstStderr && execResult.stderr) firstStderr = execResult.stderr;
-
-        let tcPassed = false;
-        let tcVerdict: ExecutionVerdict = execResult.verdict;
-
-        if (execResult.verdict === 'Compilation Error') {
-          overallVerdict = 'Compilation Error';
-          failedTestCaseInfo = {
-            input: tc.input,
-            expectedOutput: tc.expectedOutput,
-            actualOutput: execResult.stdout,
-            error: execResult.stderr,
-          };
-          testResults.push({
-            testCaseId: tc.id,
-            passed: false,
-            input: tc.input,
-            expectedOutput: tc.expectedOutput,
-            actualOutput: execResult.stdout,
-            error: execResult.stderr,
-            executionTime: execResult.executionTime,
-            memory: execResult.memory,
-            verdict: 'Compilation Error',
-          });
-          break;
-        } else if (execResult.verdict === 'Runtime Error') {
-          overallVerdict = 'Runtime Error';
-          tcPassed = false;
-          if (!failedTestCaseInfo) {
-            failedTestCaseInfo = {
-              input: tc.input,
-              expectedOutput: tc.expectedOutput,
-              actualOutput: execResult.stdout,
-              error: execResult.stderr,
-            };
-          }
-        } else if (execResult.verdict === 'TLE') {
-          overallVerdict = 'TLE';
-          tcPassed = false;
-          if (!failedTestCaseInfo) {
-            failedTestCaseInfo = {
-              input: tc.input,
-              expectedOutput: tc.expectedOutput,
-              actualOutput: execResult.stdout,
-              error: 'Time Limit Exceeded',
-            };
-          }
-        } else {
-          // Compare outputs stripping trailing whitespace/newlines
-          if (outputsEquivalent(execResult.stdout, tc.expectedOutput, selectedProblem, tc.input)) {
-            tcPassed = true;
-            tcVerdict = 'Accepted';
-          } else {
-            tcPassed = false;
-            tcVerdict = 'Wrong Answer';
-            if (overallVerdict === 'Accepted') {
-              overallVerdict = 'Wrong Answer';
-            }
-            if (!failedTestCaseInfo) {
-              failedTestCaseInfo = {
-                input: tc.input,
-                expectedOutput: tc.expectedOutput,
-                actualOutput: execResult.stdout,
-                error: execResult.stderr,
-              };
-            }
-          }
-        }
-
-        testResults.push({
-          testCaseId: tc.id,
-          passed: tcPassed,
-          input: tc.input,
-          expectedOutput: tc.expectedOutput,
-          actualOutput: execResult.stdout,
-          error: execResult.stderr,
-          executionTime: execResult.executionTime,
-          memory: execResult.memory,
-          verdict: tcVerdict,
-        });
+        totalExecutionTime += report.time;
+        maxMemory = Math.max(maxMemory, report.memory);
+        outcomes.push(...report.outcomes);
+        if (report.verdict === 'Compilation Error' || report.verdict === 'TLE') break;
       }
 
-      const avgTime = Number((totalExecutionTime / sampleTestCases.length).toFixed(3));
+      const failed = outcomes.find((outcome) => !outcome.passed);
+      const overallVerdict = failed?.verdict ?? 'Accepted';
+      const failedTestCaseInfo = failed
+        ? { input: failed.test.input, expectedOutput: failed.test.expectedOutput, actualOutput: shownAnswer(failed), error: failed.error }
+        : null;
+      const testResults: TestCaseResult[] = outcomes.map((outcome) => ({
+        testCaseId: outcome.test.id,
+        passed: outcome.passed,
+        input: outcome.test.input,
+        expectedOutput: outcome.test.expectedOutput,
+        actualOutput: shownAnswer(outcome),
+        printed: outcome.printed || undefined,
+        error: outcome.error,
+        executionTime: outcome.time,
+        memory: maxMemory,
+        verdict: outcome.verdict,
+      }));
+      const executionTime = Number(totalExecutionTime.toFixed(3));
       const learning = session?.userId
         ? await learnFromFailedAttempt({
             prisma,
@@ -293,15 +218,15 @@ export async function POST(request: NextRequest) {
         problemSlug: selectedProblem.slug,
         verdict: overallVerdict,
         testCount: sampleTestCases.length,
-        executionTime: avgTime,
+        executionTime,
         userId: session?.userId ?? null,
       });
 
       return NextResponse.json({
         verdict: overallVerdict,
-        stdout: firstStdout,
-        stderr: firstStderr,
-        executionTime: avgTime,
+        stdout: outcomes.map(shownAnswer).find(Boolean) ?? '',
+        stderr: outcomes.find((outcome) => outcome.error)?.error ?? '',
+        executionTime,
         memory: maxMemory,
         learning,
         testResults,

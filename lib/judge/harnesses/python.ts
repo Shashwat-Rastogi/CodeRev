@@ -68,17 +68,58 @@ export const PYTHON_CALL = String.raw`
         return show(result)
 `;
 
+/**
+ * In a batch, an answer with more bytes than this (not counting blanks and the .0 of whole numbers) is replaced by its length and
+ * CRC-32, because the judge keeps only 64 KB of output for the whole run. See lib/judge/run.ts.
+ * Questions with their own check need the whole answer; their tests are made so that all answers fit together.
+ */
+export const DIGEST_OVER = 4000;
+
 /** Python 3.8+ driver. `__CF_ENTRY__` is replaced with an expression for the callable or class. */
 export const PYTHON_HARNESS = String.raw`
 
 def __cf_main():
     import sys, json
-    sys.setrecursionlimit(20000)
-    mode, args, kinds, returns, prefix, cycle = json.loads(sys.stdin.read())
+    sys.setrecursionlimit(150000)
+    request = json.loads(sys.stdin.read())
+    batch = request[0] == 'batch'
+    mode, args, kinds, returns, prefix, cycle = request[2][0] if batch else request
 ${PYTHON_CALL}
-    print(answer(__CF_ENTRY__, args))
+    if not batch:
+        print(answer(__CF_ENTRY__, args))
+        return
+    import time, zlib
+    for index, (mode, args, kinds, returns, prefix, cycle) in enumerate(request[2]):
+        print('\n%sS%d' % (request[1], index), flush=True)
+        started = time.perf_counter()
+        text = answer(__CF_ENTRY__, args)
+        spent = (time.perf_counter() - started) * 1000
+        packed = text.replace(' ', '').replace('.0,', ',').replace('.0]', ']').encode('utf-8', 'replace')
+        if len(packed) > request[3]: text = '#cf:%d:%08x' % (len(packed), zlib.crc32(packed))
+        print('\n%sE%d %d\n%s' % (request[1], index, spent, text), flush=True)
+    print('\n%sZ' % request[1], flush=True)
 
-__cf_main()
+def __cf_start():
+    # Recursion over a long input needs more stack than the main thread has.
+    import threading
+    failed = []
+    def run():
+        try: __cf_main()
+        except BaseException as error:
+            failed.append(error)
+            # Printing a hundred thousand equal lines would take longer than the time limit.
+            at = error.__traceback__ if isinstance(error, RecursionError) else None
+            for _ in range(12): at = at and at.tb_next
+            if at: at.tb_next = None
+    try: threading.stack_size(128 << 20)
+    except (ValueError, RuntimeError): pass
+    thread = threading.Thread(target=run)
+    try: thread.start()
+    except RuntimeError: return __cf_main()
+    thread.join()
+    if failed: raise failed[0]
+
+__cf_start()
 `;
 
 export const PYTHON_NODES = {

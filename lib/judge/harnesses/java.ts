@@ -159,6 +159,24 @@ public class Main {
         java.util.Scanner scanner = new java.util.Scanner(System.in, "UTF-8").useDelimiter("\\A");
         text = scanner.hasNext() ? scanner.next() : "[]";
         java.util.List<?> request = (java.util.List<?>) parse();
+        if (!request.get(0).equals("batch")) { System.out.println(answer(request)); return; }
+        int index = 0;
+        for (Object one : (java.util.List<?>) request.get(2)) {
+            System.out.println("\n" + request.get(1) + "S" + index); System.out.flush();
+            long started = System.nanoTime();
+            String result = answer((java.util.List<?>) one).toString();
+            long spent = (System.nanoTime() - started) / 1000000;
+            System.out.println("\n" + request.get(1) + "E" + index++ + " " + spent + "\n" + digest(result, ((java.math.BigDecimal) request.get(3)).intValue())); System.out.flush();
+        }
+        System.out.println("\n" + request.get(1) + "Z");
+    }
+    static String digest(String result, int longest) {
+        byte[] bytes = result.replace(" ", "").replace(".0,", ",").replace(".0]", "]").getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        if (bytes.length <= longest) return result;
+        java.util.zip.CRC32 crc = new java.util.zip.CRC32(); crc.update(bytes, 0, bytes.length);
+        return String.format("#cf:%d:%08x", bytes.length, crc.getValue());
+    }
+    static StringBuilder answer(java.util.List<?> request) throws Exception {
         java.util.List<?> args = (java.util.List<?>) request.get(1);
         boolean prefix = ((java.math.BigDecimal) request.get(4)).intValue() == 1;
         cycle = ((java.math.BigDecimal) request.get(5)).intValue();
@@ -175,7 +193,7 @@ public class Main {
                 java.lang.reflect.Method m = method(type, (String) operations.get(i), values.size());
                 out.append(','); show(m.invoke(instance, arguments(m, values)), out);
             }
-            System.out.println(out.append(']')); return;
+            return out.append(']');
         }
         java.lang.reflect.Method m = method(type, "__CF_METHOD__", args.size());
         java.lang.reflect.Constructor<?> constructor = type.getDeclaredConstructor(); constructor.setAccessible(true);
@@ -188,7 +206,7 @@ public class Main {
             out.append(']');
         } else if (result == null && !(m.getReturnType() == String.class)) out.append("[]");
         else show(result, out);
-        System.out.println(out);
+        return out;
     }
     public static void main(String[] ignored) throws Exception {
         Throwable[] failure = new Throwable[1];

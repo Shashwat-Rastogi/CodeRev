@@ -957,6 +957,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
                           </div>
                           <div>Expected: {tr.expectedOutput}</div>
                           <div>Actual: {tr.actualOutput}</div>
+                          {tr.printed && <div className="whitespace-pre-wrap text-slate-400">Printed: {tr.printed}</div>}
                           {problemId && !tr.passed && tr.verdict !== 'Compilation Error' && tr.expectedOutput !== 'N/A (Custom Run)'
                             && idx === executeResult.testResults?.findIndex((result) => !result.passed) && (
                             <div className="pt-2">

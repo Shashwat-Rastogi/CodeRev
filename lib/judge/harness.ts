@@ -1,11 +1,13 @@
 import { Adapter, adapterCode, Family, findAdapter } from './adapters';
+import { hasChecker } from './checkers';
 import entryPoints from './entryPoints.json';
 import { CPP_HARNESS, CPP_NODES, CPP_NODE_IO } from './harnesses/cpp';
 import { GO_AUTO_IMPORTS, GO_HARNESS, GO_IMPORTS, GO_NODES } from './harnesses/go';
 import { JAVA_HARNESS, JAVA_NODES, JAVA_PRELUDE } from './harnesses/java';
 import { JAVASCRIPT_HARNESS, JAVASCRIPT_NODES } from './harnesses/javascript';
-import { PYTHON_HARNESS, PYTHON_NODES, PYTHON_PRELUDE } from './harnesses/python';
+import { DIGEST_OVER, PYTHON_HARNESS, PYTHON_NODES, PYTHON_PRELUDE } from './harnesses/python';
 import { parseJudgeInput } from './input';
+import nodeKinds from './nodeKinds.json';
 import {
   findBraceFunctions,
   findGoFunctions,
@@ -26,6 +28,8 @@ export interface PreparedProgram {
 }
 
 type NodeKind = 'tree' | 'list' | 'lists' | 'void' | '';
+/** Which parameters and results are trees or lists, for solutions that deleted the types of the starter code. */
+const NODE_KINDS = nodeKinds as unknown as Record<string, [NodeKind[], NodeKind] | undefined>;
 type NodeName = 'TreeNode' | 'ListNode';
 
 /** These problems return a length and leave the answer in the first array. */
@@ -58,7 +62,8 @@ export function prepareProgram(language: string, code: string, stdin: string, pr
 
   const usesNodes = /\b(TreeNode|ListNode)\b/.test(code) || /\.(left|right|next)\b/.test(code);
   const documented = [...code.matchAll(/@param\s*\{([^}@]*)\}/g)].map((match) => match[1]);
-  const kinds = entry ? entry.parameters.map((parameter, index) => parameterKind(parameter, documented[index], family, usesNodes)) : constructorKinds(code, family, usesNodes);
+  const known = NODE_KINDS[problemSlug];
+  const kinds = entry ? entry.parameters.map((parameter, index) => parameterKind(parameter, documented[index], family, usesNodes, known?.[0][index])) : constructorKinds(code, family, usesNodes);
   let args = input.args;
   let cycle = -1;
   if (input.names.join() === 'head,pos' && entry?.parameters.length === 1) {
@@ -69,11 +74,31 @@ export function prepareProgram(language: string, code: string, stdin: string, pr
     design ? 'design' : 'call',
     args,
     kinds,
-    entry ? returnKind(entry, code, family) : '',
+    entry ? returnKind(entry, code, family, known?.[1]) : '',
     PREFIX_PROBLEMS.has(problemSlug) ? 1 : 0,
     cycle,
   ]);
   return { ...BUILD[family](code, entry, design, input.args), stdin: request };
+}
+
+/**
+ * One program that answers every input in a single run, or null when the code reads its input itself.
+ * The answers come back between lines that start with the tag, see lib/judge/run.ts.
+ */
+export function prepareBatch(language: string, code: string, inputs: string[], problemSlug: string, tag: string): PreparedProgram | null {
+  const programs = inputs.map((input) => prepareProgram(language, code, input, problemSlug));
+  if (programs.length === 0 || programs.some((program, i) => program.stdin === inputs[i] && program.code === code)) return null;
+  let [shared] = programs;
+  if (programs.some((program) => program.code !== shared.code)) {
+    // The C++ driver names every method it calls, so build it once for all the calls in the batch.
+    const calls = inputs.map((input) => parseJudgeInput(input).args as [string[], unknown[][]]);
+    if (!calls.every((call) => call.length === 2 && call.every(Array.isArray))) return null;
+    const names = [calls[0][0][0], ...new Set(calls.flatMap(([operations]) => operations.slice(1)))];
+    const values = [calls[0][1][0], ...names.slice(1).map(() => [])];
+    shared = prepareProgram(language, code, `${JSON.stringify(names)}\n${JSON.stringify(values)}`, problemSlug);
+  }
+  const longest = hasChecker(problemSlug) ? 1e9 : DIGEST_OVER;
+  return { ...shared, stdin: `["batch",${JSON.stringify(tag)},[${programs.map((program) => program.stdin).join(',')}],${longest}]` };
 }
 
 const findFunctions = (family: Family, code: string) =>
@@ -165,10 +190,11 @@ function nodeKind(type: string): NodeKind {
   return '';
 }
 
-function parameterKind(parameter: string, documentedType: string | undefined, family: Family, usesNodes: boolean): NodeKind {
+function parameterKind(parameter: string, documentedType: string | undefined, family: Family, usesNodes: boolean, known?: NodeKind): NodeKind {
   if (family !== 'python' && family !== 'javascript') return '';
   if (family === 'python' && parameter.includes(':')) return nodeKind(parameter.slice(parameter.indexOf(':')));
   if (documentedType !== undefined) return nodeKind(documentedType);
+  if (known !== undefined) return known;
   if (!usesNodes) return '';
   const name = parameter.replace(/[=:][\s\S]*$/, '').trim();
   if (/^(root\d?|subRoot|tree\d?)$/.test(name)) return 'tree';
@@ -183,9 +209,9 @@ function constructorKinds(code: string, family: Family, usesNodes: boolean): Nod
   return parameters ? [parameterKind(parameters[1], undefined, family, usesNodes)] : [];
 }
 
-function returnKind(entry: SourceFunction, code: string, family: Family): NodeKind {
+function returnKind(entry: SourceFunction, code: string, family: Family, known?: NodeKind): NodeKind {
   const type = family === 'javascript' ? code.match(/@returns?\s*\{([^}@]*)\}/)?.[1] ?? '' : entry.returnType;
-  if (/^(None|void)\b/.test(type) || !type) return 'void';
+  if (/^(None|void)\b/.test(type) || !type) return (!type && known) || 'void';
   return nodeKind(type);
 }
 
@@ -206,7 +232,7 @@ function buildPython(code: string, entry: SourceFunction | null, design: string 
   const nodes = missingNodes(code, 'python', 'always').map((name) => PYTHON_NODES[name]).join('') + helper;
   const prelude = future ? '' : PYTHON_PRELUDE + nodes;
   return {
-    code: `${prelude}${code}\n${future ? nodes : ''}${PYTHON_HARNESS.replace('__CF_ENTRY__', () => target)}`,
+    code: `${prelude}${code}\n${future ? nodes : ''}${PYTHON_HARNESS.replace(/__CF_ENTRY__/g, () => target)}`,
     lineOffset: countLines(prelude),
     entry: target,
   };

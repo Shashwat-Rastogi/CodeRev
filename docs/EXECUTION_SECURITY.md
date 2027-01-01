@@ -11,7 +11,7 @@ CodeRev **never** executes untrusted user code inside the Next.js server process
 
 1. Client submits `{ code, language, problemId }` (or `customInput`) to `POST /api/execute` or `POST /api/submissions` (or `POST /api/contests/[id]/submit`).
 2. Server validates payload size (`code <= 100 KB`, `customInput <= 10 KB`), language allowlist (`isSupportedLanguage`), IP/user rate limits, and daily execution quotas (`lib/quota.ts`).
-3. Server forwards each test case to the configured remote sandbox provider (`lib/piston.ts`):
+3. Server sends one program with every test to the configured remote sandbox provider (`lib/judge/run.ts`, `lib/piston.ts`). Programs that read stdin themselves and custom input still use one run per input:
    - **Primary:** OnlineCompiler.io Judge0-compatible endpoint (`JUDGE0_API_URL` + `JUDGE0_API_KEY` header) with `?wait=true`.
    - **Fallback:** Configured Piston endpoint (`PISTON_API_URL`) if Judge0 is unavailable or rate-limited.
    - **AI Execution Fallback:** Never returns fake `Accepted` verdicts; only returns `Execution Provider Unavailable` or `Runtime Error` if all sandboxes fail.
@@ -31,10 +31,12 @@ CodeRev **never** executes untrusted user code inside the Next.js server process
 
 ## 3. Resource Limits & Constraints
 
-- **CPU Time Limit:** a fixed `cpu_time_limit` per run set in `lib/piston.ts`. `problem.timeLimit` is display-only.
-- **Memory Limit:** `memory_limit` in KB derived from `problem.memoryLimit` (default `256 MB`, clamped `64 MB–512 MB`).
+- **CPU Time Limit:** one `cpu_time_limit` for all tests of a submission, by language: 5 s for C++ and Go, 8 s for Java and JavaScript, 10 s for Python (`lib/judge/run.ts`). `problem.timeLimit` is display-only.
+- **Memory Limit:** 500 MB for a submission with all its tests. Other runs use 256 MB.
+- **Long Answers:** an answer over 4,000 bytes is compared by its length and CRC-32, so all answers fit into the output cap.
+- **Large Inputs:** stored as a recipe such as `nums = @ints(100000,1,9,7)` and built on the server (`lib/judge/largeInput.ts`).
 - **Output Cap:** `stdout` / `stderr` / `compile_output` truncated safely (`<= 64 KB` per stream) and `max_file_size` bounded (`1024 KB`).
-- **Request Timeout:** `AbortSignal.timeout(15_000)` on every provider HTTP call.
+- **Request Timeout:** every provider HTTP call ends after the time limit of the run plus 10 s (at least 12 s).
 - **Abuse Quotas:** `POST /api/execute` enforces `300/day` (signed-in) and `50/day` (guest) via `lib/quota.ts` in addition to per-minute Upstash Redis rate limits (`lib/rateLimit.ts`).
 
 ---
