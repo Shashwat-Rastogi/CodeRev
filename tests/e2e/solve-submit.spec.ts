@@ -46,10 +46,8 @@ test('user can search Two Sum, run Python code, submit Accepted solution, and vi
     const submitJson = (await submitRes.json()) as { verdict?: string };
     expect(submitJson.verdict).toBe('Accepted');
 
-    const reviewDialog = page.getByRole('dialog');
-    await expect(reviewDialog).toBeVisible();
-    await page.getByRole('button', { name: /close code review/i }).first().click();
-    await expect(reviewDialog).toBeHidden();
+    // The verdict is what people wait for, so nothing may cover it.
+    await expect(page.getByRole('dialog')).toHaveCount(0);
 
     await expect(page.getByText('Accepted').first()).toBeVisible();
 

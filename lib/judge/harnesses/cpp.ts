@@ -75,7 +75,7 @@ template <typename Tuple, size_t N> struct __cf_inplace {
     static void prefix(std::ostream& out, const Tuple& values, int k) { __cf_prefix(out, std::get<0>(values), k); }
 };
 template <typename Tuple> struct __cf_inplace<Tuple, 0> { static void show(std::ostream& out, const Tuple&) { __cf_nothing(out); } static void prefix(std::ostream&, const Tuple&, int) {} };
-static int __cf_count(int value) { return value; }
+static inline int __cf_count(int value) { return value; }
 template <typename T> static int __cf_count(const T&) { return 0; }
 
 template <typename R> struct __cf_result {
@@ -105,15 +105,38 @@ template <typename R, typename... A> static void __cf_call(std::ostream& out, __
     __cf_apply<R, A...>(out, [&](A... a) -> R { return fn(static_cast<A&&>(a)...); }, args, inplace, prefix, std::index_sequence_for<A...>());
 }
 
+static void __cf_answer(const __cf_value& __cf_request, std::ostream& __cf_out) {
+    const std::vector<__cf_value>& __cf_args = __cf_request.items[1].items; (void)__cf_args;
+    const bool __cf_with_prefix = __cf_request.items[4].text == "1"; (void)__cf_with_prefix;
+    __cf_cycle = std::stoi(__cf_request.items[5].text);
+__CF_MAIN__
+}
+static std::string __cf_digest(const std::string& text, size_t longest) {
+    unsigned crc = ~0u; size_t length = 0;
+    for (size_t i = 0; i < text.size(); i++) { char c = text[i]; if (c == ' ') continue; if (c == '.' && i + 2 < text.size() && text[i + 1] == '0' && (text[i + 2] == ',' || text[i + 2] == ']')) { i++; continue; } length++; crc ^= static_cast<unsigned char>(c); for (int k = 0; k < 8; k++) crc = (crc >> 1) ^ (crc & 1 ? 0xedb88320u : 0u); }
+    if (length <= longest) return text;
+    char out[48]; std::snprintf(out, sizeof out, "#cf:%d:%08x", static_cast<int>(length), ~crc); return out;
+}
+
 int main() {
     std::string __cf_text((std::istreambuf_iterator<char>(std::cin)), std::istreambuf_iterator<char>());
     __cf_value __cf_request = __cf_reader(__cf_text).read();
-    const std::vector<__cf_value>& __cf_args = __cf_request.items[1].items;
-    const bool __cf_with_prefix = __cf_request.items[4].text == "1"; (void)__cf_with_prefix;
-    __cf_cycle = std::stoi(__cf_request.items[5].text);
-    std::ostringstream __cf_out; __cf_out << std::setprecision(12);
-__CF_MAIN__
-    std::cout << __cf_out.str() << std::endl;
+    if (__cf_request.items[0].text != "batch") {
+        std::ostringstream out; out << std::setprecision(12);
+        __cf_answer(__cf_request, out); std::cout << out.str() << std::endl; return 0;
+    }
+    const std::string& tag = __cf_request.items[1].text;
+    const size_t longest = std::stoul(__cf_request.items[3].text);
+    for (size_t i = 0; i < __cf_request.items[2].items.size(); i++) {
+        std::cout << "\n" << tag << "S" << i << std::endl;
+        std::ostringstream out; out << std::setprecision(12);
+        const auto started = std::chrono::steady_clock::now();
+        __cf_answer(__cf_request.items[2].items[i], out);
+        const long spent = static_cast<long>(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started).count());
+        std::fflush(stdout);
+        std::cout << std::dec << "\n" << tag << "E" << i << " " << spent << "\n" << __cf_digest(out.str(), longest) << std::endl;
+    }
+    std::cout << "\n" << tag << "Z" << std::endl;
     return 0;
 }
 `;

@@ -10,14 +10,13 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { executeCode } from '../lib/piston';
-import { outputsEquivalent } from '../lib/output';
+import { JudgeTest, judgeTests, timeLimitFor } from '../lib/judge/run';
 
 interface CatalogProblem {
   slug: string;
   statement: string;
   editorial: string;
-  testCases: Array<{ input: string; expectedOutput: string }>;
+  testCases: JudgeTest[];
 }
 
 const option = (name: string) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.split('=').slice(1).join('=');
@@ -40,24 +39,25 @@ async function main() {
   if (sample > 0) jobs = jobs.filter((_job, index) => index % Math.ceil(jobs.length / sample) === 0);
 
   const failures: string[] = [];
+  const slow: string[] = [];
   let compileErrors = 0;
   const total = jobs.length;
   const worker = async () => {
     for (let job = jobs.shift(); job; job = jobs.shift()) {
       const { problem, code } = job;
-      for (const test of problem.testCases) {
-        const result = await executeCode(language, code, test.input, problem.slug);
-        if (result.verdict === 'Compilation Error') compileErrors += 1;
-        if (result.verdict !== 'Accepted' || !outputsEquivalent(result.stdout, test.expectedOutput, problem, test.input)) {
-          failures.push(`${problem.slug} [${result.verdict}] in=${JSON.stringify(test.input.slice(0, 90))} want=${JSON.stringify(test.expectedOutput.slice(0, 60))} got=${JSON.stringify(result.stdout.slice(0, 60))} ${result.stderr.trim().split('\n').slice(-1)[0]?.slice(0, 130) ?? ''}`);
-          break;
-        }
-      }
+      const report = await judgeTests(language, code, problem.testCases, problem);
+      const { failed } = report;
+      if (report.verdict === 'Compilation Error') compileErrors += 1;
+      if (report.unavailable) failures.push(`${problem.slug} [the judge is not available] ${report.unavailable.stderr.slice(0, 130)}`);
+      else if (failed) failures.push(`${problem.slug} [${report.verdict}] in=${JSON.stringify(failed.test.input.slice(0, 90))} want=${JSON.stringify(failed.test.expectedOutput.slice(0, 60))} got=${JSON.stringify(failed.answer.slice(0, 60))} ${failed.error.trim().split('\n').slice(-1)[0].slice(0, 130)}`);
+      // A reference solution near the limit means that good solutions on a slower machine would be refused.
+      else if (report.time > timeLimitFor(language) * 0.6) slow.push(`${problem.slug} ${report.time.toFixed(1)}s of ${timeLimitFor(language)}s`);
     }
   };
   await Promise.all(Array.from({ length: Number(option('jobs') ?? 6) }, worker));
   if (option('log')) fs.writeFileSync(option('log')!, failures.sort().join('\n'));
   else failures.sort().forEach((failure) => console.log(`FAIL ${failure}`));
+  slow.sort().forEach((line) => console.log(`SLOW ${line}`));
   const passed = total - failures.length;
   const rate = total ? (passed / total) * 100 : 0;
   console.log(`${language}: ${passed}/${total} reference solutions accepted (${rate.toFixed(1)}%), ${compileErrors} did not compile`);

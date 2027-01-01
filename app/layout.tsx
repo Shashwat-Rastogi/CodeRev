@@ -10,6 +10,7 @@ import Navbar from '@/components/navbar/Navbar';
 import Footer from '@/components/footer/Footer';
 import AppShell from '@/components/pwa/AppShell';
 import { captureInstallPrompt } from '@/components/pwa/captureInstallPrompt';
+import { INTRO_GATE_SCRIPT } from '@/components/intro/introGate';
 import { getSiteUrl } from '@/lib/site';
 
 const lexend = Lexend({
@@ -94,6 +95,7 @@ export default function RootLayout({
           }}
         />
         <script dangerouslySetInnerHTML={{ __html: captureInstallPrompt }} />
+        <script dangerouslySetInnerHTML={{ __html: INTRO_GATE_SCRIPT }} />
       </head>
       <body
         className="min-h-screen antialiased flex flex-col font-sans"

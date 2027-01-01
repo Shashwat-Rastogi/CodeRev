@@ -18,6 +18,17 @@ interface TopicItem {
   percentage: number;
 }
 
+/** Two short lines, because one long line is cut off at the edge on phones. */
+function TopicLabel({ x, y, textAnchor, payload }: { x: number; y: number; textAnchor: 'start' | 'middle' | 'end'; payload: { value: string } }) {
+  const split = payload.value.lastIndexOf(' ');
+  const lines = split > 0 ? [payload.value.slice(0, split), payload.value.slice(split + 1)] : [payload.value];
+  return (
+    <text x={x} y={y} textAnchor={textAnchor} fill="#94a3b8" fontSize={11}>
+      {lines.map((line, index) => <tspan key={line} x={x} dy={index ? 12 : 0}>{line}</tspan>)}
+    </text>
+  );
+}
+
 interface TopicRadarChartProps {
   topics: TopicItem[];
 }
@@ -46,11 +57,11 @@ export function TopicRadarChart({ topics }: TopicRadarChartProps) {
 
       <div className="w-full h-64 min-h-[240px] flex-1">
         <ResponsiveContainer width="100%" height="100%">
-          <RadarChart cx="50%" cy="50%" outerRadius="70%" data={chartData}>
+          <RadarChart cx="50%" cy="50%" outerRadius="62%" data={chartData}>
             <PolarGrid stroke="#334155" />
             <PolarAngleAxis
               dataKey="subject"
-              tick={{ fill: '#94a3b8', fontSize: 11 }}
+              tick={TopicLabel}
             />
             <Tooltip
               content={({ active, payload }) => {

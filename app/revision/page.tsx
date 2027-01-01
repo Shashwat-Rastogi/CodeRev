@@ -17,6 +17,7 @@ import {
   ChevronRight,
   Layers,
 } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/components/ui/Toast';
 import { DifficultyBadge } from '@/components/ui/DifficultyBadge';
 import { ProblemMarkdown } from '@/components/ui/ProblemMarkdown';
@@ -48,6 +49,8 @@ export default function RevisionPage() {
   const [notesDraft, setNotesDraft] = useState<string>('');
   const [savingNotes, setSavingNotes] = useState<boolean>(false);
   const { showToast } = useToast();
+  const { user, loading: authLoading } = useAuth();
+  const isGuest = !authLoading && !user;
   const activeDueCardId = dueCards[currentIdx]?.id;
 
   const fetchRevisionData = async (signal?: AbortSignal) => {
@@ -601,19 +604,24 @@ export default function RevisionPage() {
             {hasAnyCards ? <CheckCircle2 className="w-10 h-10" /> : <Brain className="w-10 h-10" />}
           </div>
           <h2 className="text-2xl font-black text-white">
-            {hasAnyCards ? 'All Revisions Completed Today' : 'No Learned Mistakes Yet'}
+            {isGuest ? 'Sign In to Build Your Deck' : hasAnyCards ? 'All Revisions Completed Today' : 'No Learned Mistakes Yet'}
           </h2>
           <p className="text-xs text-slate-400 leading-relaxed">
             {hasAnyCards
               ? `Great job! You have revised all due DSA flashcards for today.${nextDueLabel ? ` Next review: ${nextDueLabel}.` : ' The next cards will return when their memory interval is due.'}`
-              : 'Submit code or run sample cases while signed in. When the platform catches a wrong answer, runtime error, timeout, or compile error, it will turn that stuck point into a due revision card.'}
+              : 'Submit code or run sample cases. When the platform catches a wrong answer, runtime error, timeout, or compile error, it will turn that stuck point into a due revision card.'}
           </p>
           <div className="pt-2 flex justify-center gap-3">
+            {isGuest && (
+              <Link href="/login?next=/revision" className="px-5 py-2.5 bg-amber-400 hover:bg-amber-300 text-[#08080a] font-bold text-xs rounded-lg shadow-lg transition">
+                Sign In
+              </Link>
+            )}
             <Link
               href="/problems"
-              className="px-5 py-2.5 bg-amber-400 hover:bg-amber-300 text-[#08080a] font-bold text-xs rounded-lg shadow-lg transition"
+              className={`px-5 py-2.5 font-bold text-xs rounded-lg shadow-lg transition ${isGuest ? 'theme-btn-secondary' : 'bg-amber-400 hover:bg-amber-300 text-[#08080a]'}`}
             >
-              Solve More Problems
+              {isGuest ? 'Browse Problems' : 'Solve More Problems'}
             </Link>
           </div>
         </div>

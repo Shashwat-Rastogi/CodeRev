@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Bug, CheckCircle2, Loader2, Square } from 'lucide-react';
 import CodeEditor from './CodeEditor';
+import FirstWrongStep from './FirstWrongStep';
 import { readBruteForce, saveBruteForce } from '@/lib/drafts';
 import { outputsEquivalent } from '@/lib/output';
 import { ArrayOrder, COUPLED_INPUTS, FieldKind, FieldSpec, generateInput, inferFields, validateFields } from '@/lib/stressTest';
@@ -31,7 +32,7 @@ interface RunOutput {
 }
 
 type Outcome =
-  | { type: 'counterexample'; input: string; expected: string; actual: string; crashed: boolean; tested: number }
+  | { type: 'counterexample'; input: string; expected: string; actual: string; crashed: boolean; tested: number; code: string }
   | { type: 'survived'; tested: number }
   | { type: 'stopped'; tested: number }
   | { type: 'problem'; message: string; detail?: string; tested: number };
@@ -218,13 +219,13 @@ export default function StressTestPanel({
           return { type: 'problem', message: 'Your brute force failed on a generated input.', detail: `${input}\n\n${failure(expected)}`, tested };
         }
         if (actual.verdict !== 'Accepted') {
-          return { type: 'counterexample', input, expected: expected.stdout, actual: failure(actual), crashed: true, tested: tested + 1 };
+          return { type: 'counterexample', input, expected: expected.stdout, actual: failure(actual), crashed: true, tested: tested + 1, code };
         }
         if (!expected.stdout.trim() && !actual.stdout.trim()) {
           return { type: 'problem', message: 'Neither program printed anything, so there is nothing to compare.', detail: input, tested };
         }
         if (!outputsEquivalent(actual.stdout, expected.stdout, comparison, input)) {
-          return { type: 'counterexample', input, expected: expected.stdout, actual: actual.stdout, crashed: false, tested: tested + 1 };
+          return { type: 'counterexample', input, expected: expected.stdout, actual: actual.stdout, crashed: false, tested: tested + 1, code };
         }
         tested += 1;
         setProgress(tested);
@@ -304,6 +305,7 @@ export default function StressTestPanel({
               <button type="button" onClick={() => onUseInput(outcome.input)} className="rounded-lg theme-btn-secondary px-3 py-1.5 font-semibold">
                 Use as custom input
               </button>
+              <FirstWrongStep key={outcome.input} problemId={problemId} language={language} code={outcome.code} input={outcome.input} expectedOutput={outcome.expected} />
             </>
           )}
           {outcome.type === 'survived' && (

@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { askForPassword, linkOAuthIdentity, type OAuthIdentity } from '@/lib/oauthAccount';
+import { forgetReturnTo, returnToSuffix, takeReturnTo } from '@/lib/returnTo';
 import { hashPassword, setSessionCookie, signToken } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
@@ -52,7 +53,7 @@ export async function GET(req: NextRequest) {
 
   const baseUrl = getBaseUrl(req);
   const failure = (reason: string) =>
-    NextResponse.redirect(`${baseUrl}/login?error=${encodeURIComponent(reason)}`);
+    NextResponse.redirect(`${baseUrl}/login?error=${encodeURIComponent(reason)}${returnToSuffix(req)}`);
 
   const clientId = process.env.GITHUB_CLIENT_ID?.trim();
   const clientSecret = process.env.GITHUB_CLIENT_SECRET?.trim();
@@ -164,7 +165,7 @@ export async function GET(req: NextRequest) {
       if (existing) {
         const identity: OAuthIdentity = { provider: 'github', providerId: githubId };
         user = await linkOAuthIdentity(existing, identity);
-        if (!user) return askForPassword(baseUrl, existing, identity);
+        if (!user) return askForPassword(baseUrl, existing, identity, takeReturnTo(req));
       } else {
         user = await prisma.$transaction(async (tx) => {
           const created = await tx.user.create({
@@ -190,8 +191,9 @@ export async function GET(req: NextRequest) {
       tokenVersion: user.tokenVersion,
     });
 
-    const response = NextResponse.redirect(`${baseUrl}/dashboard`);
+    const response = NextResponse.redirect(`${baseUrl}${takeReturnTo(req)}`);
     response.cookies.delete('codeforge_github_state');
+    forgetReturnTo(response);
     return setSessionCookie(response, token);
   } catch (error: unknown) {
     console.error('GitHub OAuth callback failed:', error);

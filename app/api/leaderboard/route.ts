@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { activeStreak, UNJUDGED_STATUSES } from '@/lib/progress';
 import { getRatingTier, RatingTier } from '@/lib/rating';
+import { TEST_ACCOUNT_EMAIL_SUFFIX } from '@/lib/site';
 import { getTtlCached } from '@/lib/ttlCache';
 import { avatarFor } from '@/lib/avatar';
 
@@ -51,6 +52,7 @@ export async function GET(req: NextRequest) {
           orderBy: { timestamp: 'desc' },
         }),
         prisma.user.findMany({
+          where: { NOT: { email: { endsWith: TEST_ACCOUNT_EMAIL_SUFFIX } } },
           select: { id: true, name: true, createdAt: true },
         }),
       ]),

@@ -2,9 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { requireUser } from '@/lib/auth';
-import { executeCode, isSupportedLanguage } from '@/lib/piston';
-import { ExecutionVerdict, isInfrastructureFailureVerdict } from '@/lib/types';
-import { outputsEquivalent } from '@/lib/output';
+import { judgeTests, shownAnswer } from '@/lib/judge/run';
+import { isSupportedLanguage } from '@/lib/piston';
 import { syncAcceptedProgress } from '@/lib/progress';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import { dailyQuotaResponse } from '@/lib/quota';
@@ -14,7 +13,7 @@ import { withIdempotency } from '@/lib/idempotency';
 import { invalidRequestResponse, readJsonObject } from '@/lib/request';
 
 export const dynamic = 'force-dynamic';
-/** Test cases run one after another against a remote judge. */
+/** All tests run in one go on a remote judge, which may be busy and then needs a second try. */
 export const maxDuration = 60;
 
 export async function POST(
@@ -103,57 +102,29 @@ export async function POST(
       return NextResponse.json({ error: 'This contest problem has no test cases configured.' }, { status: 400 });
     }
 
-    let verdict: ExecutionVerdict = 'Accepted';
-    let passedCount = 0;
-    let totalTime = 0;
-    let maxMemory = 0;
-    let failedTestCase: { input: string; expectedOutput: string; actualOutput: string; error?: string } | null = null;
-
-    for (const testCase of testCases) {
-      const result = await executeCode(language, code, testCase.input, contestProblem.problem.slug);
-      if (result.infrastructureError || isInfrastructureFailureVerdict(result.verdict)) {
-        logger.warn('contest_submit.judge_unavailable', {
-          contestId,
-          userId: session.userId,
-          problemId,
-          errorCode: result.errorCode ?? 'PROVIDER_CONNECTION_ERROR',
-        });
-        return NextResponse.json(
-          {
-            error: result.stderr || 'Code execution service is temporarily unavailable. Please retry.',
-            verdict: 'Judge Unavailable',
-            errorCode: result.errorCode ?? 'PROVIDER_CONNECTION_ERROR',
-            retryable: true,
-          },
-          { status: 503 },
-        );
-      }
-      totalTime += result.executionTime;
-      maxMemory = Math.max(maxMemory, result.memory);
-
-      const outputMatches = result.verdict !== 'Compilation Error' &&
-        result.verdict !== 'Runtime Error' &&
-        result.verdict !== 'TLE' &&
-        outputsEquivalent(result.stdout, testCase.expectedOutput, contestProblem.problem, testCase.input);
-
-      if (outputMatches) {
-        passedCount += 1;
-        continue;
-      }
-
-      verdict = result.verdict === 'Compilation Error' || result.verdict === 'Runtime Error' || result.verdict === 'TLE'
-        ? result.verdict
-        : 'Wrong Answer';
-      failedTestCase = {
-        input: testCase.input,
-        expectedOutput: testCase.expectedOutput,
-        actualOutput: result.stdout,
-        error: result.stderr || undefined,
-      };
-      break;
+    const report = await judgeTests(language, code, testCases, contestProblem.problem);
+    if (report.unavailable) {
+      const errorCode = report.unavailable.errorCode ?? 'PROVIDER_CONNECTION_ERROR';
+      logger.warn('contest_submit.judge_unavailable', { contestId, userId: session.userId, problemId, errorCode });
+      return NextResponse.json(
+        {
+          error: report.unavailable.stderr || 'Code execution service is temporarily unavailable. Please retry.',
+          verdict: 'Judge Unavailable',
+          errorCode,
+          retryable: true,
+        },
+        { status: 503 },
+      );
     }
 
-    const executionTime = Number((totalTime / testCases.length).toFixed(3));
+    const { verdict, passedCount, memory: maxMemory, failed } = report;
+    const failedTestCase = failed && {
+      input: failed.test.input,
+      expectedOutput: failed.test.expectedOutput,
+      actualOutput: shownAnswer(failed),
+      error: failed.error || undefined,
+    };
+    const executionTime = Number(report.time.toFixed(3));
     // Re-check and award points atomically after judging. The first lookup is
     // only an early exit; concurrent requests can otherwise both pass it.
     const persistence = await prisma.$transaction(async (tx) => {

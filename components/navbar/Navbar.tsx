@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
 import { avatarFor } from '@/lib/avatar';
+import { withReturn } from '@/lib/signInLink';
 import {
   BarChart3,
   Bot,
@@ -22,6 +23,9 @@ import {
   LogOut,
   Sparkles,
   Target,
+  Repeat2,
+  SearchCode,
+  ShieldCheck,
   Trophy,
   UserPlus,
   Menu,
@@ -93,6 +97,9 @@ export const Navbar: React.FC = () => {
   ];
 
   const secondaryLinks = [
+    { label: 'Defend Your Code', href: '/defend', icon: <ShieldCheck className="h-4 w-4" aria-hidden="true" /> },
+    { label: 'My Mistakes', href: '/mistakes', icon: <Repeat2 className="h-4 w-4" aria-hidden="true" /> },
+    { label: 'Catch the Bug', href: '/catch-the-bug', icon: <SearchCode className="h-4 w-4" aria-hidden="true" /> },
     { label: 'Pattern Drill', href: '/pattern-drill', icon: <Target className="h-4 w-4" aria-hidden="true" /> },
     { label: 'Visualizer', href: '/visualizer', icon: <Sparkles className="h-4 w-4" aria-hidden="true" /> },
     { label: 'Company Prep', href: '/company', icon: <Building2 className="h-4 w-4" aria-hidden="true" /> },
@@ -318,14 +325,14 @@ export const Navbar: React.FC = () => {
               </button>
             </div>
             <Link
-              href="/login"
+              href={withReturn('/login', pathname)}
               className={`liquid-action-button flex items-center gap-1.5 px-3 py-2 text-xs font-medium theme-text ${signInVisibility}`}
             >
               <LogIn className="h-4 w-4" aria-hidden="true" />
               <span>Sign In</span>
             </Link>
             <Link
-              href="/register"
+              href={withReturn('/register', pathname)}
               className={`liquid-primary-button flex items-center gap-1.5 px-4 py-2 text-xs font-medium ${signInVisibility}`}
             >
               <UserPlus className="h-4 w-4" aria-hidden="true" />
@@ -473,7 +480,7 @@ export const Navbar: React.FC = () => {
               ) : (
                 <div className={`grid grid-cols-2 gap-3 ${signInVisibility}`}>
                   <Link
-                    href="/login"
+                    href={withReturn('/login', pathname)}
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="liquid-action-button flex items-center justify-center gap-2 py-2.5 text-xs font-medium text-slate-100"
                   >
@@ -481,7 +488,7 @@ export const Navbar: React.FC = () => {
                     <span>Sign In</span>
                   </Link>
                   <Link
-                    href="/register"
+                    href={withReturn('/register', pathname)}
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="liquid-primary-button flex items-center justify-center gap-2 py-2.5 text-xs font-medium"
                   >

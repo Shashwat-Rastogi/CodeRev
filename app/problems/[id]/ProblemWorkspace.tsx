@@ -51,6 +51,7 @@ export default function ProblemWorkspace({ problemId, initialProblem }: ProblemW
   const [editorLanguage, setEditorLanguage] = useState<string>('cpp');
   const [latestMistake, setLatestMistake] = useState<{ verdict: string; pattern: string; mistakeCategory?: string } | null>(null);
   const workspaceRef = useRef<HTMLDivElement | null>(null);
+  const editorRef = useRef<HTMLDivElement | null>(null);
 
   const [restoreRequest, setRestoreRequest] = useState<RestoreRequest | null>(null);
   const [focusMode, toggleFocusMode] = useFocusMode();
@@ -214,7 +215,7 @@ export default function ProblemWorkspace({ problemId, initialProblem }: ProblemW
 
   return (
     <div className="min-h-screen w-full lg:h-screen lg:overflow-hidden bg-slate-950 text-slate-100 flex flex-col font-sans">
-      <header className="min-h-14 bg-slate-950 border-b border-slate-800 px-3 sm:px-4 py-2 flex items-center justify-between gap-2 shrink-0">
+      <header className="sticky top-0 z-20 lg:static min-h-14 bg-slate-950 border-b border-slate-800 px-3 sm:px-4 py-2 flex items-center justify-between gap-2 shrink-0">
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <Link
             href="/problems"
@@ -231,6 +232,14 @@ export default function ProblemWorkspace({ problemId, initialProblem }: ProblemW
 
         <div className="flex items-center gap-2 shrink-0">
           <FocusModeToggle enabled={focusMode} onToggle={toggleFocusMode} />
+          <button
+            type="button"
+            onClick={() => editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            className="lg:hidden flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold theme-btn-primary"
+          >
+            <Code2 className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Code</span>
+          </button>
           <div className="hidden lg:flex items-center gap-2 shrink-0">
             {!hideSpoilers && problem.topicTags.map((tag) => (
               <span
@@ -330,8 +339,8 @@ export default function ProblemWorkspace({ problemId, initialProblem }: ProblemW
                     <div className="text-xs font-bold text-amber-300 font-sans uppercase">
                       Input Format
                     </div>
-                    <div className="text-xs text-slate-300 font-mono">
-                      {problem.inputFormat}
+                    <div className="text-xs text-slate-300">
+                      <ProblemMarkdown content={problem.inputFormat} size="compact" />
                     </div>
                   </div>
 
@@ -339,8 +348,8 @@ export default function ProblemWorkspace({ problemId, initialProblem }: ProblemW
                     <div className="text-xs font-bold text-emerald-400 font-sans uppercase">
                       Output Format
                     </div>
-                    <div className="text-xs text-slate-300 font-mono">
-                      {problem.outputFormat}
+                    <div className="text-xs text-slate-300">
+                      <ProblemMarkdown content={problem.outputFormat} size="compact" />
                     </div>
                   </div>
                 </div>
@@ -350,8 +359,8 @@ export default function ProblemWorkspace({ problemId, initialProblem }: ProblemW
                   <div className="text-xs font-bold text-amber-400 font-sans uppercase">
                     Constraints
                   </div>
-                  <div className="text-xs text-slate-300 font-mono whitespace-pre-line">
-                    {problem.constraints}
+                  <div className="text-xs text-slate-300 ">
+                    <ProblemMarkdown content={problem.constraints} size="compact" />
                   </div>
                 </div>
 
@@ -494,7 +503,7 @@ export default function ProblemWorkspace({ problemId, initialProblem }: ProblemW
           <span className="h-12 w-px rounded-full bg-white/20" />
         </div>
 
-        <div className="min-h-[560px] lg:min-h-0 lg:h-full flex flex-col p-2.5 sm:p-3 bg-slate-950 lg:overflow-hidden min-w-0">
+        <div ref={editorRef} className="scroll-mt-14 min-h-[560px] lg:min-h-0 lg:h-full flex flex-col p-2.5 sm:p-3 bg-slate-950 lg:overflow-hidden min-w-0">
           {isBrowser && (
             <EditorWorkspace
               problemId={problem.id}

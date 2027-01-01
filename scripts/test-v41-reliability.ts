@@ -7,7 +7,8 @@ import {
   GET as getMockInterview,
   POST as postMockInterview,
 } from '../app/api/ai/mock-interview/route';
-import { isValidEvaluationReport } from '../lib/mockInterview';
+import { parseModelJson } from '../lib/freemodel';
+import { isValidEvaluationReport, readEvaluationReport } from '../lib/mockInterview';
 import {
   GET as getRevision,
   POST as postRevision,
@@ -55,6 +56,18 @@ async function run() {
     }),
     true,
   );
+  const loose = readEvaluationReport({
+    score: 0, problemSolvingScore: '35/100', codeQualityScore: '20', technicalCommunication: { clarity: 'Short', questions: 'None asked' },
+    summary: 'Hardly began', keyStrengths: 'Honest', areasToImprove: ['Write code'], verdict: 'no hire.',
+  });
+  assert.deepEqual(loose, {
+    score: 1, problemSolvingScore: 35, codeQualityScore: 20, technicalCommunication: 'Short None asked',
+    summary: 'Hardly began', keyStrengths: ['Honest'], areasToImprove: ['Write code'], verdict: 'No Hire',
+  });
+  assert.equal(readEvaluationReport({ summary: 'No score given', verdict: 'Hire' }), null);
+  assert.equal(readEvaluationReport('sorry'), null);
+  assert.deepEqual(parseModelJson('Here is the report:\n```json\n{"score": 5}\n```\nGood luck'), { score: 5 });
+  assert.throws(() => parseModelJson('The service is busy'));
   console.log('  ✓ Evaluation schema validator verified');
 
   // 3. Mock interview persistence, ownership & honest 503 outage handling + Revision history

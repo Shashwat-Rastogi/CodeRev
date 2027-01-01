@@ -215,6 +215,13 @@ const CHECKS: Record<string, Check> = {
     isList(actual) && actual.length === count && fair(actual.map(key), evenly([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])),
 };
 
+/** Questions whose right answer changes on every run, so two runs or two programs cannot be compared. */
+export const RANDOM_PROBLEMS = new Set([
+  'insert-delete-getrandom-o1', 'insert-delete-getrandom-o1-duplicates-allowed', 'linked-list-random-node', 'random-pick-with-weight',
+  'random-pick-with-blacklist', 'random-pick-index', 'shuffle-an-array', 'random-flip-matrix', 'generate-random-point-in-a-circle',
+  'random-point-in-non-overlapping-rectangles', 'implement-rand10-using-rand7',
+]);
+
 /** True or false when the question has its own check, null when the stored answer decides. */
 export function checkAnswer(slug: string, input: string, actual: unknown, expected: unknown): boolean | null {
   if (!Object.hasOwn(CHECKS, slug)) return null;
@@ -225,3 +232,6 @@ export function checkAnswer(slug: string, input: string, actual: unknown, expect
     return false;
   }
 }
+
+/** Whether the question has its own check, which needs the full answer. */
+export const hasChecker = (slug: string) => Object.hasOwn(CHECKS, slug);

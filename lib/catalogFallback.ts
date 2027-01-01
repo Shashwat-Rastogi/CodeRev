@@ -2,7 +2,7 @@ import { standardizeCppStarterCode } from '@/lib/cppTemplate';
 import { isHiddenProblem } from '@/lib/hiddenProblems';
 import fs from 'fs';
 import path from 'path';
-import visualizerData from '@/public/data/visualizers.json';
+import { VISUALIZED_SLUGS } from '@/lib/visualizerCatalog';
 
 export interface FallbackProblemItem {
   id: string;
@@ -71,6 +71,7 @@ export function getFallbackProblems(options: {
   company?: string;
   search?: string;
   ids?: string[];
+  visualizedOnly?: boolean;
   page?: number;
   limit?: number;
   prioritizeVisualizers?: boolean;
@@ -82,6 +83,7 @@ export function getFallbackProblems(options: {
     company,
     search,
     ids = [],
+    visualizedOnly = false,
     page = 1,
     limit = 20,
     prioritizeVisualizers = false,
@@ -124,15 +126,11 @@ export function getFallbackProblems(options: {
     );
   }
 
-  if (prioritizeVisualizers && ids.length === 0) {
-    const visualizerIds = new Set(Object.keys(visualizerData).map((k) => k.toLowerCase()));
-    const visualized = filtered.filter(
-      (p) => visualizerIds.has(p.id.toLowerCase()) || visualizerIds.has(p.slug.toLowerCase())
-    );
-    const regular = filtered.filter(
-      (p) => !visualizerIds.has(p.id.toLowerCase()) && !visualizerIds.has(p.slug.toLowerCase())
-    );
-    filtered = [...visualized, ...regular];
+  const isVisualized = (p: FallbackProblemItem) => VISUALIZED_SLUGS.includes(p.slug);
+  if (visualizedOnly) {
+    filtered = filtered.filter(isVisualized);
+  } else if (prioritizeVisualizers && ids.length === 0) {
+    filtered = [...filtered.filter(isVisualized), ...filtered.filter((p) => !isVisualized(p))];
   }
 
   const total = filtered.length;

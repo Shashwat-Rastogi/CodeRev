@@ -15,7 +15,7 @@ const TABS = [
 
 /** Full-screen pages where a tab bar would cover the editor or invite a stray tap mid-contest. */
 function isWorkspace(pathname: string) {
-  return /^\/(problems|contests)\/./.test(pathname) || pathname.startsWith('/mobile');
+  return /^\/(problems|contests|defend)\/./.test(pathname) || pathname.startsWith('/mobile');
 }
 
 /** Registers the offline screen, and shows bottom tabs in the installed app on phones (see .app-tab-bar). */

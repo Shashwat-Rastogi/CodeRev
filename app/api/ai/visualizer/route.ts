@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { callFreeModelTextWithMeta } from '@/lib/freemodel';
-import { buildTeachingStylePrefix } from '@/lib/teachingStyles';
+import { buildTeachingStylePrefix, getTeachingStyle } from '@/lib/teachingStyles';
 import { getActiveSession } from '@/lib/auth';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import { dailyQuotaResponse } from '@/lib/quota';
@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
     }
 
     const systemInstruction = `You are an expert Data Structures & Algorithms visualizer guide.
-${buildTeachingStylePrefix(personality)}
+${buildTeachingStylePrefix(getTeachingStyle(personality))}
 
 The user is watching an animated algorithm visualizer step and has asked a question. Answer only from the provided frame JSON and official commentary.
 Mention the current step as Step ${step + 1} of ${totalSteps} when useful. Call out exact active values, pointers, cells, stack entries, graph nodes, bars, or bits that are present in the frame.
