@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { PrismaClient } from '@prisma/client';
+import { HIDDEN_PROBLEM_SLUGS } from '../lib/hiddenProblems';
 import { getProblemKnowledge } from '../lib/problemKnowledge';
 
 type SourceQuestion = {
@@ -59,17 +60,19 @@ async function main() {
     console.log(`database questions: ${problems.length}`);
     console.log(`missing canonical questions: ${missing.length}`);
     console.log(`incomplete grounded questions: ${incomplete.length}`);
-    // These have no test the judge can grade reliably. New problems must not join them.
-    const unjudged = source.filter((question) => question.testCases.length === 0).length;
-    console.log(`questions without automatic judging: ${unjudged}`);
+    // Only the questions we hide may have no test. Everything shown on the site must be judged.
+    const hidden = new Set(HIDDEN_PROBLEM_SLUGS);
+    const unjudged = source.filter((question) => question.testCases.length === 0 && !hidden.has(question.slug)).map((question) => question.slug);
+    console.log(`questions hidden: ${hidden.size}, shown without automatic judging: ${unjudged.length}`);
     console.log(`canonical helper lookups: ${groundedLookups}`);
     console.log(`fine-tuning corpus examples: ${corpus.length}`);
 
     const corpusSlugs = new Set(corpus.map((entry) => entry.metadata?.slug));
     const missingCorpusExamples = source.filter((question) => !corpusSlugs.has(question.slug));
 
-    if (missing.length || incomplete.length || unjudged > 79 || problems.length !== source.length || corpus.length !== source.length || missingCorpusExamples.length) {
+    if (missing.length || incomplete.length || unjudged.length || problems.length !== source.length || corpus.length !== source.length || missingCorpusExamples.length) {
       if (missing.length) console.error(`missing: ${missing.slice(0, 20).join(', ')}`);
+      if (unjudged.length) console.error(`shown without judging: ${unjudged.slice(0, 20).join(', ')}`);
       if (incomplete.length) console.error(`incomplete: ${incomplete.slice(0, 20).join(', ')}`);
       if (missingCorpusExamples.length) console.error(`missing corpus examples: ${missingCorpusExamples.slice(0, 20).map((q) => q.slug).join(', ')}`);
       process.exitCode = 1;

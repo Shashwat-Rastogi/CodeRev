@@ -6,7 +6,7 @@
  * Needs an execution endpoint, e.g. `npm run judge:local` with
  * JUDGE0_API_URL=http://127.0.0.1:2358/submissions?wait=true.
  *
- *   tsx scripts/verify-catalog-judging.ts --lang=python [--slug=two-sum] [--sample=100] [--min=100]
+ *   tsx scripts/verify-catalog-judging.ts --lang=python [--slug=two-sum,3sum] [--sample=100] [--min=100]
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,7 +31,7 @@ async function main() {
   // The solution follows a `#### Language` heading; code without one illustrates the explanation.
   const fence = new RegExp('^#### .+\\n+```' + FENCES[language] + '\\n([\\s\\S]*?)^```', 'm');
   let jobs = dataset
-    .filter((problem) => (option('slug') ? problem.slug === option('slug') : true))
+    .filter((problem) => (option('slug') ? option('slug')!.split(',').includes(problem.slug) : true))
     .filter((problem) => problem.testCases.length > 0)
     .flatMap((problem) => {
       const code = problem.editorial.match(fence)?.[1];
@@ -48,8 +48,7 @@ async function main() {
       for (const test of problem.testCases) {
         const result = await executeCode(language, code, test.input, problem.slug);
         if (result.verdict === 'Compilation Error') compileErrors += 1;
-        const compare = outputsEquivalent as (actual: string, expected: string, options?: object) => boolean;
-        if (result.verdict !== 'Accepted' || !compare(result.stdout, test.expectedOutput, { slug: problem.slug, statement: problem.statement })) {
+        if (result.verdict !== 'Accepted' || !outputsEquivalent(result.stdout, test.expectedOutput, problem, test.input)) {
           failures.push(`${problem.slug} [${result.verdict}] in=${JSON.stringify(test.input.slice(0, 90))} want=${JSON.stringify(test.expectedOutput.slice(0, 60))} got=${JSON.stringify(result.stdout.slice(0, 60))} ${result.stderr.trim().split('\n').slice(-1)[0]?.slice(0, 130) ?? ''}`);
           break;
         }

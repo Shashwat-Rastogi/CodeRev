@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { VISIBLE_PROBLEMS } from '@/lib/hiddenProblems';
 import { Prisma } from '@prisma/client';
 import visualizerData from '@/public/data/visualizers.json';
 import { getFallbackProblems } from '@/lib/catalogFallback';
@@ -48,7 +49,7 @@ export async function listProblems({
       }
     }
 
-    const whereClause: Prisma.ProblemWhereInput = {};
+    const whereClause: Prisma.ProblemWhereInput = { ...VISIBLE_PROBLEMS };
 
     if (ids.length > 0) {
       whereClause.id = { in: ids };

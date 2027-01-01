@@ -240,7 +240,7 @@ export async function POST(request: NextRequest) {
           }
         } else {
           // Compare outputs stripping trailing whitespace/newlines
-          if (outputsEquivalent(execResult.stdout, tc.expectedOutput, selectedProblem)) {
+          if (outputsEquivalent(execResult.stdout, tc.expectedOutput, selectedProblem, tc.input)) {
             tcPassed = true;
             tcVerdict = 'Accepted';
           } else {

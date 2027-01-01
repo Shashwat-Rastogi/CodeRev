@@ -140,7 +140,7 @@ async function testSolutions(): Promise<number> {
     for (let job = jobs.shift(); job; job = jobs.shift()) {
       const { testCase, language, code } = job;
       const result = await executeCode(language, code, testCase.input, testCase.slug);
-      const passed = result.verdict === 'Accepted' && outputsEquivalent(result.stdout, testCase.expected, { slug: testCase.slug, statement: '' });
+      const passed = result.verdict === 'Accepted' && outputsEquivalent(result.stdout, testCase.expected, { slug: testCase.slug, statement: '' }, testCase.input);
       if (!passed) {
         failed += 1;
         console.error(`FAIL ${testCase.slug} (${language}): ${result.verdict} ${JSON.stringify(result.stdout)} ${result.stderr.slice(0, 500)}`);
@@ -191,7 +191,9 @@ async function testTemplates(): Promise<number> {
     await Promise.all(Array.from({ length: 4 }, async () => {
       for (let job = jobs.shift(); job; job = jobs.shift()) {
         const result = await executeCode(language, job.code, job.input, job.slug);
-        if (result.verdict !== 'Accepted' || !result.stdout) {
+        // A starter that returns nothing is told so where the answer has to be a node.
+        const told = /No (copy|node|tree|NestedInteger) was returned\./.test(result.stderr);
+        if (!told && (result.verdict !== 'Accepted' || !result.stdout)) {
           bad += 1;
           console.error(`FAIL ${job.slug} (${language}): ${result.verdict} ${result.stderr.slice(0, 400)}`);
         }

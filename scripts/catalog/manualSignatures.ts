@@ -1,4 +1,4 @@
-import { Signature, ValueType } from './signature';
+import { parseSignature, Signature } from './signature';
 
 /** Signatures for problems whose editorial has no usable reference code. Format: name(param:type,...) -> type */
 const SIGNATURES: Record<string, string> = {
@@ -98,19 +98,6 @@ const SIGNATURES: Record<string, string> = {
   'word-search-ii': 'findWords(board:char[][],words:str[]) -> str[]',
 };
 
-function parseType(raw: string): ValueType {
-  return raw.endsWith('[]') ? { array: parseType(raw.slice(0, -2)) } : (raw as ValueType);
-}
-
 export function manualSignature(slug: string): Signature | null {
-  const match = SIGNATURES[slug]?.match(/^(\w+)\((.*)\) -> (.+)$/);
-  if (!match) return null;
-  return {
-    name: match[1],
-    parameters: match[2].split(',').map((parameter) => {
-      const [name, type] = parameter.split(':');
-      return { name, type: parseType(type) };
-    }),
-    returns: parseType(match[3]),
-  };
+  return SIGNATURES[slug] ? parseSignature(SIGNATURES[slug]) : null;
 }
