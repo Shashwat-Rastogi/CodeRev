@@ -14,7 +14,7 @@ export async function requestJson<T>(url: string, body?: unknown, signal?: Abort
       : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal });
   } catch (error: unknown) {
     if (signal?.aborted) throw error;
-    throw new ApiError('CodeRev could not be reached. Check your connection and try again.', 0);
+    throw new ApiError('AlgoLamp could not be reached. Check your connection and try again.', 0);
   }
   const data = await response.json().catch(() => null);
   if (!response.ok || !data) throw new ApiError(data?.error || 'Something went wrong. Please try again.', response.status);

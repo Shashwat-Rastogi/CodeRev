@@ -101,7 +101,7 @@ export async function POST(request: NextRequest) {
     const change = await prepareChange(submission.code, submission.language, problem);
     if (!change) {
       return NextResponse.json(
-        { error: 'CodeRev could not find a small change that breaks this solution. Try again, or defend another problem.' },
+        { error: 'AlgoLamp could not find a small change that breaks this solution. Try again, or defend another problem.' },
         { status: 422 },
       );
     }

@@ -17,7 +17,7 @@ interface FirstWrongStepProps {
 const MESSAGES = {
   'already-right': 'Your code gives the right answer here now. Run it again.',
   'no-small-fix': 'No small change makes this pass, so there is no single wrong step. Look at the idea again, not at one line.',
-  unsupported: 'CodeRev could not follow this code. It needs to run, and to use the function the problem starts you with. Random answers and special inputs such as graphs are not covered yet.',
+  unsupported: 'AlgoLamp could not follow this code. It needs to run, and to use the function the problem starts you with. Random answers and special inputs such as graphs are not covered yet.',
   'judge-unavailable': 'The code judge is busy. Please try again in a minute.',
 };
 

@@ -38,7 +38,7 @@ export default function DefendPage() {
 
         <ol className="grid gap-3 text-sm sm:grid-cols-3">
           {[
-            ['Spot it', 'CodeRev changes one small thing in your accepted code.'],
+            ['Spot it', 'AlgoLamp changes one small thing in your accepted code.'],
             ['Break it', 'You find an input where the changed code goes wrong.'],
             ['Predict it', 'You say what the code gives for one more input.'],
           ].map(([title, text], index) => (

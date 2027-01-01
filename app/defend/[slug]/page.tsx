@@ -142,7 +142,7 @@ export default function DefendProblemPage() {
             {loaded.solved ? (
               <>
                 <p className="text-sm theme-text">
-                  CodeRev will change one small thing in your accepted code, such as <code className="font-mono">{'<'}</code> to <code className="font-mono">{'<='}</code>.
+                  AlgoLamp will change one small thing in your accepted code, such as <code className="font-mono">{'<'}</code> to <code className="font-mono">{'<='}</code>.
                   Spot it, find an input that breaks it, then predict one answer. You have 15 minutes and 5 tries.
                 </p>
                 <button type="button" onClick={() => void start()} disabled={isBusy} className="inline-flex items-center gap-2 rounded-lg theme-btn-primary px-5 py-2.5 text-sm font-bold disabled:opacity-60">

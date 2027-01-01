@@ -34,7 +34,7 @@ export default function MistakesPage() {
             <Repeat2 className="h-6 w-6 theme-accent-text" aria-hidden="true" />
             My Mistakes
           </h1>
-          <p className="text-sm theme-muted">CodeRev compares your failed code with the code that passed, to show what you keep getting wrong.</p>
+          <p className="text-sm theme-muted">AlgoLamp compares your failed code with the code that passed, to show what you keep getting wrong.</p>
         </header>
 
         {error ? (
