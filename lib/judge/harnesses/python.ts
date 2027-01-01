@@ -53,7 +53,7 @@ export const PYTHON_CALL = String.raw`
     def answer(target, args):
         if mode == 'design':
             operations, parameters = args
-            instance = target(*parameters[0]); results = [None]
+            instance = target(*[convert(value, kinds[i] if i < len(kinds) else '') for i, value in enumerate(parameters[0])]); results = [None]
             for name, values in zip(operations[1:], parameters[1:]):
                 results.append(plain(getattr(instance, name)(*values)))
             return show(results)

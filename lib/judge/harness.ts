@@ -55,7 +55,7 @@ export function prepareProgram(language: string, code: string, stdin: string, pr
 
   const usesNodes = /\b(TreeNode|ListNode)\b/.test(code) || /\.(left|right|next)\b/.test(code);
   const documented = [...code.matchAll(/@param\s*\{([^}@]*)\}/g)].map((match) => match[1]);
-  const kinds = entry ? entry.parameters.map((parameter, index) => parameterKind(parameter, documented[index], family, usesNodes)) : [];
+  const kinds = entry ? entry.parameters.map((parameter, index) => parameterKind(parameter, documented[index], family, usesNodes)) : constructorKinds(code, family, usesNodes);
   let args = input.args;
   let cycle = -1;
   if (input.names.join() === 'head,pos' && entry?.parameters.length === 1) {
@@ -130,6 +130,13 @@ function parameterKind(parameter: string, documentedType: string | undefined, fa
   if (/^(root\d?|subRoot|tree\d?)$/.test(name)) return 'tree';
   if (name === 'lists') return 'lists';
   return /^(head\w?|l[12]|list[12])$/.test(name) ? 'list' : '';
+}
+
+/** Class problems such as a BST iterator receive a tree in the constructor. Java, Go and C++ convert it by type. */
+function constructorKinds(code: string, family: Family, usesNodes: boolean): NodeKind[] {
+  if (family !== 'python' && family !== 'javascript') return [];
+  const parameters = code.match(family === 'python' ? /def\s+__init__\(\s*self\s*,\s*(root\b[^,)]*)\)/ : /(?:\bconstructor|\bfunction\s+[A-Z]\w*|=\s*function)\s*\(\s*(root)\s*\)/);
+  return parameters ? [parameterKind(parameters[1], undefined, family, usesNodes)] : [];
 }
 
 function returnKind(entry: SourceFunction, code: string, family: Family): NodeKind {

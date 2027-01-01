@@ -111,3 +111,15 @@ test('past submissions can be read, reloaded into the editor and exported', asyn
   await page.context().clearCookies();
   expect((await page.request.get('/api/submissions/export')).status()).toBe(401);
 });
+
+test('editorial shows whole solutions, one language at a time', async ({ page }) => {
+  await page.goto('/problems/3sum');
+  const code = page.getByRole('tabpanel');
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Editorial' }).click();
+    await expect(code).toContainText('while j < k:', { timeout: 1000 });
+  }).toPass();
+  await page.getByRole('tab', { name: 'Java', exact: true }).click();
+  await expect(code).toContainText('List<List<Integer>> ans = new ArrayList<>();');
+  await expect(code).not.toContainText('while j < k:');
+});

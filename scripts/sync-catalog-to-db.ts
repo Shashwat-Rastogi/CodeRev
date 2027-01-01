@@ -1,11 +1,11 @@
 /**
  * Updates problems that already exist in a database to match prisma/seedData/leetcode400.json.
- * Only starter templates, test cases, topic tags and (with --statements) statements change. Accounts,
+ * Only starter templates, test cases, topic tags and (with --statements) question text and editorials change. Accounts,
  * submissions, progress and contests are never touched, and problem ids stay the same.
  *
  *   npm run catalog:sync                          report what would change
  *   npm run catalog:sync -- --apply               save the current rows to backups/, then update
- *   npm run catalog:sync -- --apply --statements  also replace statement text
+ *   npm run catalog:sync -- --apply --statements  also replace question text and editorials
  */
 import './load-env';
 import fs from 'node:fs';
@@ -15,6 +15,7 @@ import { prisma } from '../lib/prisma';
 import type { ProblemSeedData } from './dataset-helpers';
 
 const APPLY = process.argv.includes('--apply');
+const TEXT_FIELDS = ['statement', 'inputFormat', 'outputFormat', 'constraints', 'editorial'] as const;
 const STATEMENTS = process.argv.includes('--statements');
 const LANGUAGES = ['python', 'cpp', 'javascript', 'java', 'go'] as const;
 
@@ -31,7 +32,7 @@ async function main() {
   ) as ProblemSeedData[];
   const stored = await prisma.problem.findMany({
     select: {
-      id: true, slug: true, statement: true, topicTags: true,
+      id: true, slug: true, statement: true, inputFormat: true, outputFormat: true, constraints: true, editorial: true, topicTags: true,
       testCases: { select: { input: true, expectedOutput: true, isSample: true, explanation: true } },
       codeTemplates: { select: { id: true, language: true, code: true } },
     },
@@ -48,7 +49,7 @@ async function main() {
       return existing?.code === code ? [] : [{ id: existing?.id, language, code }];
     });
     const tests = fingerprint(problem.testCases) !== fingerprint(source.testCases);
-    const statement = problem.statement !== source.statement;
+    const statement = TEXT_FIELDS.some((field) => problem[field] !== source[field]);
     const topicTags = JSON.stringify(source.topicTags);
     const tags = problem.topicTags !== topicTags;
     return templates.length || tests || tags || (STATEMENTS && statement) ? [{ source, problem, templates, tests, statement, tags, topicTags }] : [];
@@ -64,7 +65,7 @@ async function main() {
   console.log(`  problems with new tests:     ${replaced.length}`);
   console.log(`  left without automatic judging: ${replaced.filter((change) => change.source.testCases.length === 0).length}`);
   console.log(`  hidden tests being replaced: ${replaced.reduce((sum, change) => sum + change.problem.testCases.filter((test) => !test.isSample).length, 0)}`);
-  if (STATEMENTS) console.log(`  statements changed:          ${changes.filter((change) => change.statement).length}`);
+  if (STATEMENTS) console.log(`  questions or editorials changed: ${changes.filter((change) => change.statement).length}`);
   if (unknown.length) console.log(`Not in the catalog, left alone: ${unknown.map((problem) => problem.slug).join(', ')}`);
   if (absent.length) console.log(`In the catalog but not in this database: ${absent.map((problem) => problem.slug).join(', ')}`);
 
@@ -94,7 +95,7 @@ async function main() {
       ] : []),
       ...(tags ? [prisma.problem.update({ where: { id: problem.id }, data: { topicTags } })] : []),
       ...(STATEMENTS && statement
-        ? [prisma.problem.update({ where: { id: problem.id }, data: { statement: source.statement } })]
+        ? [prisma.problem.update({ where: { id: problem.id }, data: Object.fromEntries(TEXT_FIELDS.map((field) => [field, source[field]])) })]
         : []),
     ]);
   }

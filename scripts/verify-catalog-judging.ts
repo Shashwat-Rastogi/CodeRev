@@ -28,7 +28,8 @@ async function main() {
   const sample = Number(option('sample') ?? 0);
   const minimum = Number(option('min') ?? 100);
   const dataset = JSON.parse(fs.readFileSync(path.join(__dirname, '../prisma/seedData/leetcode400.json'), 'utf8')) as CatalogProblem[];
-  const fence = new RegExp('```' + FENCES[language] + '\\n([\\s\\S]*?)```');
+  // The solution follows a `#### Language` heading; code without one illustrates the explanation.
+  const fence = new RegExp('^#### .+\\n+```' + FENCES[language] + '\\n([\\s\\S]*?)^```', 'm');
   let jobs = dataset
     .filter((problem) => (option('slug') ? problem.slug === option('slug') : true))
     .filter((problem) => problem.testCases.length > 0)

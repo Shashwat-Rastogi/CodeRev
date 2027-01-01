@@ -1,20 +1,13 @@
 'use client';
 
 import React from 'react';
+import { CodeTabs } from '@/components/ui/CodeTabs';
+import { readableMath, splitMarkdown } from '@/lib/markdownBlocks';
 
 type ProblemMarkdownSize = 'default' | 'compact';
 
 function renderMath(value: string) {
-  const normalized = value
-    .replace(/\\times/g, '×')
-    .replace(/\\leq/g, '≤')
-    .replace(/\\geq/g, '≥')
-    .replace(/\\lt/g, '<')
-    .replace(/\\gt/g, '>')
-    .replace(/\\textit\{([^}]+)\}/g, '$1')
-    .replace(/\\_/g, '_')
-    .replace(/\s+/g, ' ')
-    .trim();
+  const normalized = readableMath(value);
 
   const pieces = normalized.split(/(\^[+-]?\d+)/g);
 
@@ -55,7 +48,6 @@ interface ProblemMarkdownProps {
 }
 
 export function ProblemMarkdown({ content, className = '', size = 'default' }: ProblemMarkdownProps) {
-  const lines = content.replace(/\r\n/g, '\n').split('\n');
   const blocks: React.ReactNode[] = [];
   let listItems: string[] = [];
   const isCompact = size === 'compact';
@@ -72,7 +64,8 @@ export function ProblemMarkdown({ content, className = '', size = 'default' }: P
     listItems = [];
   };
 
-  lines.forEach((line, index) => {
+  const renderText = (text: string, section: number) => text.split('\n').forEach((line, lineIndex) => {
+    const index = `${section}-${lineIndex}`;
     const trimmed = line.trim();
     if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
       listItems.push(trimmed.slice(2));
@@ -81,6 +74,8 @@ export function ProblemMarkdown({ content, className = '', size = 'default' }: P
     flushList();
     if (!trimmed) {
       blocks.push(<div key={`space-${index}`} className="h-2" aria-hidden="true" />);
+    } else if (trimmed.startsWith('#### ')) {
+      blocks.push(<h5 key={`heading-${index}`} className="pt-2 text-sm font-semibold text-slate-200">{inlineParts(trimmed.slice(5))}</h5>);
     } else if (trimmed.startsWith('### ')) {
       blocks.push(<h4 key={`heading-${index}`} className="pt-2 text-sm font-bold text-white">{inlineParts(trimmed.slice(4))}</h4>);
     } else if (trimmed.startsWith('## ')) {
@@ -89,7 +84,27 @@ export function ProblemMarkdown({ content, className = '', size = 'default' }: P
       blocks.push(<p key={`paragraph-${index}`} className={paragraphClass}>{inlineParts(line)}</p>);
     }
   });
-  flushList();
+
+  splitMarkdown(content).forEach((block, index) => {
+    if (block.kind === 'text') {
+      renderText(block.text, index);
+      flushList();
+    } else if (block.kind === 'code') {
+      blocks.push(<CodeTabs key={`code-${index}`} samples={block.samples} />);
+    } else if (block.kind === 'math') {
+      blocks.push(<div key={`math-${index}`} className="overflow-x-auto whitespace-pre py-2 font-mono text-amber-200">{readableMath(block.text)}</div>);
+    } else {
+      const [head, ...rows] = block.rows;
+      blocks.push(
+        <div key={`table-${index}`} className="overflow-x-auto py-2">
+          <table className="text-left text-slate-300">
+            <thead><tr>{head.map((cell, at) => <th key={at} className="border border-slate-800 px-3 py-1.5 font-semibold text-slate-100">{inlineParts(cell)}</th>)}</tr></thead>
+            <tbody>{rows.map((row, line) => <tr key={line}>{row.map((cell, at) => <td key={at} className="border border-slate-800 px-3 py-1.5">{inlineParts(cell)}</td>)}</tr>)}</tbody>
+          </table>
+        </div>,
+      );
+    }
+  });
 
   return <div className={`space-y-1 ${className}`}>{blocks}</div>;
 }

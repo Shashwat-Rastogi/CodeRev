@@ -132,6 +132,10 @@ export const Footer: React.FC = () => {
             Account Deletion
           </Link>
           <span aria-hidden="true">•</span>
+          <Link href="/credits" className="hover:text-amber-300 transition">
+            Credits
+          </Link>
+          <span aria-hidden="true">•</span>
           <Link href="/contact" className="hover:text-amber-300 transition">
             Contact
           </Link>
