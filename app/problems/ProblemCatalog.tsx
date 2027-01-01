@@ -107,12 +107,31 @@ export default function ProblemCatalog({ initialProblems, initialTotalPages, ini
     return () => clearTimeout(timer);
   }, [changeQuery, query.search, searchTerm]);
 
-  useEffect(() => {
-    const address = queryKey ? `/problems?${queryKey}` : '/problems';
+  const writeAddress = useCallback((key: string) => {
+    // Once another page has opened, its address is not ours to change.
+    if (window.location.pathname !== '/problems') return;
+    const address = key ? `/problems?${key}` : '/problems';
     if (address === `${window.location.pathname}${window.location.search}`) return;
-    ownAddresses.current.push(queryKey);
+    ownAddresses.current.push(key);
     window.history.replaceState(null, '', address);
-  }, [queryKey]);
+  }, []);
+
+  useEffect(() => writeAddress(queryKey), [queryKey, writeAddress]);
+
+  // Changing the address cancels a page change that is under way, so a link clicked before the
+  // pause in typing ends would do nothing. The search is put in the address first instead.
+  useEffect(() => {
+    if (searchTerm === query.search) return;
+    const settleSearch = (event: MouseEvent) => {
+      const link = event.target instanceof Element ? event.target.closest('a') : null;
+      if (!link || link.pathname === '/problems') return;
+      const next = { ...query, page: 1, search: searchTerm.slice(0, 160) };
+      writeAddress(catalogQueryString(next));
+      setQuery(next);
+    };
+    document.addEventListener('click', settleSearch, true);
+    return () => document.removeEventListener('click', settleSearch, true);
+  }, [query, searchTerm, writeAddress]);
 
   const fetchProblems = useCallback(async (signal?: AbortSignal) => {
     setIsLoading(true);
