@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { contestTitle } from '@/lib/contestSchedule';
 import { VISIBLE_PROBLEMS } from '@/lib/hiddenProblems';
 import { activeStreak, UNJUDGED_STATUSES } from '@/lib/progress';
 import { getRatingTier } from '@/lib/rating';
@@ -397,7 +398,7 @@ export async function GET(req: NextRequest) {
       date: new Date(ur.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
       rating: ur.rating,
       delta: ur.delta,
-      contestTitle: ur.contest?.title || 'Rated Contest',
+      contestTitle: ur.contest ? contestTitle(ur.contest.title) : 'Rated Contest',
     }));
 
     // 3. Activity Matrix from real submission dates

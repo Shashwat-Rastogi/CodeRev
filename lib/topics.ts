@@ -28,7 +28,7 @@ export const DSA_TOPICS: TopicGuide[] = [
         a: 'Use left <= right when returning an exact match inside the loop, and left < right when narrowing to a boundary candidate.',
       },
       {
-        q: 'How does CodeRev help with Binary Search bugs?',
+        q: 'How does AlgoLamp help with Binary Search bugs?',
         a: 'Off-by-one misses are automatically classified as Edge Case or Implementation mistakes and scheduled in your Revision Deck.',
       },
     ],

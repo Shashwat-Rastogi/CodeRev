@@ -149,7 +149,7 @@ test('search engines can read public pages from the server HTML', async ({ page 
   const read = async (path: string) => (await page.request.get(path)).text();
 
   const problem = await read('/problems/two-sum');
-  expect(problem).toContain('<title>Two Sum (Easy) | CodeRev</title>');
+  expect(problem).toContain('<title>Two Sum (Easy) | AlgoLamp</title>');
   expect(problem).toMatch(/<link rel="canonical" href="[^"]+\/problems\/two-sum"/);
   expect(problem).toContain('Problem Statement</h3>');
 
