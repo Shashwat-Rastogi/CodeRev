@@ -4,7 +4,7 @@ import { ArrowLeft, BookOpen } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'Credits',
-  description: 'The open source work CodeRev builds on, and the licences it is used under.',
+  description: 'The open source work AlgoLamp builds on, and the licences it is used under.',
   alternates: { canonical: '/credits' },
 };
 
@@ -40,7 +40,7 @@ export default function CreditsPage() {
           </p>
           <p className="text-sm text-slate-300 leading-relaxed">
             We shortened and reformatted them for this site. You may reuse our versions under the same
-            licence. Doocs does not endorse CodeRev.
+            licence. Doocs does not endorse AlgoLamp.
           </p>
         </section>
       </div>

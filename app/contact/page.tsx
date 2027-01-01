@@ -5,7 +5,7 @@ import { LifeBuoy, ArrowLeft, ExternalLink, ShieldCheck, FileText, Trash2 } from
 export const metadata: Metadata = {
   title: 'Contact & Support',
   description:
-    'Get help with CodeRev, report bugs on GitHub Issues, or access privacy, terms, and account deletion resources.',
+    'Get help with AlgoLamp, report bugs on GitHub Issues, or access privacy, terms, and account deletion resources.',
   alternates: { canonical: '/contact' },
 };
 
@@ -30,7 +30,7 @@ export default function ContactPage() {
                 Contact and Support
               </h1>
               <p className="text-xs sm:text-sm text-slate-400 mt-1">
-                Reach the CodeRev team for bug reports, account help, and policy questions
+                Reach the AlgoLamp team for bug reports, account help, and policy questions
               </p>
             </div>
           </div>
@@ -40,7 +40,7 @@ export default function ContactPage() {
           <h2 className="text-lg font-semibold text-white">Support Channels</h2>
           <p className="text-sm text-slate-300 leading-relaxed">
             For platform bugs, feature questions, or problem statement corrections, open an issue on the
-            official CodeRev repository. For security vulnerabilities or account-specific requests,
+            official AlgoLamp repository. For security vulnerabilities or account-specific requests,
             please avoid posting passwords, tokens, or private personal data in public issues.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 pt-1">

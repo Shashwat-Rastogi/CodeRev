@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSessionFromRequest } from '@/lib/auth';
-import { ensureUpcomingContest } from '@/lib/contestSchedule';
+import { contestTitle, ensureUpcomingContest } from '@/lib/contestSchedule';
 import { logger } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
@@ -60,7 +60,7 @@ export async function GET(req: NextRequest) {
 
       return {
         id: c.id,
-        title: c.title,
+        title: contestTitle(c.title),
         description: c.description,
         startTime: c.startTime,
         endTime: c.endTime,

@@ -1,6 +1,6 @@
-# CodeRev
+# AlgoLamp
 
-CodeRev is a full-stack coding practice workspace for learning data
+AlgoLamp is a full-stack coding practice workspace for learning data
 structures and algorithms, running code, preparing for technical interviews,
 and competing with friends. It combines a curated problem catalog, visual
 algorithm walkthroughs, guided feedback, spaced revision, contests, and

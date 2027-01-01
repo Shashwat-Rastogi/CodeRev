@@ -1,7 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 
-/** Editorials imported from doocs/leetcode start with this heading; the few written for CodeRev do not. */
+/** Editorials imported from doocs/leetcode start with this heading; the few written for AlgoLamp do not. */
 const isImported = (editorial: string) => editorial.startsWith('### Solution');
 
 /** Credit that CC BY-SA 4.0 asks for. Without an editorial, the text is assumed to be imported. */

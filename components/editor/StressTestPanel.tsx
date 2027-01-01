@@ -258,7 +258,7 @@ export default function StressTestPanel({
   return (
     <div className="space-y-4 pb-16 font-sans text-xs theme-text">
       <p className="theme-muted leading-relaxed">
-        Failing a hidden test? Write the slowest, simplest solution you trust. CodeRev runs it against your code on
+        Failing a hidden test? Write the slowest, simplest solution you trust. AlgoLamp runs it against your code on
         up to {TEST_COUNT} random small inputs and shows the first one where they disagree.
       </p>
 
