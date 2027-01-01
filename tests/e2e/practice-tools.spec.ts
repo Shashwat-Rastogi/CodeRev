@@ -85,7 +85,6 @@ test('past submissions can be read, reloaded into the editor and exported', asyn
     const submitted = page.waitForResponse((res) => res.url().endsWith('/api/submissions') && res.request().method() === 'POST');
     await page.getByRole('button', { name: /^submit$/i }).click();
     expect((await (await submitted).json()).verdict).toBe('Accepted');
-    await page.getByRole('button', { name: /close code review/i }).first().click();
 
     await page.getByLabel('Programming language').selectOption('cpp');
     await page.getByRole('button', { name: /^submissions$/i }).click();

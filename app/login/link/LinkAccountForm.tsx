@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { AlertCircle, Loader2, Lock } from 'lucide-react';
+import { safeLocalPath } from '@/lib/safePath';
 import { useAuth } from '@/context/AuthContext';
 import { PasswordStrengthMeter } from '@/components/ui/PasswordStrengthMeter';
 
@@ -26,7 +27,7 @@ export function LinkAccountForm({ email, providerName }: { email: string; provid
       });
       if (response.ok) {
         await refreshUser();
-        router.push('/dashboard');
+        router.push(safeLocalPath(new URLSearchParams(window.location.search).get('next'), '/dashboard'));
         return;
       }
       const data = await response.json().catch(() => null);

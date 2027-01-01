@@ -3,6 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { withReturn } from '@/lib/signInLink';
+import { safeLocalPath } from '@/lib/safePath';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '@/context/AuthContext';
 import { isEmailOtpEnabled } from '@/lib/features';
@@ -31,6 +33,9 @@ export default function RegisterPage() {
 
   // Wizard Step: 1 = Details, 2 = Verify Code
   const [step, setStep] = useState<1 | 2>(1);
+  /** The page to go back to. Read after loading, because this page is prerendered. */
+  const [nextPath, setNextPath] = useState<string | null>(null);
+  useEffect(() => setNextPath(new URLSearchParams(window.location.search).get('next')), []);
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -124,7 +129,7 @@ export default function RegisterPage() {
     setLoading(false);
 
     if (result.success) {
-      router.push('/dashboard');
+      router.push(safeLocalPath(nextPath, '/dashboard'));
     } else {
       setError(result.error || 'Verification failed');
     }
@@ -211,7 +216,7 @@ export default function RegisterPage() {
               <div key="oauth-only" className="space-y-4">
                 {providers.github ? (
                   <a
-                    href="/api/auth/github"
+                    href={withReturn('/api/auth/github', nextPath)}
                     className="w-full flex items-center justify-center gap-3 px-4 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-white text-xs sm:text-sm font-semibold shadow-lg hover:border-slate-700 transition group"
                   >
                     <Github className="w-4 h-4 shrink-0" />
@@ -226,7 +231,7 @@ export default function RegisterPage() {
 
                 {providers.google ? (
                   <a
-                    href="/api/auth/google"
+                    href={withReturn('/api/auth/google', nextPath)}
                     className="w-full flex items-center justify-center gap-3 px-4 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-white text-xs sm:text-sm font-semibold shadow-lg hover:border-slate-700 transition group"
                   >
                     <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
@@ -269,7 +274,7 @@ export default function RegisterPage() {
                 className="space-y-4"
               >
                 <a
-                  href="/api/auth/github"
+                  href={withReturn('/api/auth/github', nextPath)}
                   className="w-full flex items-center justify-center gap-3 px-4 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-white text-xs sm:text-sm font-semibold shadow-lg hover:border-slate-700 transition group"
                 >
                   <Github className="w-4 h-4 shrink-0" />
@@ -277,7 +282,7 @@ export default function RegisterPage() {
                 </a>
 
                 <a
-                  href="/api/auth/google"
+                  href={withReturn('/api/auth/google', nextPath)}
                   className="w-full mb-4 flex items-center justify-center gap-3 px-4 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-white text-xs sm:text-sm font-semibold shadow-lg hover:border-slate-700 transition group"
                 >
                   <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
@@ -488,7 +493,7 @@ export default function RegisterPage() {
           <div className="mt-6 pt-5 border-t border-slate-800/80 text-center text-xs text-slate-400">
             Already have an account?{' '}
             <Link
-              href="/login"
+              href={withReturn('/login', nextPath)}
               className="font-bold text-emerald-400 hover:text-emerald-300 underline underline-offset-4 transition"
             >
               Sign In

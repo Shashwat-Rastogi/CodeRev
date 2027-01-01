@@ -10,6 +10,7 @@ import { GET as contestLeaderboardHandler } from '../app/api/contests/[id]/leade
 import { GET as profileHandler } from '../app/api/leaderboard/[id]/route';
 import { POST as roomJoinHandler } from '../app/api/rooms/join/route';
 import { prisma } from '../lib/prisma';
+import { TEST_ACCOUNT_EMAIL_SUFFIX } from '../lib/site';
 
 async function runTest() {
   let passed = 0;
@@ -37,9 +38,12 @@ async function runTest() {
       ),
       'Public leaderboard exposes measurable streak and consistency signals',
     );
-    const registeredUsers = await prisma.user.findMany({ select: { id: true } });
+    const registeredUsers = await prisma.user.findMany({ select: { id: true, email: true } });
     const publicIds = new Set((leaderboard.leaderboard || []).map((entry: { id: string }) => entry.id));
-    assert(registeredUsers.every((user) => publicIds.has(user.id)), 'Every registered user appears on the public leaderboard');
+    assert(
+      registeredUsers.every((user) => publicIds.has(user.id) !== user.email.endsWith(TEST_ACCOUNT_EMAIL_SUFFIX)),
+      'Every registered user appears on the public leaderboard, and test accounts do not',
+    );
     const firstProfileId = leaderboard.leaderboard?.[0]?.id;
     if (firstProfileId) {
       const profileResponse = await profileHandler(

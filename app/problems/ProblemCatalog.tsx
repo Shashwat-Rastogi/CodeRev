@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import {
   Search,
@@ -20,59 +21,42 @@ import { DifficultyBadge } from '@/components/ui/DifficultyBadge';
 import { FocusModeToggle } from '@/components/ui/FocusModeToggle';
 import { useAuth } from '@/context/AuthContext';
 import { useFocusMode } from '@/hooks/useFocusMode';
-
-const TOPIC_OPTIONS = [
-  'All Topics',
-  'Arrays & Hashing',
-  'Two Pointers',
-  'Sliding Window',
-  'Binary Search',
-  'Prefix Sum',
-  'Stack',
-  'Linked List',
-  'Trees',
-  'Tries',
-  'Heap',
-  'Graphs',
-  'BFS',
-  'DFS',
-  'Union Find',
-  'Dynamic Programming',
-  'Backtracking',
-  'Greedy',
-  'Intervals',
-  'Bit Manipulation',
-  'Math',
-  'Database',
-];
+import {
+  ALL_TOPICS, CatalogQuery, catalogQueryString, DIFFICULTY_OPTIONS, parseCatalogQuery, TOPIC_OPTIONS,
+} from '@/lib/problemQuery';
+import { VISUALIZED_SLUGS } from '@/lib/visualizerCatalog';
 
 export type ProblemListItem = Pick<Problem, 'id' | 'slug' | 'title' | 'difficulty' | 'topicTags'>;
 
 interface ProblemCatalogProps {
   initialProblems: ProblemListItem[];
   initialTotalPages: number;
-  visualizerIds: string[];
+  /** The query the server already answered, as `catalogQueryString` writes it. */
+  initialQueryKey: string;
 }
 
-export default function ProblemCatalog({ initialProblems, initialTotalPages, visualizerIds }: ProblemCatalogProps) {
-  const { user } = useAuth();
+const visualizedSlugs = new Set(VISUALIZED_SLUGS);
+
+export default function ProblemCatalog({ initialProblems, initialTotalPages, initialQueryKey }: ProblemCatalogProps) {
+  const { user, loading: authLoading } = useAuth();
   const [focusMode, toggleFocusMode] = useFocusMode();
-  const [problems, setProblems] = useState<ProblemListItem[]>(initialProblems);
+  const searchParams = useSearchParams();
+  const [query, setQuery] = useState<CatalogQuery>(() => parseCatalogQuery(searchParams));
+  const [searchTerm, setSearchTerm] = useState<string>(query.search);
+  const queryKey = catalogQueryString(query);
+  const serverAnswered = initialQueryKey === queryKey && initialProblems.length > 0;
+  const [problems, setProblems] = useState<ProblemListItem[]>(serverAnswered ? initialProblems : []);
   const [solvedIds, setSolvedIds] = useState<Set<string>>(new Set());
-  const [total, setTotal] = useState<number>(0);
-  const [page, setPage] = useState<number>(1);
-  const [totalPages, setTotalPages] = useState<number>(initialTotalPages);
-  const [isLoading, setIsLoading] = useState<boolean>(initialProblems.length === 0);
+  const [totalPages, setTotalPages] = useState<number>(serverAnswered ? initialTotalPages : 1);
+  const [isLoading, setIsLoading] = useState<boolean>(!serverAnswered);
   const [error, setError] = useState<string | null>(null);
 
-  const [searchTerm, setSearchTerm] = useState<string>('');
-  const [selectedDifficulty, setSelectedDifficulty] = useState<string>('ALL');
-  const [selectedTopic, setSelectedTopic] = useState<string>('All Topics');
-  const [visualizedOnly, setVisualizedOnly] = useState<boolean>(false);
-
-  const visualizedIds = useMemo(() => new Set(visualizerIds), [visualizerIds]);
-  // The server already rendered the unfiltered first page.
-  const skipNextFetch = useRef(initialProblems.length > 0);
+  const selectedDifficulty = query.difficulty;
+  const page = query.page;
+  /** Addresses we wrote and have not seen come back yet. */
+  const ownAddresses = useRef<string[]>([]);
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const skipNextFetch = useRef(serverAnswered);
   const [recommendedNext, setRecommendedNext] = useState<{
     slug: string;
     title: string;
@@ -112,29 +96,34 @@ export default function ProblemCatalog({ initialProblems, initialTotalPages, vis
       .catch(() => undefined);
   }, [user]);
 
+  const changeQuery = useCallback((change: Partial<CatalogQuery>) => {
+    setQuery((current) => ({ ...current, page: 1, ...change }));
+  }, []);
+
+  // Wait for a pause in typing, so each word is one request and not one per letter.
+  useEffect(() => {
+    if (searchTerm === query.search) return;
+    const timer = setTimeout(() => changeQuery({ search: searchTerm.slice(0, 160) }), 250);
+    return () => clearTimeout(timer);
+  }, [changeQuery, query.search, searchTerm]);
+
+  useEffect(() => {
+    const address = queryKey ? `/problems?${queryKey}` : '/problems';
+    if (address === `${window.location.pathname}${window.location.search}`) return;
+    ownAddresses.current.push(queryKey);
+    window.history.replaceState(null, '', address);
+  }, [queryKey]);
+
   const fetchProblems = useCallback(async (signal?: AbortSignal) => {
     setIsLoading(true);
     setError(null);
     try {
-      const visualizerFilterActive = selectedDifficulty === 'VISUALIZED' || visualizedOnly;
-      if (visualizerFilterActive && visualizerIds.length === 0) {
-        setProblems([]);
-        setTotal(0);
-        setTotalPages(1);
-        return;
-      }
-
-      const params = new URLSearchParams();
-      params.set('page', page.toString());
-      params.set('limit', '20');
-
-      if (searchTerm) params.set('search', searchTerm);
-      if (!visualizerFilterActive) params.set('visualizedFirst', 'true');
-      if (selectedDifficulty !== 'ALL' && selectedDifficulty !== 'VISUALIZED') {
-        params.set('difficulty', selectedDifficulty);
-      }
-      if (selectedTopic !== 'All Topics') params.set('topic', selectedTopic);
-      if (visualizerFilterActive) params.set('ids', visualizerIds.join(','));
+      const params = new URLSearchParams({ page: String(query.page), limit: '20', visualizedFirst: 'true' });
+      if (query.search.trim()) params.set('search', query.search.trim());
+      if (query.difficulty === 'VISUALIZED') params.set('visualized', 'true');
+      else if (query.difficulty !== 'ALL') params.set('difficulty', query.difficulty);
+      if (query.topic !== ALL_TOPICS) params.set('topic', query.topic);
+      if (query.status) params.set('solved', query.status === 'solved' ? 'true' : 'false');
 
       const res = await fetch(`/api/problems?${params.toString()}`, { signal });
       if (!res.ok) {
@@ -142,10 +131,7 @@ export default function ProblemCatalog({ initialProblems, initialTotalPages, vis
         throw new Error(errData?.error || 'Failed to load problems');
       }
       const data = await res.json();
-      const fetchedProblems: ProblemListItem[] = data.problems || [];
-
-      setProblems(fetchedProblems);
-      setTotal(data.total || 0);
+      setProblems(data.problems || []);
       setTotalPages(data.totalPages || 1);
     } catch (err) {
       if (!(err instanceof DOMException && err.name === 'AbortError')) {
@@ -155,7 +141,7 @@ export default function ProblemCatalog({ initialProblems, initialTotalPages, vis
     } finally {
       if (!signal?.aborted) setIsLoading(false);
     }
-  }, [page, searchTerm, selectedDifficulty, selectedTopic, visualizedOnly, visualizerIds]);
+  }, [query]);
 
   useEffect(() => {
     if (skipNextFetch.current) {
@@ -167,19 +153,32 @@ export default function ProblemCatalog({ initialProblems, initialTotalPages, vis
     return () => controller.abort();
   }, [fetchProblems]);
 
-  const handleDifficultyChange = (diff: string) => {
-    setSelectedDifficulty(diff);
-    if (diff === 'VISUALIZED') {
-      setVisualizedOnly(true);
-    } else {
-      setVisualizedOnly(false);
-    }
-    setPage(1);
-  };
+  // A shared "solved" link means nothing to a guest, who has no way to switch it off either.
+  useEffect(() => {
+    if (!authLoading && !user && query.status) changeQuery({ status: '' });
+  }, [authLoading, changeQuery, query.status, user]);
 
-  const handleTopicChange = (topic: string) => {
-    setSelectedTopic(topic);
-    setPage(1);
+  // Follow an address change we did not make, such as clicking Problems in the menu while filtered.
+  const addressKey = catalogQueryString(parseCatalogQuery(searchParams));
+  useEffect(() => {
+    const written = ownAddresses.current.lastIndexOf(addressKey);
+    if (written >= 0) {
+      ownAddresses.current.splice(0, written + 1);
+      return;
+    }
+    const next = parseCatalogQuery(new URLSearchParams(addressKey));
+    setQuery((current) => (catalogQueryString(current) === addressKey ? current : next));
+    setSearchTerm(next.search);
+  }, [addressKey]);
+
+  // An old link can point past the last page.
+  useEffect(() => {
+    if (!isLoading && !error && page > totalPages) changeQuery({ page: totalPages });
+  }, [changeQuery, error, isLoading, page, totalPages]);
+
+  const goToPage = (next: number) => {
+    changeQuery({ page: Math.min(totalPages, Math.max(1, next)) });
+    listRef.current?.scrollIntoView({ block: 'start' });
   };
 
   const getDifficultyBadge = (difficulty: string) => {
@@ -248,20 +247,19 @@ export default function ProblemCatalog({ initialProblems, initialTotalPages, vis
               aria-label="Search problems"
               placeholder="Search problem title or keywords..."
               value={searchTerm}
-              onChange={(e) => {
-                setSearchTerm(e.target.value);
-                setPage(1);
-              }}
+              maxLength={160}
+              onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-10 pr-4 py-2 theme-page-bg border theme-border rounded-lg text-sm theme-text placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400 font-medium transition"
             />
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-1 theme-page-bg p-1 rounded-lg border theme-border flex-wrap">
-            {['ALL', 'EASY', 'MEDIUM', 'HARD', 'VISUALIZED'].map((diff) => (
+            {DIFFICULTY_OPTIONS.map((diff) => (
               <button
                 key={diff}
-                onClick={() => handleDifficultyChange(diff)}
+                aria-pressed={selectedDifficulty === diff}
+                onClick={() => changeQuery({ difficulty: diff })}
                 className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-md transition flex items-center gap-1 ${
                   selectedDifficulty === diff
                     ? 'theme-accent-badge'
@@ -271,7 +269,7 @@ export default function ProblemCatalog({ initialProblems, initialTotalPages, vis
                 {diff === 'VISUALIZED' ? (
                   <>
                     <Sparkles className="w-3 h-3 theme-accent-text" />
-                    <span>Visualized ({visualizerIds.length})</span>
+                    <span>Visualized ({VISUALIZED_SLUGS.length})</span>
                   </>
                 ) : diff === 'ALL' ? (
                   'All'
@@ -286,8 +284,8 @@ export default function ProblemCatalog({ initialProblems, initialTotalPages, vis
             <Filter className="w-4 h-4 theme-muted shrink-0" />
             <select
               aria-label="Filter problems by topic"
-              value={selectedTopic}
-              onChange={(e) => handleTopicChange(e.target.value)}
+              value={query.topic}
+              onChange={(e) => changeQuery({ topic: e.target.value })}
               className="w-full sm:w-auto theme-page-bg theme-text border theme-border text-xs rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-400 font-medium"
             >
               {TOPIC_OPTIONS.map((t) => (
@@ -296,10 +294,23 @@ export default function ProblemCatalog({ initialProblems, initialTotalPages, vis
                 </option>
               ))}
             </select>
+            {user && (
+              <select
+                aria-label="Filter problems by status"
+                value={query.status}
+                onChange={(e) => changeQuery({ status: e.target.value })}
+                className="w-full sm:w-auto theme-page-bg theme-text border theme-border text-xs rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-400 font-medium"
+              >
+                <option value="">Any status</option>
+                <option value="unsolved">Not solved</option>
+                <option value="solved">Solved</option>
+              </select>
+            )}
           </div>
           </div>
         </motion.div>
 
+        <div ref={listRef} className="scroll-mt-20" />
         {isLoading ? (
           <ProblemListSkeleton />
         ) : error ? (
@@ -330,10 +341,10 @@ export default function ProblemCatalog({ initialProblems, initialTotalPages, vis
             transition={{ duration: 0.5, delay: 0.2 }}
             className="rounded-xl border theme-border theme-card overflow-hidden shadow-xl"
           >
-            <div className="sm:hidden divide-y theme-border">
+            <div className="sm:hidden divide-y divide-slate-800/60">
               {problems.length > 0 ? (
                 problems.map((prob) => {
-                  const hasVis = visualizedIds.has(prob.id);
+                  const hasVis = visualizedSlugs.has(prob.slug);
                   const showVisBadge = hasVis && selectedDifficulty !== 'VISUALIZED';
                   return (
                     <div key={prob.id} className="p-4 space-y-3">
@@ -346,6 +357,11 @@ export default function ProblemCatalog({ initialProblems, initialTotalPages, vis
                             {prob.title}
                           </Link>
                           <div className="flex flex-wrap items-center gap-2">
+                            {solvedIds.has(prob.id) && (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400">
+                                <CheckCircle className="w-3.5 h-3.5" aria-hidden="true" /> Solved
+                              </span>
+                            )}
                             {!focusMode && getDifficultyBadge(prob.difficulty)}
                             {showVisBadge && (
                               <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase theme-accent-badge inline-flex items-center gap-1">
@@ -404,7 +420,7 @@ export default function ProblemCatalog({ initialProblems, initialTotalPages, vis
                   {problems.length > 0 ? (
                     problems.map((prob) => {
                       const isSolved = solvedIds.has(prob.id);
-                      const hasVis = visualizedIds.has(prob.id);
+                      const hasVis = visualizedSlugs.has(prob.slug);
                       const showVisBadge = hasVis && selectedDifficulty !== 'VISUALIZED';
 
                       return (
@@ -415,7 +431,7 @@ export default function ProblemCatalog({ initialProblems, initialTotalPages, vis
                           {/* Status Icon */}
                           <td className="py-4 px-4 text-center">
                             {isSolved ? (
-                              <CheckCircle className="w-5 h-5 text-emerald-400 mx-auto" />
+                              <CheckCircle className="w-5 h-5 text-emerald-400 mx-auto" aria-label="Solved" />
                             ) : (
                               <Circle className="w-5 h-5 text-slate-700 mx-auto group-hover:text-slate-500 transition" />
                             )}
@@ -497,14 +513,23 @@ export default function ProblemCatalog({ initialProblems, initialTotalPages, vis
         {totalPages > 1 && (
           <div className="flex items-center justify-between pt-4 text-sm text-slate-400 border-t border-slate-800">
             <div>
-              Showing page <span className="font-semibold text-white">{page}</span> of{' '}
+              Page{' '}
+              <select
+                aria-label="Go to page"
+                value={page}
+                onChange={(e) => goToPage(Number(e.target.value))}
+                className="theme-page-bg theme-text border theme-border rounded-lg px-2 py-1.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-400"
+              >
+                {Array.from({ length: totalPages }, (_, index) => <option key={index} value={index + 1}>{index + 1}</option>)}
+              </select>{' '}
+              of{' '}
               <span className="font-semibold text-white">{totalPages}</span>
             </div>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 aria-label="Previous page"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                onClick={() => goToPage(page - 1)}
                 disabled={page === 1}
                 className="p-2 rounded-lg bg-slate-900 border border-slate-800 hover:bg-slate-800 disabled:opacity-40 transition"
               >
@@ -513,7 +538,7 @@ export default function ProblemCatalog({ initialProblems, initialTotalPages, vis
               <button
                 type="button"
                 aria-label="Next page"
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                onClick={() => goToPage(page + 1)}
                 disabled={page === totalPages}
                 className="p-2 rounded-lg bg-slate-900 border border-slate-800 hover:bg-slate-800 disabled:opacity-40 transition"
               >

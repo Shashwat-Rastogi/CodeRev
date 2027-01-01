@@ -75,7 +75,7 @@ template <typename Tuple, size_t N> struct __cf_inplace {
     static void prefix(std::ostream& out, const Tuple& values, int k) { __cf_prefix(out, std::get<0>(values), k); }
 };
 template <typename Tuple> struct __cf_inplace<Tuple, 0> { static void show(std::ostream& out, const Tuple&) { __cf_nothing(out); } static void prefix(std::ostream&, const Tuple&, int) {} };
-static int __cf_count(int value) { return value; }
+static inline int __cf_count(int value) { return value; }
 template <typename T> static int __cf_count(const T&) { return 0; }
 
 template <typename R> struct __cf_result {

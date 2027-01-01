@@ -14,10 +14,13 @@ import { DashboardStatsResponse } from '@/app/api/dashboard/stats/route';
 import { DashboardSkeleton } from '@/components/ui/Skeletons';
 import { AlertTriangle, ArrowRight, Brain, CheckCircle2, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
+import { useAuth } from '@/context/AuthContext';
 
 export default function DashboardPage() {
   const [data, setData] = useState<DashboardStatsResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const { user, loading: authLoading } = useAuth();
+  const isGuest = !authLoading && !user;
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -87,7 +90,7 @@ export default function DashboardPage() {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight break-words">
-                Welcome back, {data.user.name}!
+                {isGuest ? 'Your dashboard' : `Welcome back, ${data.user.name}!`}
               </h1>
               <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${data.user.ratingTier.badgeBg} ${data.user.ratingTier.badgeText}`}>
                 {data.user.ratingTier.badge} ({data.user.rating})
@@ -116,6 +119,13 @@ export default function DashboardPage() {
           </Link>
         </div>
       </div>
+
+      {isGuest && (
+        <div className="rounded-xl border theme-border theme-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <p className="text-sm theme-text">You are not signed in, so everything below is empty. Sign in and your solved questions, mistakes and streak are kept here.</p>
+          <Link href="/login" className="shrink-0 px-4 py-2 rounded-lg theme-btn-primary text-xs font-bold text-center">Sign In</Link>
+        </div>
+      )}
 
       <section aria-label="Weak spots and next recommendation" className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2 rounded-xl border theme-border theme-card p-5 space-y-4">

@@ -5,13 +5,15 @@ import { getTeachingStyle, buildTeachingStylePrefix } from '@/lib/teachingStyles
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import { formatInterviewProfile, getInterviewProfile } from '@/lib/interviewProfiles';
 import { getActiveSession } from '@/lib/auth';
+import { logger } from '@/lib/logger';
 import { dailyQuotaResponse } from '@/lib/quota';
 import { prisma } from '@/lib/prisma';
-import { EvaluationReport, isValidEvaluationReport } from '@/lib/mockInterview';
+import { EvaluationReport, readEvaluationReport } from '@/lib/mockInterview';
 import { invalidRequestResponse, readJsonObject, requireShortText } from '@/lib/request';
 
 export type { EvaluationReport };
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 const MAX_TRANSCRIPT_MESSAGES = 200;
 /** Older turns are kept in the transcript but not sent to the model on every reply. */
@@ -303,15 +305,26 @@ Output MUST be a single raw JSON object matching schema:
 
       const userInstruction = `Interview Transcript:\n${transcriptText}\n\nFinal Candidate Code:\n\`\`\`\n${code}\n\`\`\``;
 
-      const { data: report, isFallback } = await callFreeModelJSONWithMeta<EvaluationReport | null>({
-        model: MODELS.COMPLEX,
-        systemInstruction: evalSystemPrompt,
-        userInstruction,
-        temperature: 0.3,
-        fallbackJson: null,
-      });
+      let report: EvaluationReport | null = null;
+      for (let attempt = 1; attempt <= 2 && !report; attempt += 1) {
+        const reply = await callFreeModelJSONWithMeta<unknown>({
+          model: MODELS.COMPLEX,
+          systemInstruction: evalSystemPrompt,
+          userInstruction,
+          temperature: 0.3,
+          timeoutMs: 20_000,
+          fallbackJson: null,
+        });
+        report = reply.isFallback ? null : readEvaluationReport(reply.data);
+        if (!report) {
+          const shape = reply.data && typeof reply.data === 'object'
+            ? Object.entries(reply.data).map(([key, item]) => `${key}:${typeof item}`).join(',').slice(0, 300)
+            : typeof reply.data;
+          logger.warn('mock_interview.evaluation_unusable', { attempt, isFallback: reply.isFallback, shape });
+        }
+      }
 
-      if (isFallback || !isValidEvaluationReport(report)) {
+      if (!report) {
         if (existingSession) {
           await prisma.mockInterviewSession.update({
             where: { id: existingSession.id },

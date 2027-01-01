@@ -4,7 +4,7 @@
  */
 import { maskSource } from './judge/source';
 
-export type MutationKind = 'boundary' | 'offset' | 'logic' | 'start' | 'extreme' | 'equality' | 'sign';
+export type MutationKind = 'boundary' | 'offset' | 'logic' | 'start' | 'extreme' | 'equality' | 'sign' | 'presence' | 'flag';
 
 export interface Mutation {
   kind: MutationKind;
@@ -88,6 +88,41 @@ function collectEdits(source: string, language: Language): Edit[] {
   return edits;
 }
 
+/**
+ * Blunter changes, for short solutions that have nothing above to change, such as a hash map
+ * lookup. They are kept out of the repairs, which would otherwise have more to try.
+ */
+function collectBluntEdits(source: string, language: Language): Edit[] {
+  const edits: Edit[] = [];
+  const add = (kind: MutationKind, start: number, length: number, text: string) => edits.push({ kind, start, end: start + length, text });
+
+  // `target - n` becomes `target + n`. Signs such as `return -x`, steps of 1 and `1e-9` stay.
+  for (const match of source.matchAll(/(?<=[\w\])])(?<!\b(?:return|yield|case|in|and|or|not|else|if))(?<!\b\d+e) ?([+-]) ?(?=[\w(])(?!1\b(?![.\w]))/g)) {
+    add('sign', match.index + match[0].indexOf(match[1]), 1, match[1] === '+' ? '-' : '+');
+  }
+  for (const match of source.matchAll(language === 'python' ? /\b(True|False)\b/g : /\b(true|false)\b/g)) {
+    const flipped: Record<string, string> = { True: 'False', False: 'True', true: 'false', false: 'true' };
+    add('flag', match.index, match[1].length, flipped[match[1]]);
+  }
+  if (language === 'python') {
+    let loopOpen = false;
+    for (const match of source.matchAll(/\n|\bfor\b|\bnot in\b|\bin\b|\bnot (?=\w)/g)) {
+      const word = match[0];
+      if (word === '\n') loopOpen = false;
+      else if (word === 'for') loopOpen = true;
+      // The `in` of a loop is not a question.
+      else if (word === 'in' && loopOpen) loopOpen = false;
+      else if (word === 'in') add('presence', match.index, 2, 'not in');
+      else if (word === 'not in') add('presence', match.index, 6, 'in');
+      else add('presence', match.index, 4, '');
+    }
+  } else {
+    for (const match of source.matchAll(/!(?=[\w(])/g)) add('presence', match.index, 1, '');
+    for (const match of source.matchAll(/(?<![\w.!\])])\w+\.(?:has|count|contains|containsKey|includes)\(/g)) add('presence', match.index, 0, '!');
+  }
+  return edits;
+}
+
 /** Repairs that would be odd as sabotage, but fix common beginner bugs. */
 function collectRepairs(source: string): Edit[] {
   const edits: Edit[] = [];
@@ -134,7 +169,8 @@ function applyEdit(code: string, edit: Edit): Mutation {
 export function listMutations(code: string, language: string): Mutation[] {
   if (code.length > MAX_CODE_LENGTH) return [];
   const family = sourceFamily(language);
-  return collectEdits(maskSource(code, family), family).map((edit) => applyEdit(code, edit));
+  const source = maskSource(code, family);
+  return [...collectEdits(source, family), ...collectBluntEdits(source, family)].map((edit) => applyEdit(code, edit));
 }
 
 /** Single changes that might repair a Python program, the likeliest first. */

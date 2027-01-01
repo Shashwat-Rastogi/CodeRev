@@ -35,10 +35,11 @@ export async function GET(request: NextRequest) {
   const requestedPage = Number.parseInt(searchParams.get('page') || '1', 10);
   const requestedLimit = Number.parseInt(searchParams.get('limit') || '20', 10);
   const prioritizeVisualizers = searchParams.get('visualizedFirst') === 'true';
+  const visualizedOnly = searchParams.get('visualized') === 'true';
   const page = Number.isFinite(requestedPage) ? Math.max(1, requestedPage) : 1;
   const limit = Number.isFinite(requestedLimit) ? Math.max(1, Math.min(100, requestedLimit)) : 20;
 
   return NextResponse.json(await listProblems({
-    difficulty, topic, company, search, ids: requestedIds, solved, userId, page, limit, prioritizeVisualizers,
+    difficulty, topic, company, search, ids: requestedIds, solved, userId, page, limit, prioritizeVisualizers, visualizedOnly,
   }));
 }

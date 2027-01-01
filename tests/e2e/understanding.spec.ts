@@ -14,7 +14,6 @@ async function submit(page: Page, code: string) {
   const answer = page.waitForResponse((res) => res.url().endsWith('/api/submissions') && res.request().method() === 'POST');
   await page.getByRole('button', { name: /^submit$/i }).click();
   const body = await (await answer).json();
-  await page.getByRole('button', { name: /close code review/i }).first().click();
   return body.verdict as string;
 }
 

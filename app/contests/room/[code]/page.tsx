@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { withReturn } from '@/lib/signInLink';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 
@@ -422,7 +423,7 @@ export default function BattleRoomPage() {
           <Link href="/contests" className="px-4 py-2 bg-slate-800 text-slate-300 text-xs rounded-xl font-bold">
             Back to Contests
           </Link>
-          <Link href="/login" className="px-4 py-2 bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs rounded-xl font-bold">
+          <Link href={withReturn('/login', window.location.pathname)} className="px-4 py-2 bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs rounded-xl font-bold">
             Sign In
           </Link>
         </div>

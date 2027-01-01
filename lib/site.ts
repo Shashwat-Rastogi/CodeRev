@@ -10,3 +10,6 @@ export function getSiteUrl(): string {
     return 'http://localhost:3000';
   }
 }
+
+/** Accounts made to test the live site. They work like any other but are left out of public rankings. */
+export const TEST_ACCOUNT_EMAIL_SUFFIX = '@algolamp.test';

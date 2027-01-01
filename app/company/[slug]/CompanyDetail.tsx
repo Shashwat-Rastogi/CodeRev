@@ -42,7 +42,7 @@ export default function CompanyDetail({ data }: { data: CompanyDetailData }) {
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4 min-w-0">
-            <span className="text-4xl p-3 rounded-lg bg-[#08080a] border border-white/10 shrink-0 flex items-center justify-center">
+            <span className="text-4xl p-3 rounded-lg bg-white border border-white/10 shrink-0 flex items-center justify-center">
               <Image src={data.company.logo} alt={`${data.company.name} logo`} width={44} height={44} unoptimized className="w-11 h-11 object-contain" />
             </span>
             <div className="min-w-0">

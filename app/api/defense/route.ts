@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireUser } from '@/lib/auth';
-import { finishDefense, isMissingTable, JudgeUnavailableError, newDefenseData, prepareChange, viewDefense } from '@/lib/defense';
+import { canBeChanged, finishDefense, isMissingTable, JudgeUnavailableError, newDefenseData, prepareChange, viewDefense } from '@/lib/defense';
 import { HIDDEN_PROBLEM_SLUGS } from '@/lib/hiddenProblems';
 import { RANDOM_PROBLEMS } from '@/lib/judge/checkers';
 import { logger } from '@/lib/logger';
@@ -95,6 +95,12 @@ export async function POST(request: NextRequest) {
       orderBy: { createdAt: 'desc' },
     });
     if (!submission) return NextResponse.json({ error: 'Solve this problem first, then come back to defend it.' }, { status: 409 });
+    if (!canBeChanged(submission.code, submission.language)) {
+      return NextResponse.json(
+        { error: 'Your solution is too short to change just one small thing in it. Defend another problem, or solve this one a different way.' },
+        { status: 422 },
+      );
+    }
     const quota = await dailyQuotaResponse(request, 'defense', 30, 'You have used all your rounds for today. Come back tomorrow.');
     if (quota) return quota;
 

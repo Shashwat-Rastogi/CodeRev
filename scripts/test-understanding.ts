@@ -45,6 +45,17 @@ async function main() {
     assert.ok(changes('return max(a, b)', 'python').includes('return max(a, b) => return min(a, b)'));
     assert.ok(changes('if a and b:', 'python').includes('if a and b: => if a or b:'));
   });
+  await check('finds something to change in a plain hash map solution', () => {
+    const python = 'for i, n in enumerate(nums):\n    if target - n in seen:\n        return [seen[target - n], i]\n    seen[n] = i';
+    assert.deepEqual(changes(python, 'python').sort(), [
+      'if target - n in seen: => if target + n in seen:',
+      'if target - n in seen: => if target - n not in seen:',
+      'return [seen[target - n], i] => return [seen[target + n], i]',
+    ]);
+    assert.deepEqual(changes('if (seen.has(x)) return false;', 'javascript').sort(), ['if (seen.has(x)) return false; => if (!seen.has(x)) return false;', 'if (seen.has(x)) return false; => if (seen.has(x)) return true;']);
+    assert.deepEqual(changes('if (!seen.count(x)) go(x);', 'cpp'), ['if (!seen.count(x)) go(x); => if (seen.count(x)) go(x);']);
+    assert.deepEqual(changes('return -x\ny = 1e-9\nz = [a for a in b]', 'python'), []);
+  });
   await check('stays fast on hostile code and refuses huge code', () => {
     const started = Date.now();
     for (const text of ['<'.repeat(19_000), 'range('.repeat(3_000), `${'a'.repeat(19_000)}`, `${' '.repeat(19_000)}max(`, 'return '.repeat(2_800)]) { listMutations(text, 'cpp'); listRepairs(text); }
