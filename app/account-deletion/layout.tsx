@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: 'Account Deletion',
-  description: 'Permanently delete your AlgoLume account and associated practice data.',
+  description: 'Permanently delete your AlgoLamp account and associated practice data.',
   alternates: { canonical: '/account-deletion' },
 };
 

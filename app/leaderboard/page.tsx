@@ -93,7 +93,7 @@ export default function LeaderboardPage() {
             </h1>
           </div>
           <p className="text-xs sm:text-sm theme-muted mt-1">
-            Top competitive programmers ranked by AlgoLume Elo contest rating &amp; problem counts
+            Top competitive programmers ranked by AlgoLamp Elo contest rating &amp; problem counts
           </p>
         </div>
 

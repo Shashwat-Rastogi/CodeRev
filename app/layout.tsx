@@ -37,8 +37,8 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
   title: {
-    default: 'AlgoLume — DSA & Competitive Programming',
-    template: '%s | AlgoLume',
+    default: 'AlgoLamp — DSA & Competitive Programming',
+    template: '%s | AlgoLamp',
   },
   description:
     'Practice DSA, execute code in 5 languages, get guided code reviews and hints, compete in rated contests, and prepare for technical interviews — all in one platform.',
@@ -46,7 +46,7 @@ export const metadata: Metadata = {
   // No title, description or url here: every page inherits this object and fills those in from its own metadata.
   openGraph: {
     type: 'website',
-    siteName: 'AlgoLume',
+    siteName: 'AlgoLamp',
   },
   twitter: {
     card: 'summary',

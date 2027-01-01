@@ -43,7 +43,7 @@ export const CoreFeaturesGrid: React.FC = () => {
     },
     {
       title: 'Elo-Rated Contests & Rooms',
-      desc: 'Join timed contests or create private battle rooms with friends and track your AlgoLume Elo rating.',
+      desc: 'Join timed contests or create private battle rooms with friends and track your AlgoLamp Elo rating.',
       icon: <Trophy className="w-6 h-6 text-sky-300" />,
       badge: 'Elo Rating System',
       link: '/contests',

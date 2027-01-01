@@ -30,7 +30,7 @@ function getBaseUrl(req: NextRequest): string {
     return `https://${process.env.VERCEL_URL}`;
   }
 
-  return 'https://coderev-ten.vercel.app';
+  return 'https://algolamp.vercel.app';
 }
 
 function getCallbackUrl(req: NextRequest): string {
@@ -109,7 +109,7 @@ export async function GET(req: NextRequest) {
     const apiHeaders = {
       Authorization: `Bearer ${tokens.access_token}`,
       Accept: 'application/vnd.github+json',
-      'User-Agent': 'AlgoLume',
+      'User-Agent': 'AlgoLamp',
     };
 
     const [profileResponse, emailsResponse] = await Promise.all([

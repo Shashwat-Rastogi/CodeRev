@@ -27,7 +27,7 @@ function getBaseUrl(req: NextRequest): string {
     return `https://${process.env.VERCEL_URL}`;
   }
 
-  return 'https://coderev-ten.vercel.app';
+  return 'https://algolamp.vercel.app';
 }
 
 function getCallbackUrl(req: NextRequest): string {

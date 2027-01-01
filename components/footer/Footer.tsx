@@ -23,7 +23,7 @@ export const Footer: React.FC = () => {
             <div className="p-1.5 rounded-lg theme-btn-primary">
               <Code2 className="w-5 h-5 fill-current" />
             </div>
-            <span>AlgoLume</span>
+            <span>AlgoLamp</span>
           </Link>
 
           <p className="text-slate-400 leading-relaxed max-w-sm">
@@ -110,14 +110,14 @@ export const Footer: React.FC = () => {
             </a>
           </div>
           <p className="text-[11px] text-slate-400 pt-2">
-            AlgoLume is built for candidate engineers and technical interview preparation.
+            AlgoLamp is built for candidate engineers and technical interview preparation.
           </p>
         </div>
       </div>
 
       <div className="max-w-7xl mx-auto pt-6 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-400">
         <div>
-          © {new Date().getFullYear()} AlgoLume. All rights reserved.
+          © {new Date().getFullYear()} AlgoLamp. All rights reserved.
         </div>
         <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
           <Link href="/privacy" className="hover:text-amber-300 transition">

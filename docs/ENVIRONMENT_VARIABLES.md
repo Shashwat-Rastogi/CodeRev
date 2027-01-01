@@ -17,7 +17,7 @@
 | `GOOGLE_CLIENT_SECRET` | Optional | Server | Google OAuth client secret. |
 | `NEXT_PUBLIC_ENABLE_EMAIL_OTP` | Optional (`false` by default in prod) | Client/Server | Enables email OTP signup/login/reset routes when `true`. |
 | `RESEND_API_KEY` | Required when OTP enabled | Server | Resend API key for transactional OTP emails. |
-| `RESEND_FROM_EMAIL` | Required when OTP enabled | Server | Verified custom domain sender address in Resend (e.g. `AlgoLume <noreply@yourdomain.com>`). |
+| `RESEND_FROM_EMAIL` | Required when OTP enabled | Server | Verified custom domain sender address in Resend (e.g. `AlgoLamp <noreply@yourdomain.com>`). |
 | `GEMINI_API_KEY` / `GEMINI_API_KEY_2` | Recommended | Server | Gemini API keys for hints, reviews, tutor, and interview coach. |
 | `FREEMODEL_API_KEY` | Optional | Server | Fallback OpenAI-compatible AI key. |
 | `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` | Recommended | Server/Client | Sentry error monitoring DSN. |
