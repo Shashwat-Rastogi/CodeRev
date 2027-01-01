@@ -33,6 +33,21 @@ const CASES: Case[] = [
     },
   },
   {
+    // The types of the starter code are gone, so the question says what the inputs are.
+    slug: 'same-tree', input: 'p = [1,2], q = [1,null,2]', expected: 'false',
+    solutions: {
+      python: 'class Solution:\n    def isSameTree(self, p, q):\n        if not p or not q: return p is q\n        return p.val == q.val and self.isSameTree(p.left, q.left) and self.isSameTree(p.right, q.right)',
+      javascript: 'const isSameTree = (p, q) => (!p || !q ? p === q : p.val === q.val && isSameTree(p.left, q.left) && isSameTree(p.right, q.right));',
+    },
+  },
+  {
+    slug: 'merge-two-sorted-lists', input: 'list1 = [], list2 = []', expected: '[]',
+    solutions: {
+      python: 'class Solution:\n    def mergeTwoLists(self, a, b):\n        if not a or not b: return a or b\n        if a.val > b.val: a, b = b, a\n        a.next = self.mergeTwoLists(a.next, b)\n        return a',
+      javascript: 'function mergeTwoLists(a, b) { if (!a || !b) return a || b; if (a.val > b.val) return mergeTwoLists(b, a); a.next = mergeTwoLists(a.next, b); return a; }',
+    },
+  },
+  {
     // Starters published before this harness declared their own node classes; saved drafts still do.
     slug: 'invert-binary-tree', input: 'root = [4,2,7,1,3,6,9]', expected: '[4,7,2,9,6,3,1]',
     solutions: {

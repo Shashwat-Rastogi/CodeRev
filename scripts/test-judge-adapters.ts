@@ -7,10 +7,9 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { outputsEquivalent } from '../lib/output';
-import { executeCode } from '../lib/piston';
+import { JudgeTest, judgeTests } from '../lib/judge/run';
 
-interface Problem { slug: string; statement: string; testCases: Array<{ input: string; expectedOutput: string }> }
+interface Problem { slug: string; statement: string; testCases: JudgeTest[] }
 type Case = [slug: string, language: string, code: string];
 
 const QUAD_JS = 'const leaf = (n) => n.isLeaf;\n';
@@ -82,14 +81,10 @@ async function main() {
     for (let job = jobs.shift(); job; job = jobs.shift()) {
       const [slug, language, code] = job.item;
       const problem = problems.get(slug)!;
-      let refused = '';
-      for (const test of problem.testCases) {
-        const result = await executeCode(language, code, test.input, slug);
-        if (result.verdict === 'Judge Unavailable' || result.verdict === 'Compilation Error') throw new Error(`${slug} ${language}: ${result.verdict} ${result.stderr}`);
-        if (result.verdict === 'Accepted' && outputsEquivalent(result.stdout, test.expectedOutput, problem, test.input)) continue;
-        refused = `${result.verdict} on ${test.input.slice(0, 80)} got ${result.stdout.slice(0, 80)} ${result.stderr.trim().split('\n').pop()}`;
-        break;
-      }
+      const report = await judgeTests(language, code, problem.testCases, problem);
+      const { failed: miss } = report;
+      if (report.unavailable || report.verdict === 'Compilation Error') throw new Error(`${slug} ${language}: ${report.unavailable?.stderr ?? miss?.error}`);
+      const refused = miss && `${miss.verdict} on ${miss.test.input.slice(0, 80)} got ${miss.answer.slice(0, 80)} ${miss.error.trim().split('\n').pop()}`;
       if (Boolean(refused) === job.right) {
         failed += 1;
         console.error(`FAIL ${slug} ${language}: ${job.right ? refused : 'a wrong solution was accepted'}`);

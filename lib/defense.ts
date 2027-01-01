@@ -3,6 +3,8 @@
  * their own code is changed, they find an input that breaks it, then predict what the code gives.
  */
 import { Defense, Prisma, PrismaClient, Problem, TestCase } from '@prisma/client';
+import { isRecipe } from './judge/largeInput';
+import { judgeTests } from './judge/run';
 import { listMutations, Mutation, pickMutations } from './mutations';
 import { outputsEquivalent } from './output';
 import { executeCode } from './piston';
@@ -18,6 +20,7 @@ const MAX_PREPARE_RUNS = 10;
 /** Once some change is known to be breakable, only a few more runs are spent looking for a subtler one. */
 const ENOUGH_RUNS = 6;
 const MAX_PREDICT_RUNS = 3;
+const MAX_HIDDEN_TESTS = 12;
 const MAX_ANSWER_LENGTH = 60;
 export const CRASH = 'error';
 
@@ -55,29 +58,24 @@ export interface PreparedChange {
  * another test are preferred, because the examples then give nothing away.
  */
 export async function prepareChange(code: string, language: string, problem: ProblemWithTests): Promise<PreparedChange | null> {
-  const [first, ...others] = [...problem.testCases].sort((a, b) => Number(b.isSample) - Number(a.isSample));
-  if (!first) return null;
-  // Hidden tests come first here: they were chosen to be harder than the examples.
-  const deeper = [...others].reverse().slice(0, 3);
+  // The long inputs are there to catch slow code, which is not what a small change is about.
+  const small = problem.testCases.filter((test) => !isRecipe(test.input));
+  const tests = [...small.filter((test) => test.isSample), ...small.filter((test) => !test.isSample).slice(0, MAX_HIDDEN_TESTS)];
+  if (tests.length === 0) return null;
   let runs = 0;
   let obvious: PreparedChange | null = null;
   for (const mutation of pickMutations(code, language, MAX_CANDIDATES)) {
     if (runs >= (obvious ? ENOUGH_RUNS : MAX_PREPARE_RUNS)) break;
-    runs += 1;
-    const result = await run(language, mutation.code, first.input, problem);
-    // Code that no longer compiles, or never ends even here, is no challenge.
-    if (result.verdict === 'Compilation Error' || result.verdict === 'TLE') continue;
-    const change = { mutation, sampleOutput: outcome(result) };
-    if (!sameOutcome(change.sampleOutput, first.expectedOutput, problem, first.input)) {
-      if (!obvious || (obvious.sampleOutput === CRASH && change.sampleOutput !== CRASH)) obvious = change;
-      continue;
-    }
-    for (const test of deeper) {
-      if (runs >= MAX_PREPARE_RUNS) break;
-      runs += 1;
-      const deeperResult = await run(language, mutation.code, test.input, problem);
-      if (!sameOutcome(outcome(deeperResult), test.expectedOutput, problem, test.input)) return change;
-    }
+    const report = await judgeTests(language, mutation.code, tests, problem);
+    if (report.unavailable) throw new JudgeUnavailableError();
+    runs += report.runs;
+    const [first] = report.outcomes;
+    // Code that no longer compiles, or never ends even on the first example, is no challenge.
+    if (first.verdict === 'Compilation Error' || first.verdict === 'TLE') continue;
+    const change = { mutation, sampleOutput: first.verdict === 'Runtime Error' ? CRASH : first.answer.trim() };
+    if (first.passed) {
+      if (report.failed) return change;
+    } else if (!obvious || (obvious.sampleOutput === CRASH && change.sampleOutput !== CRASH)) obvious = change;
   }
   return obvious;
 }

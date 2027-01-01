@@ -91,6 +91,8 @@ export interface TestCaseResult {
   input: string;
   expectedOutput: string;
   actualOutput: string;
+  /** What the code printed itself, apart from its answer. */
+  printed?: string;
   error?: string;
   executionTime?: number;
   memory?: number;

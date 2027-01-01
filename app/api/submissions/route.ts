@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
-import { executeCode, isSupportedLanguage } from '@/lib/piston';
-import { ExecutionVerdict, isInfrastructureFailureVerdict, TestCaseResult } from '@/lib/types';
+import { judgeTests, shownAnswer } from '@/lib/judge/run';
+import { isSupportedLanguage } from '@/lib/piston';
+import { TestCaseResult } from '@/lib/types';
 import { requireUser } from '@/lib/auth';
 import { advanceRevisionOnAccepted, learnFromFailedAttempt, MistakeCategory } from '@/lib/revisionLearning';
-import { outputsEquivalent } from '@/lib/output';
 import { syncAcceptedProgress } from '@/lib/progress';
 import { rateLimitResponseAsync } from '@/lib/rateLimit';
 import { dailyQuotaResponse } from '@/lib/quota';
@@ -14,7 +14,7 @@ import { withIdempotency } from '@/lib/idempotency';
 import { invalidRequestResponse, readJsonObject } from '@/lib/request';
 
 export const dynamic = 'force-dynamic';
-/** Test cases run one after another against a remote judge. */
+/** All tests run in one go on a remote judge, which may be busy and then needs a second try. */
 export const maxDuration = 60;
 
 export async function POST(request: NextRequest) {
@@ -74,154 +74,45 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    let overallVerdict: ExecutionVerdict = 'Accepted';
-    let totalTime = 0;
-    let maxMemory = 0;
-    let passedCount = 0;
-    let failedTestCaseInfo: {
-      input: string;
-      expectedOutput: string;
-      actualOutput: string;
-      error?: string;
-    } | null = null;
-    let failedTestCaseId: string | null = null;
-
-    const testResults: TestCaseResult[] = [];
-
-    for (const tc of testCases) {
-      const execResult = await executeCode(language, code, tc.input, problem.slug);
-      if (execResult.infrastructureError || isInfrastructureFailureVerdict(execResult.verdict)) {
-        logger.warn('submissions.judge_unavailable', {
-          userId: activeUserId,
-          problemId,
-          language,
-          errorCode: execResult.errorCode ?? 'PROVIDER_CONNECTION_ERROR',
-        });
-        return NextResponse.json(
-          {
-            error: execResult.stderr || 'Code execution service is temporarily unavailable. Please retry.',
-            verdict: 'Judge Unavailable',
-            errorCode: execResult.errorCode ?? 'PROVIDER_CONNECTION_ERROR',
-            retryable: true,
-          },
-          { status: 503 },
-        );
-      }
-      totalTime += execResult.executionTime;
-      maxMemory = Math.max(maxMemory, execResult.memory);
-
-      if (execResult.verdict === 'Compilation Error') {
-        overallVerdict = 'Compilation Error';
-        failedTestCaseId = tc.id;
-        failedTestCaseInfo = {
-          input: tc.input,
-          expectedOutput: tc.expectedOutput,
-          actualOutput: execResult.stdout,
-          error: execResult.stderr,
-        };
-        testResults.push({
-          testCaseId: tc.id,
-          passed: false,
-          input: tc.input,
-          expectedOutput: tc.expectedOutput,
-          actualOutput: execResult.stdout,
-          error: execResult.stderr,
-          executionTime: execResult.executionTime,
-          memory: execResult.memory,
-          verdict: 'Compilation Error',
-        });
-        break;
-      }
-
-      if (execResult.verdict === 'Runtime Error') {
-        if (overallVerdict === 'Accepted') overallVerdict = 'Runtime Error';
-        if (!failedTestCaseInfo) {
-          failedTestCaseId = tc.id;
-          failedTestCaseInfo = {
-            input: tc.input,
-            expectedOutput: tc.expectedOutput,
-            actualOutput: execResult.stdout,
-            error: execResult.stderr,
-          };
-        }
-        testResults.push({
-          testCaseId: tc.id,
-          passed: false,
-          input: tc.input,
-          expectedOutput: tc.expectedOutput,
-          actualOutput: execResult.stdout,
-          error: execResult.stderr,
-          executionTime: execResult.executionTime,
-          memory: execResult.memory,
-          verdict: 'Runtime Error',
-        });
-        continue;
-      }
-
-      if (execResult.verdict === 'TLE') {
-        if (overallVerdict === 'Accepted') overallVerdict = 'TLE';
-        if (!failedTestCaseInfo) {
-          failedTestCaseId = tc.id;
-          failedTestCaseInfo = {
-            input: tc.input,
-            expectedOutput: tc.expectedOutput,
-            actualOutput: execResult.stdout,
-            error: 'Time Limit Exceeded',
-          };
-        }
-        testResults.push({
-          testCaseId: tc.id,
-          passed: false,
-          input: tc.input,
-          expectedOutput: tc.expectedOutput,
-          actualOutput: execResult.stdout,
-          error: 'Time Limit Exceeded',
-          executionTime: execResult.executionTime,
-          memory: execResult.memory,
-          verdict: 'TLE',
-        });
-        continue;
-      }
-
-      // Check string output matching
-      if (outputsEquivalent(execResult.stdout, tc.expectedOutput, problem, tc.input)) {
-        passedCount++;
-        testResults.push({
-          testCaseId: tc.id,
-          passed: true,
-          input: tc.input,
-          expectedOutput: tc.expectedOutput,
-          actualOutput: execResult.stdout,
-          executionTime: execResult.executionTime,
-          memory: execResult.memory,
-          verdict: 'Accepted',
-        });
-      } else {
-        if (overallVerdict === 'Accepted') {
-          overallVerdict = 'Wrong Answer';
-        }
-        if (!failedTestCaseInfo) {
-          failedTestCaseId = tc.id;
-          failedTestCaseInfo = {
-            input: tc.input,
-            expectedOutput: tc.expectedOutput,
-            actualOutput: execResult.stdout,
-          };
-        }
-        testResults.push({
-          testCaseId: tc.id,
-          passed: false,
-          input: tc.input,
-          expectedOutput: tc.expectedOutput,
-          actualOutput: execResult.stdout,
-          executionTime: execResult.executionTime,
-          memory: execResult.memory,
-          verdict: 'Wrong Answer',
-        });
-      }
+    const report = await judgeTests(language, code, testCases, problem);
+    if (report.unavailable) {
+      const errorCode = report.unavailable.errorCode ?? 'PROVIDER_CONNECTION_ERROR';
+      logger.warn('submissions.judge_unavailable', { userId: activeUserId, problemId, language, errorCode });
+      return NextResponse.json(
+        {
+          error: report.unavailable.stderr || 'Code execution service is temporarily unavailable. Please retry.',
+          verdict: 'Judge Unavailable',
+          errorCode,
+          retryable: true,
+        },
+        { status: 503 },
+      );
     }
 
-    const avgExecutionTime = Number((totalTime / testCases.length).toFixed(3));
+    const { verdict: overallVerdict, passedCount, memory: maxMemory, failed } = report;
+    const executionTime = Number(report.time.toFixed(3));
+    const failedTestCaseInfo = failed && {
+      input: failed.test.input,
+      expectedOutput: failed.test.expectedOutput,
+      actualOutput: shownAnswer(failed),
+      error: failed.error || undefined,
+    };
+    // Hidden tests stay hidden: the user only sees what their own code did.
+    const visibleFailedCase = failed && failedTestCaseInfo && (failed.test.isSample
+      ? failedTestCaseInfo
+      : { ...failedTestCaseInfo, input: '[hidden test case]', expectedOutput: '[hidden test case]' });
+    const testResults: TestCaseResult[] = report.outcomes.map((outcome) => ({
+      testCaseId: outcome.test.id,
+      isSample: outcome.test.isSample,
+      passed: outcome.passed,
+      input: outcome.test.isSample ? outcome.test.input : '[hidden test case]',
+      expectedOutput: outcome.test.isSample ? outcome.test.expectedOutput : '[hidden test case]',
+      actualOutput: shownAnswer(outcome),
+      error: outcome.error || undefined,
+      executionTime: outcome.time,
+      memory: report.memory,
+      verdict: outcome.verdict,
+    }));
 
     // Save submission to database
     const submission = await prisma.submission.create({
@@ -231,7 +122,7 @@ export async function POST(request: NextRequest) {
         code,
         language,
         status: overallVerdict,
-        executionTime: avgExecutionTime,
+        executionTime,
         memory: maxMemory,
         failedTestCase: failedTestCaseInfo ? JSON.stringify(failedTestCaseInfo) : null,
       },
@@ -286,24 +177,14 @@ export async function POST(request: NextRequest) {
 
     let learning: Awaited<ReturnType<typeof learnFromFailedAttempt>> = null;
 
-    if (overallVerdict !== 'Accepted' && failedTestCaseInfo) {
+    if (overallVerdict !== 'Accepted' && visibleFailedCase) {
       try {
-        const failedTestCaseIsSample = testCases.find((testCase) => testCase.id === failedTestCaseId)?.isSample ?? false;
-        const revisionFailedCase = failedTestCaseIsSample
-          ? failedTestCaseInfo
-          : {
-              input: '[hidden test case]',
-              expectedOutput: '[hidden test case]',
-              actualOutput: failedTestCaseInfo.actualOutput,
-              error: failedTestCaseInfo.error,
-            };
-
         learning = await learnFromFailedAttempt({
           prisma,
           userId: activeUserId,
           problem,
           verdict: overallVerdict,
-          failedTestCase: revisionFailedCase,
+          failedTestCase: visibleFailedCase,
           passedCount,
           totalCount: testCases.length,
           code,
@@ -321,7 +202,7 @@ export async function POST(request: NextRequest) {
       verdict: overallVerdict,
       passedCount,
       totalCount: testCases.length,
-      executionTime: avgExecutionTime,
+      executionTime,
     });
 
     return NextResponse.json({
@@ -329,26 +210,12 @@ export async function POST(request: NextRequest) {
       verdict: overallVerdict,
       passedCount,
       totalCount: testCases.length,
-      executionTime: avgExecutionTime,
+      executionTime,
       memory: maxMemory,
-      failedTestCase: failedTestCaseInfo
-        ? (testCases.find((testCase) => testCase.id === failedTestCaseId)?.isSample
-          ? failedTestCaseInfo
-          : {
-              input: '[hidden test case]',
-              expectedOutput: '[hidden test case]',
-              actualOutput: failedTestCaseInfo.actualOutput,
-              error: failedTestCaseInfo.error,
-            })
-        : null,
+      failedTestCase: visibleFailedCase,
       learning,
       diagnosis: learning?.diagnosis ?? null,
-      testResults: testResults.map((result) => ({
-        ...result,
-        isSample: testCases.find((testCase) => testCase.id === result.testCaseId)?.isSample ?? false,
-        input: testCases.find((testCase) => testCase.id === result.testCaseId)?.isSample ? result.input : '[hidden test case]',
-        expectedOutput: testCases.find((testCase) => testCase.id === result.testCaseId)?.isSample ? result.expectedOutput : '[hidden test case]',
-      })),
+      testResults,
       createdAt: submission.createdAt,
     });
     });

@@ -1,4 +1,4 @@
-import { checkAnswer } from './judge/checkers';
+import { checkAnswer, hasChecker } from './judge/checkers';
 
 /**
  * Competitive-programming output comparison ignores line endings and harmless
@@ -106,6 +106,12 @@ function balancedInorder(tree: unknown[]): unknown[] | null {
   return height(top) < 0 ? null : values;
 }
 
+/** Whether the question accepts more than one way of writing the answer, so that it cannot be stored as a digest. */
+export function severalRightAnswers(problem: ComparisonProblem): boolean {
+  return allowsAnyOrder(problem) || hasChecker(problem.slug) || Object.hasOwn(LIST_CHECKS, problem.slug) || Object.hasOwn(STRING_CHECKS, problem.slug) ||
+    ['remove-element', 'split-linked-list-in-parts'].includes(problem.slug);
+}
+
 const sameItems = (a: unknown[], b: unknown[]) => a.length === b.length && deepEqual(sortBySerialization(a), sortBySerialization(b));
 const gapCount = (items: number[]) => new Set(items.slice(1).map((item, i) => Math.abs(item - items[i]))).size;
 const singleBit = (value: number) => value > 0 && (value & (value - 1)) === 0;
@@ -156,9 +162,10 @@ export function outputsEquivalent(actual: string, expected: string, problem?: Co
     const text = (parsed: { value: unknown } | null, raw: string) => (typeof parsed?.value === 'string' ? parsed.value : raw.trim());
     return STRING_CHECKS[problem.slug](text(actualJson, actual), text(expectedJson, expected));
   }
-  if (problem?.slug === 'split-linked-list-in-parts' && Array.isArray(actualJson?.value) && expectedJson) {
+  if (problem?.slug === 'split-linked-list-in-parts' && Array.isArray(actualJson?.value) && Array.isArray(expectedJson?.value)) {
     // An empty part is a missing list, which programs print as null.
-    return deepEqual(actualJson.value.map((part) => part ?? []), expectedJson.value);
+    const parts = (list: unknown[]) => list.map((part) => part ?? []);
+    return deepEqual(parts(actualJson.value), parts(expectedJson.value));
   }
   if (actualJson && expectedJson) {
     if (deepEqual(actualJson.value, expectedJson.value)) return true;

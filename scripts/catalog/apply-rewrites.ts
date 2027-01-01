@@ -11,7 +11,9 @@
  *
  * `@signature` or `@design` writes the starter code, see signature.ts. Without one the starter code
  * stays as it is. `@new Title | MEDIUM | Topic, Topic` adds a question to the catalog; its editorial
- * is scripts/catalog/editorials/<slug>.md. Other editorials are not touched.
+ * is scripts/catalog/editorials/<slug>.md. A file there also replaces the editorial of an older question.
+ *
+ * More hidden tests come from tests/hidden-tests.json, which `npm run catalog:tests` makes.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -25,6 +27,7 @@ interface NewQuestion { title: string; difficulty: string; topicTags: string[] }
 
 const root = path.join(__dirname, '../..');
 const rewritesDir = path.join(__dirname, 'rewrites');
+const editorialsDir = path.join(__dirname, 'editorials');
 const datasetPath = path.join(root, 'prisma/seedData/leetcode400.json');
 const corpusPath = path.join(root, 'prisma/seedData/freemodel-question-corpus.jsonl');
 
@@ -93,12 +96,20 @@ for (const [slug, question] of added) {
   if (!problem) dataset.push(problem = { id: slug, slug } as Problem);
   Object.assign(problem, question, {
     companyTags: [], timeLimit: 1, memoryLimit: 256,
-    editorial: fs.readFileSync(path.join(__dirname, 'editorials', `${slug}.md`), 'utf8').trim(),
   });
 }
 const unknown = [...rewrites.keys()].filter((slug) => !dataset.some((problem) => problem.slug === slug));
 if (unknown.length) throw new Error(`Not in the catalog: ${unknown.join(', ')}`);
-for (const problem of dataset) Object.assign(problem, rewrites.get(problem.slug));
+// Hidden tests made by tests/build.ts come after the ones written by hand.
+const hiddenTests = JSON.parse(fs.readFileSync(path.join(__dirname, 'tests/hidden-tests.json'), 'utf8')) as Record<string, Array<[string, string]>>;
+for (const problem of dataset) {
+  Object.assign(problem, rewrites.get(problem.slug));
+  const editorial = path.join(editorialsDir, `${problem.slug}.md`);
+  if (fs.existsSync(editorial)) problem.editorial = fs.readFileSync(editorial, 'utf8').trim();
+  const written = new Set(problem.testCases.map((test) => test.input));
+  const made = (hiddenTests[problem.slug] ?? []).filter(([input]) => !written.has(input));
+  problem.testCases = [...problem.testCases, ...made.map(([input, expectedOutput]) => ({ input, expectedOutput, isSample: false }))];
+}
 
 // The corpus repeats each question for the AI tutor, in the layout of build-freemodel-corpus.ts.
 const corpusLines = fs.readFileSync(corpusPath, 'utf8').trim().split('\n').map((line) => ({ line, slug: JSON.parse(line).metadata.slug as string }));
@@ -145,6 +156,12 @@ const corpus = corpusLines.map(({ line, slug }) => {
     samples: samples.map(({ input, expectedOutput, explanation }) => ({ input, expectedOutput, explanation: explanation ?? null })),
   });
   entry.metadata.sampleCount = samples.length;
+  const answer = message('assistant');
+  const implementations = answer.content.indexOf('\n\n\nReference implementations by language:');
+  if (fs.existsSync(path.join(editorialsDir, `${slug}.md`)) && implementations >= 0) {
+    answer.content = problem.editorial + answer.content.slice(implementations);
+    entry.canonical.editorial = problem.editorial;
+  }
   if (codeTemplates) {
     const templates = Object.entries(codeTemplates).sort(([a], [b]) => (a < b ? -1 : 1));
     entry.canonical.codeTemplates = Object.fromEntries(templates);
