@@ -31,12 +31,12 @@ const SOLUTIONS: Record<string, string> = {
   go: 'package main\n\nimport "fmt"\n\nfunc twoSum(nums []int, target int) []int {\n    fmt.Println("looking for", target)\n    s := map[int]int{}\n    for i, n := range nums {\n        if j, ok := s[target-n]; ok { return []int{j, i} }\n        s[n] = i\n    }\n    return nil\n}',
 };
 
-/** Correct but slow: [question, language, code]. Each passes the examples. */
+/** Correct but slow: [question, language, code]. Each passes the examples and would need many times the limit, so a fast machine makes no difference. */
 const SLOW: Array<[string, string, string]> = [
   ['daily-temperatures', 'python', 'class Solution:\n    def dailyTemperatures(self, t):\n        out = [0] * len(t)\n        for i in range(len(t)):\n            for j in range(i + 1, len(t)):\n                if t[j] > t[i]:\n                    out[i] = j - i\n                    break\n        return out'],
-  ['contains-duplicate', 'javascript', 'function containsDuplicate(nums) { for (let i = 0; i < nums.length; i++) if (nums.slice(0, i).includes(nums[i])) return true; return false; }'],
+  ['contains-duplicate', 'javascript', 'function containsDuplicate(nums) { for (let i = 0; i < nums.length; i++) if (nums.filter((n) => n === nums[i]).length > 1) return true; return false; }'],
   ['maximum-subarray', 'python', 'class Solution:\n    def maxSubArray(self, nums):\n        best = nums[0]\n        for i in range(len(nums)):\n            total = 0\n            for j in range(i, len(nums)):\n                total += nums[j]\n                best = max(best, total)\n        return best'],
-  ['climbing-stairs', 'cpp', 'class Solution {\npublic:\n    int climbStairs(int n) { return n < 3 ? n : climbStairs(n - 1) + climbStairs(n - 2); }\n};'],
+  ['house-robber', 'cpp', 'class Solution {\npublic:\n    int from(vector<int>& nums, size_t i) { return i >= nums.size() ? 0 : max(from(nums, i + 1), nums[i] + from(nums, i + 2)); }\n    int rob(vector<int>& nums) { return from(nums, 0); }\n};'],
   ['coin-change', 'java', 'class Solution {\n    public int coinChange(int[] coins, int amount) {\n        if (amount == 0) return 0;\n        int best = -1;\n        for (int c : coins) if (c <= amount) { int r = coinChange(coins, amount - c); if (r >= 0 && (best < 0 || r + 1 < best)) best = r + 1; }\n        return best;\n    }\n}'],
 ];
 
