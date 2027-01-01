@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { IntroOverlay } from '@/components/intro/IntroOverlay';
 import { HeroSection } from '@/components/landing/HeroSection';
 import { MonacoPreviewDemo } from '@/components/landing/MonacoPreviewDemo';
 import { CoreFeaturesGrid } from '@/components/landing/CoreFeaturesGrid';
@@ -28,8 +27,6 @@ export default function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <IntroOverlay />
-
       {/* 1. Hero Section */}
       <HeroSection />
 

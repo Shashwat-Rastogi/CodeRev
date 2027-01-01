@@ -1,4 +1,6 @@
 /** What the intro shows at a given moment, in seconds. Kept apart from the drawing so the story is easy to retime. */
+/** The moment sent with the page itself. It shows until the animation has loaded, so it must make sense standing still. */
+export const FIRST_FRAME = 0.3;
 export const LAMP_ON = 3.4;
 export const REVEAL_START = 4.8;
 export const INTRO_END = 5.5;

@@ -8,6 +8,7 @@ import { AuthProvider } from '@/context/AuthContext';
 import { ThemeProvider } from '@/context/ThemeContext';
 import Navbar from '@/components/navbar/Navbar';
 import Footer from '@/components/footer/Footer';
+import { IntroOverlay } from '@/components/intro/IntroOverlay';
 import { INTRO_GATE_SCRIPT } from '@/components/intro/introGate';
 import { getSiteUrl } from '@/lib/site';
 
@@ -86,6 +87,8 @@ export default function RootLayout({
       <body
         className="min-h-screen antialiased flex flex-col font-sans"
       >
+        {/* First in the page and outside it: page content is streamed in after the navbar and a loading screen. */}
+        <IntroOverlay />
         <ThemeProvider>
           <AuthProvider>
             <MotionConfig reducedMotion="user">
