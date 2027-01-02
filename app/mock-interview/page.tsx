@@ -84,6 +84,7 @@ export default function MockInterviewPage() {
   const [timerActive, setTimerActive] = useState<boolean>(false);
 
   const chatEndRef = useRef<HTMLDivElement>(null);
+  const isOpenRef = useRef<boolean>(true);
   const requestControllersRef = useRef<Set<AbortController>>(new Set());
   const evaluationDialogRef = useDialogAccessibility(showEvalModal, () => setShowEvalModal(false));
 
@@ -155,9 +156,19 @@ export default function MockInterviewPage() {
     if (savedId) restoreSessionById(savedId, false).catch(() => undefined);
   }, []);
 
-  useEffect(() => () => {
-    requestControllersRef.current.forEach((controller) => controller.abort());
-    requestControllersRef.current.clear();
+  // In development React runs this cleanup once right after the page opens. Waiting a moment tells
+  // that apart from really leaving, so a quick click on Start does not lose its request.
+  useEffect(() => {
+    const controllers = requestControllersRef.current;
+    isOpenRef.current = true;
+    return () => {
+      isOpenRef.current = false;
+      setTimeout(() => {
+        if (isOpenRef.current) return;
+        controllers.forEach((controller) => controller.abort());
+        controllers.clear();
+      }, 0);
+    };
   }, []);
 
   useEffect(() => {
