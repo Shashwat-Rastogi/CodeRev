@@ -1,4 +1,4 @@
-const SNIPPETS = [
+export const SNIPPETS = [
   'while(lo<=hi){mid=(lo+hi)/2;}',
   'dp[i][j]=max(dp[i-1][j],dp[i][j-1]);',
   'def dfs(node):if not node:return 0',
