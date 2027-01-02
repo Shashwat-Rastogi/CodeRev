@@ -35,6 +35,21 @@ test('search waits for a pause and keeps what was typed', async ({ page }) => {
   await expect(page.getByLabel('Search problems')).toHaveValue('two sum');
 });
 
+test('a question clicked right after typing opens, and Back returns to the search', async ({ page }) => {
+  await page.goto('/problems');
+  // Slow page changes leave time for the pause in typing to end while one is under way.
+  await page.route(/\/problems\/two-sum\?.*_rsc=/, async (route) => {
+    await new Promise((done) => setTimeout(done, 800));
+    await route.continue();
+  });
+  await page.getByLabel('Search problems').fill('two sum');
+  await page.getByRole('link', { name: 'Two Sum', exact: true }).click();
+  await expect(page).toHaveURL(/\/problems\/two-sum$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/search=two\+sum/);
+  await expect(page.getByLabel('Search problems')).toHaveValue('two sum');
+});
+
 test('a lesson keeps its place in the address', async ({ page }) => {
   await page.goto('/visualizer');
   await expect(page.getByRole('heading', { name: /^Two Sum/ })).toBeVisible();
