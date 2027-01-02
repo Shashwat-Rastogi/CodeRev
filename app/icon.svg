@@ -1,12 +1,29 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
-  <title>AlgoLamp</title>
-  <rect width="64" height="64" rx="14" fill="#f5b83d"/>
-  <g fill="none" stroke="#14120c" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M15 52h24" stroke-width="5.5"/>
-    <path d="M27 52 17 33 33 20" stroke-width="5"/>
-    <g transform="translate(38 23) rotate(-38)" fill="#14120c">
-      <path d="M-13 3C-13-7-7-13 0-13S13-7 13 3z" stroke-width="3"/>
-      <path d="M-6 8.5a6 5 0 0 0 12 0z" stroke="none"/>
-    </g>
-  </g>
+<title id="title">AlgoLamp</title>
+<defs>
+<radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="40" cy="31" r="46">
+<stop stop-color="#a9cc3a"/>
+<stop offset=".5" stop-color="#5d7d22"/>
+<stop offset="1" stop-color="#2b4018"/>
+</radialGradient>
+<linearGradient id="beam" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="42">
+<stop stop-color="#f0ff8a"/>
+<stop offset="1" stop-color="#d9f75a" stop-opacity=".15"/>
+</linearGradient>
+<clipPath id="tile">
+<rect width="64" height="64" rx="14"/>
+</clipPath>
+</defs>
+<rect width="64" height="64" rx="14" fill="url(#glow)"/>
+<g clip-path="url(#tile)">
+<path d="M-11 6h22l12 40h-46z" transform="translate(35 22) rotate(-32)" fill="url(#beam)"/>
+</g>
+<g fill="none" stroke="#0a0c08" stroke-linecap="round" stroke-linejoin="round">
+<path d="M11 53h22" stroke-width="5.5"/>
+<path d="M22 53 13 33 29 20" stroke-width="5"/>
+<g transform="translate(35 22) rotate(-32)" fill="#0a0c08">
+<path d="M-13 3C-13-7-7-13 0-13S13-7 13 3z" stroke-width="3"/>
+</g>
+</g>
+<path d="M-6.5 7.5a6.5 6 0 0 0 13 0z" transform="translate(35 22) rotate(-32)" fill="#fdffe0"/>
 </svg>

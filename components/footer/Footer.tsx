@@ -20,9 +20,7 @@ export const Footer: React.FC = () => {
         {/* Brand Column */}
         <div className="md:col-span-2 space-y-4">
           <Link href="/" className="flex items-center gap-2 theme-text font-black text-lg tracking-tight">
-            <div className="p-1.5 rounded-lg theme-btn-primary">
-              <LampMark className="w-5 h-5" />
-            </div>
+            <LampMark className="w-8 h-8" />
             <span>AlgoLamp</span>
           </Link>
 

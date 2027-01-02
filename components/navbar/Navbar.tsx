@@ -122,9 +122,7 @@ export const Navbar: React.FC = () => {
       <div className="flex min-w-0 items-center gap-4">
         {/* Glowing Logo Emblem */}
         <Link href="/" className="liquid-brand group flex items-center gap-2 text-white" aria-label="AlgoLamp home">
-          <div className="liquid-brand-mark">
-            <LampMark className="h-[22px] w-[22px]" />
-          </div>
+          <LampMark className="liquid-brand-mark" />
           <span className="text-[15px] font-medium leading-none">
             AlgoLamp<span className="liquid-brand-caret">_</span>
           </span>
