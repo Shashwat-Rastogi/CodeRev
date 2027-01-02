@@ -46,3 +46,20 @@ test('the intro stays away from other pages, moves inside the site and people wh
   await expect(tryProblem(page)).toBeVisible();
   await expect(intro(page)).toHaveCount(0);
 });
+
+test('on a slow connection the intro shows its first moment right away and never keeps anyone waiting', async ({ page }) => {
+  await page.route('**/_next/static/**/*.js', () => {});
+  await page.goto('/?intro=1', { waitUntil: 'commit' });
+  await expect(page.locator('.intro-scene')).toBeVisible();
+  await expect(page.locator('.intro-scene')).toContainText('Running');
+  await expect(page.locator('.intro-early span').first()).toBeVisible();
+  await expect(intro(page)).toBeHidden({ timeout: 6_000 });
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+});
+
+test('the intro can be skipped before its own code has loaded', async ({ page }) => {
+  await page.route('**/_next/static/**/*.js', () => {});
+  await page.goto('/?intro=1', { waitUntil: 'commit' });
+  await page.getByRole('button', { name: 'Skip intro' }).click();
+  await expect(intro(page)).toBeHidden({ timeout: 1_000 });
+});

@@ -1,9 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { createCodeRain } from './codeRain';
+import { usePathname } from 'next/navigation';
+import { createCodeRain, SNIPPETS } from './codeRain';
 import { IntroScene } from './IntroScene';
-import { INTRO_END, LAMP_ON, REVEAL_START, ease, lampAt, rainSpeedAt, screenAt } from './introTimeline';
+import { FIRST_FRAME, INTRO_END, LAMP_ON, REVEAL_START, ease, lampAt, rainSpeedAt, screenAt } from './introTimeline';
 
 const root = () => document.documentElement;
 const isPlaying = () => 'intro' in root().dataset;
@@ -15,16 +16,17 @@ function watchRoot(onChange: () => void) {
 
 /** A short intro over the home page. INTRO_GATE_SCRIPT decides whether it plays; without that it stays hidden. */
 export function IntroOverlay() {
-  // The server always sends the dark cover, hidden by CSS, so it is there for the very first paint.
+  // The server always sends the first moment of the intro, hidden by CSS, so it is there for the very first paint.
   const playing = useSyncExternalStore(watchRoot, isPlaying, () => true);
-  return playing ? <Intro /> : null;
+  const isHome = usePathname() === '/';
+  return playing && isHome ? <Intro /> : null;
 }
 
 function Intro() {
   const overlay = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const skip = useRef<HTMLButtonElement>(null);
-  const [time, setTime] = useState<number | null>(null);
+  const [time, setTime] = useState(FIRST_FRAME);
   const finish = useCallback(() => { delete root().dataset.intro; }, []);
 
   useEffect(() => {
@@ -33,7 +35,7 @@ function Intro() {
     overlay.current?.focus({ preventScroll: true });
 
     const rain = createCodeRain(canvas.current);
-    let elapsed = 0;
+    let elapsed = FIRST_FRAME;
     let previous: number | null = null;
     let frame = requestAnimationFrame(function step(now) {
       // A long gap means the tab was in the background, so carry on from where the story was.
@@ -67,23 +69,42 @@ function Intro() {
     };
   }, [finish]);
 
-  const t = time ?? 0;
-  const lamp = lampAt(t);
+  const lamp = lampAt(time);
   return (
     <div ref={overlay} className="intro-overlay" tabIndex={-1} role="dialog" aria-modal="true" aria-label="AlgoLamp intro">
       <canvas ref={canvas} className="intro-rain" aria-hidden="true" />
+      <EarlyRain />
       <div className="intro-shade" />
       <div className="intro-glow" style={{ opacity: lamp }} />
-      {time !== null && (
-        <IntroScene
-          screen={screenAt(t)}
-          calm={ease(t, LAMP_ON + 0.15, LAMP_ON + 0.6)}
-          slump={ease(t, 1.7, 2.9)}
-          lamp={lamp}
-          caret={t % 0.5 < 0.3}
-        />
-      )}
+      <IntroScene
+        screen={screenAt(time)}
+        calm={ease(time, LAMP_ON + 0.15, LAMP_ON + 0.6)}
+        slump={ease(time, 1.7, 2.9)}
+        lamp={lamp}
+        caret={time % 0.5 < 0.35}
+      />
       <button ref={skip} type="button" data-intro-skip onClick={finish} className="intro-skip">Skip intro</button>
+    </div>
+  );
+}
+
+/** Code falling by CSS alone. It is part of the page, so it moves while the animation's own code is still loading. */
+function EarlyRain() {
+  return (
+    <div className="intro-early" aria-hidden="true">
+      {Array.from({ length: 44 }, (_, i) => (
+        <span
+          key={i}
+          style={{
+            left: `${(i * 100) / 44}%`,
+            opacity: 0.35 + ((i * 7) % 11) * 0.06,
+            animationDuration: `${1.1 + ((i * 5) % 9) * 0.14}s`,
+            animationDelay: `${-((i * 37) % 23) * 0.11}s`,
+          }}
+        >
+          {SNIPPETS[(i * 5) % SNIPPETS.length]}
+        </span>
+      ))}
     </div>
   );
 }
