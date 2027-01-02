@@ -22,6 +22,7 @@ const STATIC_ROUTES: Array<{
   { path: '/catch-the-bug', changeFrequency: 'weekly', priority: 0.7 },
   { path: '/defend', changeFrequency: 'monthly', priority: 0.6 },
   { path: '/mock-interview', changeFrequency: 'weekly', priority: 0.7 },
+  { path: '/app', changeFrequency: 'monthly', priority: 0.6 },
   { path: '/privacy', changeFrequency: 'yearly', priority: 0.3 },
   { path: '/terms', changeFrequency: 'yearly', priority: 0.3 },
   { path: '/account-deletion', changeFrequency: 'yearly', priority: 0.3 },

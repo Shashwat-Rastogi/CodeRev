@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f1117" />
+    <meta name="robots" content="noindex" />
+    <title>You are offline | AlgoLamp</title>
+    <style>
+      body { margin: 0; min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: 24px; box-sizing: border-box; background: #0f1117; color: #e8eaf0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; text-align: center; }
+      main { max-width: 340px; }
+      svg { width: 72px; height: 72px; }
+      h1 { font-size: 24px; margin: 20px 0 8px; }
+      p { margin: 0 0 24px; color: #a3aab9; line-height: 1.6; }
+      button { min-height: 48px; padding: 0 28px; border: 0; border-radius: 10px; background: #f5b83d; color: #0f1117; font: inherit; font-weight: 700; cursor: pointer; }
+      button:focus-visible { outline: 2px solid #f5b83d; outline-offset: 3px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="40" cy="31" r="46"><stop stop-color="#a9cc3a"/><stop offset=".5" stop-color="#5d7d22"/><stop offset="1" stop-color="#2b4018"/></radialGradient><linearGradient id="beam" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="42"><stop stop-color="#f0ff8a"/><stop offset="1" stop-color="#d9f75a" stop-opacity=".15"/></linearGradient><clipPath id="tile"><rect width="64" height="64" rx="14"/></clipPath></defs><rect width="64" height="64" rx="14" fill="url(#glow)"/><g clip-path="url(#tile)"><path d="M-11 6h22l12 40h-46z" transform="translate(35 22) rotate(-32)" fill="url(#beam)"/></g><g fill="none" stroke="#0a0c08" stroke-linecap="round" stroke-linejoin="round"><path d="M11 53h22" stroke-width="5.5"/><path d="M22 53 13 33 29 20" stroke-width="5"/><g transform="translate(35 22) rotate(-32)" fill="#0a0c08"><path d="M-13 3C-13-7-7-13 0-13S13-7 13 3z" stroke-width="3"/></g></g><path d="M-6.5 7.5a6.5 6 0 0 0 13 0z" transform="translate(35 22) rotate(-32)" fill="#fdffe0"/></svg>
+      <h1>You are offline</h1>
+      <p>AlgoLamp needs the internet to load problems and run your code. This page reloads by itself when you are back online.</p>
+      <button type="button" onclick="location.reload()">Try again</button>
+    </main>
+    <script>addEventListener('online', function () { location.reload(); });</script>
+  </body>
+</html>

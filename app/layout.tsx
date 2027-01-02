@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Inter, JetBrains_Mono, Lexend, Space_Grotesk } from 'next/font/google';
 import { Analytics } from '@vercel/analytics/next';
 import { MotionConfig } from 'framer-motion';
@@ -8,6 +8,8 @@ import { AuthProvider } from '@/context/AuthContext';
 import { ThemeProvider } from '@/context/ThemeContext';
 import Navbar from '@/components/navbar/Navbar';
 import Footer from '@/components/footer/Footer';
+import AppShell from '@/components/pwa/AppShell';
+import { captureInstallPrompt } from '@/components/pwa/captureInstallPrompt';
 import { IntroOverlay } from '@/components/intro/IntroOverlay';
 import { INTRO_GATE_SCRIPT } from '@/components/intro/introGate';
 import { getSiteUrl } from '@/lib/site';
@@ -60,7 +62,18 @@ export const metadata: Metadata = {
   icons: {
     icon: '/icon.svg',
     shortcut: '/icon.svg',
+    apple: '/icons/apple-touch-icon.png',
   },
+  appleWebApp: {
+    capable: true,
+    title: 'AlgoLamp',
+    statusBarStyle: 'black',
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: '#0f1117',
+  viewportFit: 'cover',
 };
 
 export default function RootLayout({
@@ -82,6 +95,7 @@ export default function RootLayout({
             __html: `(function(){try{var t=localStorage.getItem('coderev-theme');document.documentElement.dataset.theme=t==='classic'?'classic':'amber';}catch(e){document.documentElement.dataset.theme='amber';}})();`,
           }}
         />
+        <script dangerouslySetInnerHTML={{ __html: captureInstallPrompt }} />
         <script dangerouslySetInnerHTML={{ __html: INTRO_GATE_SCRIPT }} />
       </head>
       <body
@@ -98,6 +112,7 @@ export default function RootLayout({
                   <main className="flex-1">{children}</main>
                   <Footer />
                 </div>
+                <AppShell />
               </ToastProvider>
             </MotionConfig>
           </AuthProvider>

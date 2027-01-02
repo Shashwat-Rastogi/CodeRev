@@ -24,6 +24,7 @@ const STATIC_MOBILE_ROUTES = [
   '/account-deletion',
   '/credits',
   '/contact',
+  '/app',
 ];
 
 test('mobile viewport (375x812) has zero horizontal overflow across main, legal, and contest routes', async ({

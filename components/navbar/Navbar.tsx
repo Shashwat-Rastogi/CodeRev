@@ -16,6 +16,7 @@ import {
   Building2,
   ChevronDown,
   Code2,
+  Download,
   Github,
   LayoutDashboard,
   LogIn,
@@ -267,6 +268,14 @@ export const Navbar: React.FC = () => {
                       </Link>
                     );
                   })}
+                  <Link
+                    href="/app"
+                    role="menuitem"
+                    className="hide-in-app profile-menu-link flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-slate-300 transition hover:bg-white/[0.06] hover:text-white"
+                  >
+                    <Download className="h-4 w-4" aria-hidden="true" />
+                    <span>Get the App</span>
+                  </Link>
                   <a
                     href={githubUrl}
                     target="_blank"
@@ -406,6 +415,14 @@ export const Navbar: React.FC = () => {
                   </button>
                 </div>
               </div>
+              <Link
+                href="/app"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="hide-in-app liquid-mobile-link flex items-center gap-3 px-4 py-3 text-sm font-medium text-slate-300 transition hover:text-white"
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                <span>Get the App</span>
+              </Link>
               {user ? (
                 <div className="space-y-1">
                   <div className="flex items-center gap-3 px-3 py-2">
