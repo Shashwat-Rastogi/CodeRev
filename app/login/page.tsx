@@ -17,7 +17,6 @@ import {
   EyeOff,
   Loader2,
   ArrowRight,
-  Code2,
   AlertCircle,
   ShieldCheck,
   RefreshCw,
@@ -25,6 +24,7 @@ import {
   ArrowLeft,
   Github,
 } from 'lucide-react';
+import { LampMark } from '@/components/brand/LampMark';
 
 function LoginPageInner() {
   const router = useRouter();
@@ -269,7 +269,7 @@ function LoginPageInner() {
           {/* Header */}
           <div className="text-center space-y-2 mb-6">
             <div className="inline-flex items-center justify-center p-3 rounded-xl bg-[#08080a] border border-amber-400/30 text-amber-300 shadow-inner mb-2">
-              <Code2 className="w-8 h-8" />
+              <LampMark className="w-8 h-8" />
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
               {authMode === 'forgot' ? 'Reset Password' : 'Welcome Back'}
