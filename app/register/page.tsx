@@ -18,13 +18,13 @@ import {
   EyeOff,
   Loader2,
   ArrowRight,
-  Code2,
   AlertCircle,
   ShieldCheck,
   ArrowLeft,
   RefreshCw,
   Github,
 } from 'lucide-react';
+import { LampMark } from '@/components/brand/LampMark';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -172,9 +172,7 @@ export default function RegisterPage() {
 
           {/* Header */}
           <div className="text-center space-y-2 mb-6">
-            <div className="inline-flex items-center justify-center p-3 rounded-xl bg-[#08080a] border border-amber-400/30 text-amber-300 shadow-inner mb-2">
-              <Code2 className="w-8 h-8" />
-            </div>
+            <LampMark className="mx-auto mb-4 h-14 w-14" />
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
               {step === 1 ? 'Create Your Account' : 'Verify Your Email'}
             </h1>

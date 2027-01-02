@@ -31,6 +31,7 @@ import {
   Menu,
   X,
 } from 'lucide-react';
+import { LampMark } from '@/components/brand/LampMark';
 
 export const Navbar: React.FC = () => {
   const pathname = usePathname();
@@ -122,9 +123,7 @@ export const Navbar: React.FC = () => {
       <div className="flex min-w-0 items-center gap-4">
         {/* Glowing Logo Emblem */}
         <Link href="/" className="liquid-brand group flex items-center gap-2 text-white" aria-label="AlgoLamp home">
-          <div className="liquid-brand-mark">
-            <Code2 className="w-4 h-4" aria-hidden="true" />
-          </div>
+          <LampMark className="liquid-brand-mark" />
           <span className="text-[15px] font-medium leading-none">
             AlgoLamp<span className="liquid-brand-caret">_</span>
           </span>

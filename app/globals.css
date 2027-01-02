@@ -266,13 +266,8 @@ code, pre, .font-mono {
   }
 
   .liquid-brand-mark {
-    display: grid;
     height: 1.9rem;
     width: 1.9rem;
-    place-items: center;
-    border-radius: 7px;
-    color: var(--accent-text);
-    background: var(--accent-solid);
   }
 
   .liquid-brand-caret {

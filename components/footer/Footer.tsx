@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import Image from 'next/image';
-import { Code2 } from 'lucide-react';
+import { LampMark } from '@/components/brand/LampMark';
 
 export const Footer: React.FC = () => {
   const pathname = usePathname();
@@ -20,9 +20,7 @@ export const Footer: React.FC = () => {
         {/* Brand Column */}
         <div className="md:col-span-2 space-y-4">
           <Link href="/" className="flex items-center gap-2 theme-text font-black text-lg tracking-tight">
-            <div className="p-1.5 rounded-lg theme-btn-primary">
-              <Code2 className="w-5 h-5 fill-current" />
-            </div>
+            <LampMark className="w-8 h-8" />
             <span>AlgoLamp</span>
           </Link>
 
